@@ -86,13 +86,15 @@ function analyze(u8, opts, progress) {
     if (p.arp) { inc(protoCount, 'ARP'); arp.process(p, ts, n); return; }
     if (!p.ipv) { inc(protoCount, 'other L2 (0x' + (p.etype >>> 0).toString(16) + ')'); return; }
     // host table
-    const hs = getOr(ctx.hosts, p.src, () => ({ ip: p.src, macs: new Map(), txPkts: 0, txBytes: 0, rxPkts: 0, rxBytes: 0, ttl: new Map() }));
+    const hs = getOr(ctx.hosts, p.src, () => ({ ip: p.src, macs: new Map(), txPkts: 0, txBytes: 0, rxPkts: 0, rxBytes: 0, ttl: new Map(), peers: new Map(), protos: new Map() }));
     hs.txPkts++; hs.txBytes += orig; inc(hs.ttl, p.ttl);
-    const hd = getOr(ctx.hosts, p.dst, () => ({ ip: p.dst, macs: new Map(), txPkts: 0, txBytes: 0, rxPkts: 0, rxBytes: 0, ttl: new Map() }));
+    const hd = getOr(ctx.hosts, p.dst, () => ({ ip: p.dst, macs: new Map(), txPkts: 0, txBytes: 0, rxPkts: 0, rxBytes: 0, ttl: new Map(), peers: new Map(), protos: new Map() }));
     hd.rxPkts++; hd.rxBytes += orig;
+    for (const [h, o] of [[hs, p.dst], [hd, p.src]]) { const pe = h.peers.get(o); if (pe) { pe[0] += orig; pe[1]++; } else if (h.peers.size < 5000) h.peers.set(o, [orig, 1]); }
     if (p.smac) { inc(hs.macs, p.smac); if (p.ipv === 4) getOr(macSrcIps, p.smac, () => new Set()).add(p.src); }
     const pname = p.proto === 6 ? 'TCP' : p.proto === 17 ? 'UDP' : p.proto === 1 ? 'ICMP' : p.proto === 58 ? 'ICMPv6' : p.proto === 50 ? 'ESP' : p.proto === 47 ? 'GRE' : 'IP proto ' + p.proto;
     inc(protoCount, (p.ipv === 6 ? 'IPv6 ' : '') + pname);
+    { const pl = (p.ipv === 6 ? 'IPv6 ' : '') + pname; for (const h of [hs, hd]) { const q = h.protos.get(pl); if (q) { q[0] += orig; q[1]++; } else h.protos.set(pl, [orig, 1]); } }
     if (p.frag && !p.fragFirst) return;
     // checksum validation
     if ((p.proto === 6 || p.proto === 17) && !p.frag && !p.ipTrunc && p.l4end <= p.d.length && !(p.proto === 17 && p.csum === 0 && p.ipv === 4)) {
@@ -261,11 +263,18 @@ function analyze(u8, opts, progress) {
   for (const f of ctx.findings) if (f.sev !== 'INFO' && team(f.owner)) inc(owners, team(f.owner));
 
   // ---- hosts and conversations
+  const topN = (mp, k, lab) => {
+    const all = Array.from(mp || []).sort((a, b) => b[1][0] - a[1][0]);
+    const top = all.slice(0, k).map(([key, v]) => ({ ...lab(key), bytes: v[0], pkts: v[1] }));
+    if (all.length > k) { const rest = all.slice(k); top.push({ other: rest.length, bytes: rest.reduce((a, x) => a + x[1][0], 0), pkts: rest.reduce((a, x) => a + x[1][1], 0) }); }
+    return top;
+  };
   const hosts = Array.from(ctx.hosts.values()).filter((h) => h.txPkts + h.rxPkts > 0).map((h) => {
     const m = h.macs.size ? mode(h.macs) : null;
     const local = ctx.localIps ? ctx.localIps.has(h.ip) : isPrivate4(h.ip);
     return { ip: h.ip, name: ctx.nameOf(h.ip), mac: local && m !== ctx.gwMac || h.ip === ctx.gwIp ? m : null, vendor: local ? vendor(m) : '', role: h.ip === ctx.gwIp ? 'gateway' : local ? 'local' : isMulticastIP(h.ip) || h.ip === '255.255.255.255' ? 'multicast/broadcast' : 'remote',
-      hostname: m ? ctx.hostnames.get(m) || null : null, txPkts: h.txPkts, rxPkts: h.rxPkts, txBytes: h.txBytes, rxBytes: h.rxBytes, ttl: mode(h.ttl) };
+      hostname: m ? ctx.hostnames.get(m) || null : null, txPkts: h.txPkts, rxPkts: h.rxPkts, txBytes: h.txBytes, rxBytes: h.rxBytes, ttl: mode(h.ttl),
+      peers: topN(h.peers, 12, (ip) => ({ ip, name: ctx.nameOf(ip) || null })), protos: topN(h.protos, 10, (k) => ({ proto: k })) };
   }).sort((a, b) => (b.txBytes + b.rxBytes) - (a.txBytes + a.rxBytes));
   const convs = tcp.conns.filter((c) => !c.scan).map((c) => {
     const dur = Math.max(0.001, c.lastTs - c.firstTs), by = c.cli.dataBytes + c.srv.dataBytes;

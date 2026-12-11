@@ -9,6 +9,7 @@
 <!--PWA-HEAD-->
 <style>
 :root{
+  --c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05;--c5:#e24d8b;--c6:#0aac23;--c7:#9887ef;--c8:#eb6263;--cother:#55606E;
   --bg:#0B0E13;--panel:#11161E;--panel2:#0F131A;--rail:#0D1117;--line:#1C232D;--line2:#263040;--ink:#E6EDF3;--mut:#9AA4B2;--mut2:#7D8796;
   --blue:#5AA9FF;--orange:#FFA24C;--good:#3FCF8E;--warn:#F5B942;--bad:#FF6B6B;--bad2:#FF8A80;--link:#7CC4FF;--sel:#1C2B40;--chip:#161C26;--code:#0A0D12;
   --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
@@ -16,6 +17,7 @@
   --safe-b:env(safe-area-inset-bottom,0px);
 }
 :root.light{
+  --c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#f2a600;--c5:#ee7fac;--c6:#008a17;--c7:#6a4ce2;--c8:#ec4647;--cother:#A3ACB8;
   --bg:#F3F5F8;--panel:#FFFFFF;--panel2:#F7F9FB;--rail:#FFFFFF;--line:#E1E5EA;--line2:#D2D8E0;--ink:#16202B;--mut:#56616F;--mut2:#6E7886;
   --blue:#1F6FD1;--orange:#D06400;--good:#13895A;--warn:#A86F12;--bad:#D23B3B;--bad2:#D23B3B;--link:#1F6FD1;--sel:#E3EEFB;--chip:#EEF1F5;--code:#F3F5F8;
 }
@@ -77,6 +79,43 @@ a{color:var(--link)}
 @media (min-width:600px){.hgrid{grid-template-columns:repeat(var(--hm,2),minmax(0,1fr))!important}}
 @media (min-width:1200px){.hgrid{grid-template-columns:repeat(var(--hw,3),minmax(0,1fr))!important}}
 .hgrid>.area{height:100%}
+
+.pie{display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px;align-items:center}
+.pie svg{width:132px;height:132px}
+.pie .leg{display:flex;flex-direction:column;gap:1px;min-width:0}
+.pie .li{display:grid;grid-template-columns:10px minmax(0,1fr) auto 52px auto;gap:8px;align-items:center;font-size:12.5px;padding:4px 6px;border:0;background:transparent;color:inherit;text-align:left;border-radius:6px;width:100%}
+.pie button.li{cursor:pointer}.pie button.li:hover{background:var(--chip)}
+.pie .li i{width:10px;height:10px;border-radius:3px}
+.pie .li .mono{font-size:11.5px;text-align:right}
+.piec{container-type:inline-size}
+@container (max-width:470px){.pie{grid-template-columns:1fr;justify-items:center;gap:10px}.pie .leg{width:100%}}
+.mcsleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;margin-top:10px}
+.mcsleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.mcsd{margin-top:10px}.mcsd summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--link)}
+.t.mt td,.t.mt th{padding:6px 10px;font-size:12px}
+.stats.s4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.stats.s4>div{display:flex;flex-direction:column;gap:4px}
+.stats.s4 b{font-size:18px;font-weight:600}
+@media (max-width:520px){.stats.s4{grid-template-columns:repeat(2,minmax(0,1fr))}.stats.s4>div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+.cfill{background:transparent;border-style:dashed;opacity:.5}
+.md{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+.mmenu{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:1px}
+.mdet{min-width:0}
+.msearch{width:100%;box-sizing:border-box;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:9px 10px;font:inherit;font-size:13px;margin-bottom:4px}
+.msec{display:flex;justify-content:space-between;font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mut2);padding:12px 8px 4px}
+.mi{display:flex;align-items:center;gap:9px;padding:8px;border:0;background:transparent;color:inherit;text-align:left;border-radius:8px;cursor:pointer;width:100%;min-height:44px}
+.mi:hover{background:var(--chip)}.mi.on{background:var(--sel)}
+.mi .grow{display:flex;flex-direction:column;min-width:0;flex:1}
+.mi .t{font-size:13px}.mi .m{font-size:11px;color:var(--mut2)}.mi .c{font-size:11px}
+.mi .dot,.dot{width:8px;height:8px;border-radius:50%;flex:0 0 8px}
+.mnone{padding:6px 8px;font-size:12px}
+.mback{display:none;align-items:center;gap:6px;border:0;background:transparent;color:var(--link);font:inherit;font-size:13px;padding:4px 2px 10px;cursor:pointer}
+.fr{width:100%;border-left:0;border-right:0;border-bottom:0;background:transparent;color:inherit;font:inherit;cursor:pointer;font-size:13px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:8px;font:inherit;cursor:pointer;white-space:nowrap}.btn:hover{background:var(--chip)}
+.btn.sm{padding:7px 12px;font-size:13px;min-height:36px}
+@media (max-width:959px){.md.sel .mmenu{display:none}.md:not(.sel) .mdet{display:none}.md.sel .mback{display:inline-flex}}
+@media (min-width:960px){.md{grid-template-columns:280px minmax(0,1fr)}.mmenu{position:sticky;top:12px;max-height:calc(100vh - 110px);overflow:auto}}
+@media (min-width:1800px){.md{grid-template-columns:320px minmax(0,1fr)}}
 .mcs2{display:grid;gap:14px}
 @media (min-width:700px){.mcs2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .nssbar{display:flex;height:22px;border-radius:6px;overflow:hidden;gap:2px;margin:6px 0 4px}
@@ -191,7 +230,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:var(--chip)
 .menu button{display:flex;width:100%;align-items:center;gap:10px;min-height:42px;border:0;background:transparent;border-radius:8px;padding:0 10px;text-align:left}
 .menu button:hover{background:var(--chip)}
 .toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:13px;z-index:60}
-.paper{--bg:#fff;--panel:#fff;--panel2:#F7F9FB;--line:#E1E5EA;--line2:#D2D8E0;--ink:#16202B;--mut:#56616F;--mut2:#6E7886;--blue:#1F6FD1;--orange:#D06400;--good:#13895A;--warn:#A86F12;--bad:#D23B3B;--bad2:#D23B3B;--chip:#EEF1F5;--code:#F3F5F8;--sel:#E3EEFB;
+.paper{--c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#f2a600;--c5:#ee7fac;--c6:#008a17;--c7:#6a4ce2;--c8:#ec4647;--cother:#A3ACB8;--bg:#fff;--panel:#fff;--panel2:#F7F9FB;--line:#E1E5EA;--line2:#D2D8E0;--ink:#16202B;--mut:#56616F;--mut2:#6E7886;--blue:#1F6FD1;--orange:#D06400;--good:#13895A;--warn:#A86F12;--bad:#D23B3B;--bad2:#D23B3B;--chip:#EEF1F5;--code:#F3F5F8;--sel:#E3EEFB;
   background:#fff;color:var(--ink);border-radius:12px;padding:22px;box-shadow:0 10px 34px rgba(0,0,0,.28);min-width:0}
 .paper .card{box-shadow:none}
 .paper h1{font-size:24px;margin:4px 0 2px;letter-spacing:-.01em}
@@ -265,7 +304,7 @@ const ICON = {
 const ic = (k, s = 20, w = 1.8) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
 const LOGO = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h3l2-6 3 12 3-9 2 5h5" stroke="#5AA9FF" stroke-width="2"/></svg>`;
 
-const S = { R: null, file: '', tab: 'overview', sev: new Set(['HIGH', 'MEDIUM', 'LOW']), area: null, q: '', client: null, roam: 0, wseg: 'clients', nseg: 'hosts', busy: false };
+const S = { R: null, file: '', tab: 'overview', sev: new Set(['HIGH', 'MEDIUM', 'LOW']), area: null, q: '', client: null, roam: 0, wseg: null, nseg: 'hosts', wq: '', nq: '', busy: false };
 let aliases = {};
 try { aliases = JSON.parse(localStorage.getItem('pt.aliases') || '{}'); } catch (e) { aliases = {}; }
 const alias = (m) => aliases[m] ? aliases[m] + ' ' : '';
@@ -374,7 +413,7 @@ function after() {
   $$('table.t').forEach(sortable);
 }
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-tab],[data-go],[data-act],[data-sev],[data-area],[data-roam],[data-client],[data-wseg],[data-nseg],[data-copy],[data-recent],[data-del],[data-sample],[data-fid]');
+  const t = e.target.closest('[data-tab],[data-go],[data-act],[data-sev],[data-area],[data-roam],[data-client],[data-wseg],[data-nseg],[data-wsel],[data-nsel],[data-roamof],[data-copy],[data-recent],[data-del],[data-sample],[data-fid]');
   const menu = $('.menu');
   if (menu && !e.target.closest('.menu') && !(t && t.dataset.act === 'menu')) menu.remove();
   if (!t) return;
@@ -385,7 +424,10 @@ document.addEventListener('click', (e) => {
   else if (d.area !== undefined) { S.area = d.area || null; S.sev = new Set(SEVS); S.tab = 'issues'; render(); window.scrollTo(0, 0); }
   else if (d.roam !== undefined) { S.roam = +d.roam; render(); }
   else if (d.client) { S.client = d.client; S.roam = 0; closeSheet(); S.tab = 'roams'; render(); }
-  else if (d.wseg) { S.wseg = d.wseg; render(); }
+  else if (d.roamof) { S.client = d.roamof; S.roam = +d.ri || 0; S.tab = 'roams'; render(); window.scrollTo(0, 0); }
+  else if (d.wsel !== undefined) { S.wseg = d.wsel || null; S.tab = 'wifi'; render(); mdScroll(); }
+  else if (d.nsel !== undefined) { S.nseg = d.nsel || 'hosts'; S.tab = 'network'; render(); mdScroll(); }
+  else if (d.wseg) { S.wseg = d.wseg; S.tab = 'wifi'; render(); }
   else if (d.nseg) { S.nseg = d.nseg; render(); }
   else if (d.fid) openFinding(d.fid);
   else if (d.copy) copy(d.copy, t);
@@ -394,6 +436,7 @@ document.addEventListener('click', (e) => {
   else if (d.sample) loadSample(d.sample);
   else if (d.act) act(d.act, t);
 });
+function mdScroll() { const det = $('.mdet'); if (!det) return; if (window.innerWidth < 960) window.scrollTo(0, 0); else { const r = det.getBoundingClientRect(); if (r.top < 0) window.scrollTo(0, window.scrollY + r.top - 80); } }
 function act(a, t) {
   if (a === 'theme') { setTheme(document.documentElement.classList.contains('light') ? 'dark' : 'light'); render(); }
   else if (a === 'open') $('#file').click();
@@ -613,33 +656,6 @@ function linkCard(r) {
     <tr><td class="mut">channel util %</td><td>${v(b.cu)}</td><td>${v(a.cu)}</td><td>${dl(b.cu, a.cu, false)}</td></tr>
     <tr><td class="mut">stations</td><td>${v(b.sta)}</td><td>${v(a.sta)}</td><td>${dl(b.sta, a.sta, false)}</td></tr></tbody></table></div>`;
 }
-const NSSC = { 0: 'var(--mut2)', 1: '#5AA9FF', 2: '#8B7CF6', 3: '#3FCF8E', 4: '#FFA24C' };
-function mcsPanel(list, title, tot, retry, nss) {
-  if (!list || !list.length) return `<div><div class="lbl">${title}</div><div class="mut" style="font-size:13px;margin-top:8px">No data frames in this direction.</div></div>`;
-  const W = 320, H = 120, n = list.length, gap = n > 30 ? 1 : 2, bw = Math.max(2, (W - gap * (n - 1)) / n), mx = Math.max(...list.map((x) => x.n));
-  const col = (r) => (r < 10 ? 'var(--good)' : r < 25 ? 'var(--warn)' : 'var(--bad)');
-  let x = 0, prevN = null, groups = '', bars = '';
-  list.forEach((b) => {
-    const h = Math.max(2, b.n / mx * (H - 34)), y = H - 18 - h;
-    if (b.nss !== prevN) { groups += `<text x="${x.toFixed(1)}" y="${H - 1}" font-size="9" fill="${NSSC[Math.min(b.nss, 4)]}" font-family="var(--mono)">${b.nss ? b.nss + 'SS' : 'legacy'}</text>`; if (prevN !== null) bars += `<line x1="${(x - gap / 2).toFixed(1)}" x2="${(x - gap / 2).toFixed(1)}" y1="6" y2="${H - 12}" stroke="var(--line2)" stroke-dasharray="2 2"/>`; prevN = b.nss; }
-    bars += `<g><title>${b.nss ? b.nss + ' stream' + (b.nss > 1 ? 's' : '') + ', MCS ' + b.mcs : b.mcs + ' Mb/s'}: ${b.n} frames, ${b.retry}% retries</title><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" fill="${col(b.retry)}"/>
-      ${bw >= 9 ? `<text x="${(x + bw / 2).toFixed(1)}" y="${(y - 3).toFixed(1)}" font-size="8.5" text-anchor="middle" fill="var(--mut)" font-family="var(--mono)">${Math.round(b.retry)}</text>` : ''}
-      ${bw >= 7 ? `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 10}" font-size="8.5" text-anchor="middle" fill="var(--mut2)" font-family="var(--mono)">${b.nss ? b.mcs : Math.round(b.mcs)}</text>` : ''}</g>`;
-    x += bw + gap;
-  });
-  const ents = Object.entries(nss || {});
-  return `<div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="lbl">${title}</span><span class="mono mut" style="font-size:11px">${tot.toLocaleString()} frames - ${retry ?? '-'}% retries</span></div>
-    ${ents.length ? `<div class="nssbar">${ents.map(([k, v]) => `<div style="width:${v.share}%;background:${NSSC[Math.min(+k, 4)]}" title="${k} stream(s): ${v.share}% of frames, ${v.retry}% retries">${v.share >= 14 ? k + 'SS ' + Math.round(v.share) + '%' : ''}</div>`).join('')}</div>
-    <div class="mono mut" style="font-size:11px;display:flex;flex-wrap:wrap;gap:2px 12px">${ents.map(([k, v]) => `<span><span style="color:${NSSC[Math.min(+k, 4)]}">${k}SS</span> ${v.share}% - retry <span style="color:${v.retry >= 25 ? 'var(--bad2)' : v.retry >= 10 ? 'var(--warn)' : 'var(--good)'}">${v.retry}%</span> - median MCS ${v.mcsMed}</span>`).join('')}</div>` : ''}
-    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:6px" role="img" aria-label="${title}: frames and retry rate per MCS">${bars}${groups}</svg></div>`;
-}
-function mcsCard(c) {
-  const M = c.mcs;
-  if (!M || (!M.down.length && !M.up.length)) return '';
-  return `<div class="card"><h2>Rates and retries per MCS <span class="lbl">streams: client ${M.capNss || '?'}, AP ${M.apNss || '?'}${M.smps ? ' - SM power save ' + esc(M.smps) : ''}</span></h2>
-    <div class="mcs2">${mcsPanel(M.down, 'Downlink - AP to client', M.downFrames, M.downRetry, M.downNss)}${mcsPanel(M.up, 'Uplink - client to AP', M.upFrames, M.upRetry, M.upNss)}</div>
-    <div class="mut2" style="font-size:11.5px;margin-top:10px">Bar height is the number of frames at each MCS, the number above is the retry rate in %, colour green under 10%, amber under 25%, red above. A healthy multi-stream link carries most frames at its full stream count; most frames at one stream with a high MCS, or multi-stream frames with many retries, point at a weak antenna chain (antenna, cable, connector). Much higher retries in one direction point at the receiver on that side.</div></div>`;
-}
 function hcols(n) {
   // pick column counts that divide the tile count, so no row is left half empty
   const best = (max) => { for (let c = Math.min(max, n); c > 1; c--) if (n % c === 0) return c; return Math.min(max, n); };
@@ -734,30 +750,6 @@ function renameClient(m) {
 }
 
 // ---------------------------------------------------------------- Wi-Fi tables
-function vWifi() {
-  const W = S.R.wifi;
-  if (!W) return `<div class="empty"><h3>No 802.11 frames</h3><div>Open a monitor-mode capture (radiotap) for Wi-Fi analysis.</div></div>`;
-  const seg = `<div class="seg">${[['clients', 'Clients ' + W.clients.length], ['aps', 'APs ' + W.aps.length], ['air', 'Air ' + W.channels.length], ['coverage', 'Coverage']].map(([k, n]) => `<button class="${S.wseg === k ? 'on' : ''}" data-wseg="${k}">${n}</button>`).join('')}</div>`;
-  const kvr = (o) => ['k', 'v', 'r'].map((k) => `<span style="color:${o[k] ? 'var(--good)' : 'var(--mut2)'}">${o[k] ? k : '-'}</span>`).join('');
-  if (S.wseg === 'coverage') return seg + coverageView(W);
-  if (S.wseg === 'aps') return seg + `<div class="tw"><table class="t"><thead><tr><th>AP</th><th>BSSID</th><th>SSID</th><th class="n">Ch</th><th>Band</th><th class="n">Width</th><th class="n">Level</th><th class="n">Util %</th><th class="n">Stations</th><th>Security</th><th>PMF</th><th>kvr</th><th>PHY</th></tr></thead><tbody>
-    ${W.aps.map((a) => `<tr><td>${esc(a.name || '-')}</td><td class="m">${esc(a.bssid)}</td><td>${esc(a.ssid === '' ? '(hidden)' : a.ssid || '-')}</td><td class="n">${a.ch || '-'}</td><td>${esc(a.band)}</td><td class="n">${a.width}</td><td class="n">${a.rssiMed ?? '-'}</td>
-      <td class="n" style="color:${a.cuMed >= 60 ? 'var(--warn)' : 'inherit'}">${a.cuMed ?? '-'}</td><td class="n">${a.sta ?? '-'}</td><td>${esc(a.security)}</td><td>${esc(a.pmf)}</td><td class="m">${kvr(a)}</td><td>${esc(a.phy)}</td></tr>`).join('')}</tbody></table></div>`;
-  if (S.wseg === 'air') {
-    const ser = W.series || [], mx = Math.max(1, ...ser);
-    return seg + `<div class="card"><h2>802.11 frames per second <span class="lbl">peak ${mx.toLocaleString()}</span></h2><svg viewBox="0 0 600 60" style="width:100%;height:70px" preserveAspectRatio="none"><polyline fill="none" stroke="var(--blue)" stroke-width="1.2" points="${ser.map((v, i) => `${(i / Math.max(1, ser.length - 1) * 600).toFixed(1)},${(58 - v / mx * 54).toFixed(1)}`).join(' ')}"/></svg></div>
-    <div class="cols c2">${W.channels.map((c) => `<div class="card"><h2><span>Channel ${c.ch} <span class="mut2 mono" style="font-weight:400">${esc(c.band)}</span></span><span class="lbl">${c.bssids} BSSIDs</span></h2>
-      ${barRow('Channel utilisation', c.cuMed, c.cuMed >= 60 ? 'var(--warn)' : 'var(--blue)', c.cuMed === null ? 'n/a' : c.cuMed + ' %')}
-      ${barRow('Retries', c.retryPct, c.retryPct >= 20 ? 'var(--bad)' : c.retryPct >= 10 ? 'var(--warn)' : 'var(--good)', c.retryPct + ' %')}
-      ${barRow('Management frames', c.mgmtPct, 'var(--mut2)', c.mgmtPct + ' %')}
-      <div class="kv" style="margin-top:6px"><div><span>frames</span><span>${c.frames.toLocaleString()}</span></div><div><span>MB</span><span>${c.mb}</span></div><div><span>beacons</span><span>${c.beacons}</span></div><div><span>deauth/disassoc</span><span style="color:${c.deauth > 20 ? 'var(--bad2)' : 'inherit'}">${c.deauth}</span></div></div></div>`).join('')}</div>`;
-  }
-  return seg + `<div class="tw"><table class="t"><thead><tr><th>Client</th><th>Vendor</th><th>SSID</th><th>Band</th><th>PHY</th><th>Security</th><th>kvr</th><th class="n">Roams</th><th class="n">Median ms</th><th class="n">Worst ms</th><th class="n">Retry %</th><th class="n">Level</th><th class="n">Frames</th></tr></thead><tbody>
-    ${W.clients.map((c) => `<tr class="click" data-client="${c.mac}"><td class="m">${esc(alias(c.mac))}${esc(c.mac)}</td><td>${esc(c.vendor)}</td><td>${esc(c.ssid || '-')}</td><td>${esc(c.band || '-')}${c.ch ? ' / ' + c.ch : ''}</td><td>${esc(c.phy)}${c.nss ? ' ' + c.nss + 'SS' : ''}</td><td>${esc(c.akm)}</td><td class="m">${kvr(c)}</td>
-      <td class="n">${c.roams} <span style="color:var(--good)">${c.good}</span>/<span style="color:var(--warn)">${c.warn}</span>/<span style="color:var(--bad)">${c.bad}</span></td><td class="n">${c.median ?? '-'}</td><td class="n" style="color:${c.worst > 1000 ? 'var(--bad2)' : 'inherit'}">${c.worst ?? '-'}</td>
-      <td class="n" style="color:${c.retryPct >= 20 ? 'var(--bad2)' : 'inherit'}">${c.retryPct}</td><td class="n">${c.upRssi ?? '-'}</td><td class="n">${c.frames.toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
-    <div class="mut2" style="font-size:11px;margin:8px 2px">Tap a client to see its roams. Level is the client's own signal at the capture adapter.</div>`;
-}
 function coverageView(W) {
   const C = W.coverage, ifn = (id) => (S.R.file.interfaces[id] && S.R.file.interfaces[id].name) || 'interface ' + id;
   const chip = (x, col) => `<span class="pill" style="background:color-mix(in srgb,${col} 16%,transparent);color:${col};font-size:12px">${x}</span>`;
@@ -778,19 +770,239 @@ function coverageView(W) {
 }
 const barRow = (l, v, c, txt) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span class="mut">${l}</span><span class="mono">${txt}</span></div><div class="bar" style="margin-top:4px"><i style="width:${Math.min(100, v || 0)}%;background:${c}"></i></div></div>`;
 
-// ---------------------------------------------------------------- network tables
+// ---------------------------------------------------------------- pie / donut
+// fixed categorical order (validated palette), slot 8 is "Other"
+function pie(items, o = {}) {
+  const tot = items.reduce((a, x) => a + x.n, 0);
+  if (!tot) return `<div class="mut" style="font-size:13px">No ${esc(o.unit || 'frames')} seen.</div>`;
+  const max = 7, top = items.slice(0, items.length > max + 1 ? max : max + 1), rest = items.slice(top.length);
+  const sl = top.map((x, i) => ({ ...x, col: `var(--c${i + 1})` }));
+  if (rest.length) sl.push({ label: `Other (${rest.length})`, n: rest.reduce((a, x) => a + x.n, 0), col: 'var(--cother)', other: true });
+  const R = 54, r = 34, cx = 64, cy = 64;
+  let a0 = -Math.PI / 2, paths = '';
+  for (const s of sl) {
+    const f = s.n / tot, a1 = a0 + f * Math.PI * 2;
+    const t = `<title>${esc(s.label)}: ${s.n.toLocaleString()} ${o.unit || 'frames'} (${(f * 100).toFixed(1)}%)</title>`;
+    if (f >= 0.9999) paths += `<g>${t}<circle cx="${cx}" cy="${cy}" r="${(R + r) / 2}" fill="none" stroke="${s.col}" stroke-width="${R - r}"/></g>`;
+    else {
+      const p = (a, rad) => `${(cx + rad * Math.cos(a)).toFixed(2)},${(cy + rad * Math.sin(a)).toFixed(2)}`, lg = a1 - a0 > Math.PI ? 1 : 0;
+      paths += `<path d="M${p(a0, R)} A${R},${R} 0 ${lg} 1 ${p(a1, R)} L${p(a1, r)} A${r},${r} 0 ${lg} 0 ${p(a0, r)}Z" fill="${s.col}" stroke="var(--panel)" stroke-width="2">${t}</path>`;
+    }
+    a0 = a1;
+  }
+  const fmt = o.fmt || ((v) => v.toLocaleString());
+  return `<div class="piec"><div class="pie"><svg viewBox="0 0 128 128" role="img" aria-label="${esc(o.title || 'share')}">${paths}<text x="64" y="62" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink)">${esc(o.center || fmt(tot))}</text><text x="64" y="77" text-anchor="middle" font-size="8.5" fill="var(--mut2)" font-family="var(--mono)">${esc(o.unit || 'frames')}</text></svg>
+    <div class="leg">${sl.map((s) => `<${s.attr && !s.other ? `button ${s.attr}` : 'div'} class="li"><i style="background:${s.col}"></i><span class="ell">${s.html || esc(s.label)}</span><span class="mono">${fmt(s.n)}</span><span class="mono mut2">${(s.n / tot * 100).toFixed(1)}%</span>${s.extra !== undefined ? `<span class="mono" style="color:${s.extra >= 25 ? 'var(--bad2)' : s.extra >= 10 ? 'var(--warn)' : 'var(--mut)'}">${s.extra}%</span>` : ''}</${s.attr && !s.other ? 'button' : 'div'}>`).join('')}</div></div></div>`;
+}
+const pieCard = (title, lbl, items, o) => `<div class="card"><h2>${title} <span class="lbl">${lbl}</span></h2>${pie(items, o)}</div>`;
+
+// ---------------------------------------------------------------- rates and retries per MCS
+const MAXMCS = { ht: 7, vht: 9, he: 11 };
+const rateName = (b) => (b.phy === 'legacy' ? `${b.mcs} Mb/s` : b.phy === 'ht' ? `HT MCS ${(b.nss - 1) * 8 + b.mcs}` : `${b.phy.toUpperCase()} ${b.nss}SS MCS ${b.mcs}`);
+function mcsSlots(list) {
+  // every MCS slot for each PHY/stream group seen, so gaps (unused rates) are visible
+  const groups = new Map(), out = [];
+  for (const b of list) { const k = b.phy + '|' + b.nss; if (!groups.has(k)) groups.set(k, new Map()); groups.get(k).set(b.mcs, b); }
+  for (const [k, m] of groups) {
+    const [phy, nss] = k.split('|');
+    if (phy === 'legacy') { for (const b of m.values()) out.push(b); continue; }
+    const hi = Math.max(MAXMCS[phy] || 0, ...m.keys());
+    for (let i = 0; i <= hi; i++) out.push(m.get(i) || { phy, nss: +nss, mcs: i, n: 0, r: 0, retry: 0, empty: true });
+  }
+  return out;
+}
+const NSSC = { 0: 'var(--mut2)', 1: 'var(--c1)', 2: 'var(--c7)', 3: 'var(--c3)', 4: 'var(--c2)' };
+function mcsPanel(list, title, tot, retried, retry, nss) {
+  if (!list || !list.length) return `<div><div class="lbl">${title}</div><div class="mut" style="font-size:13px;margin-top:8px">No data frames in this direction.</div></div>`;
+  const sl = mcsSlots(list), W = 340, H = 132, n = sl.length, gap = n > 34 ? 1 : 2, bw = Math.max(2, (W - gap * (n - 1)) / n), mx = Math.max(1, ...sl.map((x) => x.n));
+  let x = 0, prev = null, groups = '', bars = '';
+  sl.forEach((b) => {
+    const g = b.phy + b.nss, cx = (x + bw / 2).toFixed(1);
+    if (g !== prev) {
+      groups += `<text x="${x.toFixed(1)}" y="${H - 1}" font-size="9" fill="var(--mut)" font-family="var(--mono)">${b.phy === 'legacy' ? 'legacy' : (b.phy === 'ht' ? 'HT ' : b.phy.toUpperCase() + ' ') + b.nss + 'SS'}</text>`;
+      if (prev !== null) bars += `<line x1="${(x - gap / 2).toFixed(1)}" x2="${(x - gap / 2).toFixed(1)}" y1="4" y2="${H - 12}" stroke="var(--line2)" stroke-dasharray="2 2"/>`;
+      prev = g;
+    }
+    const lab = b.phy === 'legacy' ? Math.round(b.mcs) : b.phy === 'ht' ? (b.nss - 1) * 8 + b.mcs : b.mcs;
+    if (b.empty) bars += `<rect x="${x.toFixed(1)}" y="${H - 21}" width="${bw.toFixed(1)}" height="1.5" fill="var(--line2)"><title>${rateName(b)}: no frames</title></rect>`;
+    else {
+      const h = Math.max(3, b.n / mx * (H - 38)), hr = b.r ? Math.max(1.5, b.r / mx * (H - 38)) : 0, y = H - 20 - h;
+      bars += `<g><title>${rateName(b)}${b.rate ? ' (' + b.rate + ' Mb/s)' : ''}: ${b.n.toLocaleString()} frames, ${b.r.toLocaleString()} retried (${b.retry}%)</title>
+        <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${(h - hr).toFixed(1)}" rx="1.5" fill="var(--c1)"/>
+        ${hr ? `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.min(h, hr).toFixed(1)}" rx="1.5" fill="var(--bad)"/>` : ''}
+        ${bw >= 10 ? `<text x="${cx}" y="${(y - 3).toFixed(1)}" font-size="8.5" text-anchor="middle" fill="var(--mut)" font-family="var(--mono)">${Math.round(b.retry)}</text>` : ''}</g>`;
+    }
+    if (bw >= 11 || (bw >= 4.5 && lab % 2 === 0)) bars += `<text x="${cx}" y="${H - 10}" font-size="8" text-anchor="middle" fill="var(--mut2)" font-family="var(--mono)">${lab}</text>`;
+    x += bw + gap;
+  });
+  const ents = Object.entries(nss || {});
+  return `<div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px 8px;flex-wrap:wrap"><span class="lbl">${title}</span><span class="mono mut" style="font-size:11px">${tot.toLocaleString()} frames - ${(retried || 0).toLocaleString()} retried (${retry ?? '-'}%)</span></div>
+    ${ents.length ? `<div class="nssbar">${ents.map(([k, v]) => `<div style="width:${v.share}%;background:${NSSC[Math.min(+k, 4)]}" title="${k} stream(s): ${v.share}% of frames, ${v.retry}% retries">${v.share >= 14 ? k + 'SS ' + Math.round(v.share) + '%' : ''}</div>`).join('')}</div>
+    <div class="mono mut" style="font-size:11px;display:flex;flex-wrap:wrap;gap:2px 12px">${ents.map(([k, v]) => `<span><span style="color:${NSSC[Math.min(+k, 4)]}">${k}SS</span> ${v.share}% - retry <span style="color:${v.retry >= 25 ? 'var(--bad2)' : v.retry >= 10 ? 'var(--warn)' : 'var(--good)'}">${v.retry}%</span> - median MCS ${v.mcsMed}</span>`).join('')}</div>` : ''}
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:6px" role="img" aria-label="${title}: frames and retries per MCS">${bars}${groups}</svg></div>`;
+}
+function mcsTable(M, dn, up) {
+  const rows = new Map(), key = (b) => b.phy + '|' + b.nss + '|' + b.mcs;
+  for (const [d, L] of [['d', M.down], ['u', M.up]]) for (const b of L) { const k = key(b); const e = rows.get(k) || { b, d: null, u: null }; e[d] = b; rows.set(k, e); }
+  const L = Array.from(rows.values()).sort((x, y) => x.b.nss - y.b.nss || ['legacy', 'ht', 'vht', 'he'].indexOf(x.b.phy) - ['legacy', 'ht', 'vht', 'he'].indexOf(y.b.phy) || x.b.mcs - y.b.mcs);
+  const rc = (v) => (v >= 25 ? 'var(--bad2)' : v >= 10 ? 'var(--warn)' : 'inherit');
+  const cells = (b) => (b ? `<td class="n">${b.n.toLocaleString()}</td><td class="n">${b.r.toLocaleString()}</td><td class="n" style="color:${rc(b.retry)}">${b.retry}</td>` : '<td class="n mut2">-</td><td class="n mut2">-</td><td class="n mut2">-</td>');
+  return `<table class="t mt"><thead><tr><th>Rate</th><th class="n">Streams</th><th class="n">PHY Mb/s</th><th class="n">${dn} frames</th><th class="n">retried</th><th class="n">retry %</th><th class="n">${up} frames</th><th class="n">retried</th><th class="n">retry %</th></tr></thead><tbody>
+    ${L.map(({ b, d, u }) => `<tr><td class="m">${rateName(b)}</td><td class="n">${b.nss || '-'}</td><td class="n">${(d || u).rate || '-'}</td>${cells(d)}${cells(u)}</tr>`).join('')}
+    <tr style="font-weight:600"><td>Total</td><td></td><td></td><td class="n">${(M.downFrames || 0).toLocaleString()}</td><td class="n">${(M.downRetried || 0).toLocaleString()}</td><td class="n">${M.downRetry ?? '-'}</td><td class="n">${(M.upFrames || 0).toLocaleString()}</td><td class="n">${(M.upRetried || 0).toLocaleString()}</td><td class="n">${M.upRetry ?? '-'}</td></tr></tbody></table>`;
+}
+function mcsCard(c, o = {}) {
+  const M = c.mcs;
+  if (!M || (!M.down.length && !M.up.length)) return '';
+  const ap = o.ap, dn = ap ? 'Downlink - AP to clients' : 'Downlink - AP to client', up = ap ? 'Uplink - clients to AP' : 'Uplink - client to AP';
+  const lbl = ap ? `AP streams ${M.apNss || '?'}` : `streams: client ${M.capNss || '?'}, AP ${M.apNss || '?'}${M.smps ? ' - SM power save ' + esc(M.smps) : ''}`;
+  return `<div class="card"><h2>Rates and retries per MCS <span class="lbl">${lbl}</span></h2>
+    <div class="mcs2">${mcsPanel(M.down, dn, M.downFrames, M.downRetried, M.downRetry, M.downNss)}${mcsPanel(M.up, up, M.upFrames, M.upRetried, M.upRetry, M.upNss)}</div>
+    <div class="mcsleg mono mut2"><span><i style="background:var(--c1)"></i>first try</span><span><i style="background:var(--bad)"></i>retried</span><span><i style="background:var(--line2);height:2px"></i>MCS not used</span><span>number above bar: retry %</span><span>HT rates use the HT index (MCS 0-7 one stream, 8-15 two streams, ...)</span></div>
+    <details class="mcsd"${o.open ? ' open' : ''}><summary>Frames per MCS</summary><div class="tw" style="border:0;margin-top:6px">${mcsTable(M, ap ? 'down' : 'down', 'up')}</div></details>
+    <div class="mut2" style="font-size:11.5px;margin-top:10px">A healthy multi-stream link carries most frames at its full stream count. Most frames on one stream at a high MCS, or multi-stream frames with many retries, point at a weak antenna chain (antenna, cable, connector). Much higher retries in one direction point at the receiver on that side.</div></div>`;
+}
+
+// ---------------------------------------------------------------- list-and-detail layout
+const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const findingsFor = (keys) => {
+  // exact token match: 10.20.0.6 must not match 10.20.0.60, AP-1B must not match AP-1BX
+  const res = keys.filter(Boolean).map((k) => new RegExp('(^|[^\\w.:-])' + reEsc(k.toLowerCase()) + '(?![\\w-]|\\.\\d)'));
+  return S.R.findings.filter((f) => f.sev !== 'INFO' && res.some((re) => re.test(' ' + (f.title + ' ' + f.affected.join(' ')).toLowerCase() + ' ')));
+};
+const worstSev = (fs) => (fs.some((f) => f.sev === 'HIGH') ? 'HIGH' : fs.some((f) => f.sev === 'MEDIUM') ? 'MEDIUM' : fs.some((f) => f.sev === 'LOW') ? 'LOW' : null);
+const sevDot = (s) => `<i class="dot" style="background:${s === 'HIGH' ? 'var(--bad)' : s === 'MEDIUM' ? 'var(--warn)' : s === 'LOW' ? 'var(--blue)' : 'var(--line2)'}" title="${s ? s + ' finding' : 'no findings'}"></i>`;
+function issuesCard(fs) {
+  if (!fs.length) return '';
+  return `<div class="card"><h2>Findings <span class="lbl">${fs.length}</span></h2>${fs.slice(0, 12).map((f) => `<button class="row fr" data-fid="${f.id}"><span class="pill ${f.sev}">${f.sev}</span><span class="grow" style="text-align:left">${esc(f.title)}</span>${ic('arrow', 14)}</button>`).join('')}</div>`;
+}
+function master(kind, sel, menu, detail, back) {
+  return `<div class="md ${sel ? 'sel' : ''}" data-kind="${kind}"><nav class="mmenu">${menu}</nav><div class="mdet">${sel ? `<button class="mback" data-${kind}="">${ic('back', 16)}${back}</button>` : ''}${detail}</div></div>`;
+}
+const mitem = (kind, key, sel, label, meta, dot, cnt) => `<button class="mi ${sel === key ? 'on' : ''}" data-${kind}="${esc(key)}">${dot !== undefined ? dot : ''}<span class="grow"><span class="ell t">${label}</span>${meta ? `<span class="ell m">${meta}</span>` : ''}</span>${cnt !== undefined ? `<span class="mono mut2 c">${cnt}</span>` : ''}</button>`;
+function msearch(id, val, ph) { return `<input class="msearch" id="${id}" type="search" placeholder="${ph}" value="${esc(val || '')}" autocomplete="off">`; }
+function bindSearch(id, setter) {
+  const q = $('#' + id); if (!q) return;
+  q.oninput = (e) => { setter(e.target.value.toLowerCase()); const pos = e.target.selectionStart; render(); const q2 = $('#' + id); if (q2) { q2.focus(); q2.setSelectionRange(pos, pos); } };
+}
+
+// ---------------------------------------------------------------- Wi-Fi
+function vWifi() {
+  const W = S.R.wifi;
+  if (!W) return `<div class="empty"><h3>No 802.11 frames</h3><div>Open a monitor-mode capture (radiotap) for Wi-Fi analysis.</div></div>`;
+  let sel = S.wseg;
+  if (sel === 'clients' || sel === 'aps') sel = 'sum';
+  const q = S.wq || '';
+  const cm = W.clients.filter((c) => !q || (c.mac + ' ' + alias(c.mac) + ' ' + (c.vendor || '') + ' ' + (c.ssid || '') + ' ' + (c.hostname || '')).toLowerCase().includes(q));
+  const am = W.aps.filter((a) => !q || (a.bssid + ' ' + a.label + ' ' + (a.name || '') + ' ' + (a.ssid || '') + ' ch' + a.ch).toLowerCase().includes(q));
+  const menu = `${msearch('wq', q, 'Search clients and APs')}
+    <div class="msec">Wi-Fi</div>${mitem('wsel', 'sum', sel || 'sum', 'Summary', 'frames per AP and client, tables')}${mitem('wsel', 'air', sel, 'Airtime and channels', W.channels.length + ' channels')}${mitem('wsel', 'coverage', sel, 'Channel coverage', W.coverage && W.coverage.complete ? 'complete' : 'incomplete')}
+    <div class="msec">Clients <span>${cm.length}</span></div>${cm.map((c) => mitem('wsel', 'c:' + c.mac, sel, aliases[c.mac] ? esc(aliases[c.mac]) : `<span class="mono">${esc(c.mac)}</span>`, esc([c.vendor, c.ssid, c.phy !== '-' ? c.phy + (c.nss ? ' ' + c.nss + 'SS' : '') : ''].filter(Boolean).join(' - ')), sevDot(worstSev(findingsFor([c.mac]))), c.frames.toLocaleString())).join('') || '<div class="mut2 mnone">No match</div>'}
+    <div class="msec">Access points <span>${am.length}</span></div>${am.map((a) => mitem('wsel', 'a:' + a.bssid, sel, esc(a.label), esc([a.ssid === '' ? '(hidden)' : a.ssid, 'ch ' + (a.ch || '?'), a.rssiMed !== null ? a.rssiMed + ' dBm' : ''].filter(Boolean).join(' - ')), sevDot(worstSev(findingsFor([a.bssid, a.label]))), (a.dataFrames || 0).toLocaleString())).join('') || '<div class="mut2 mnone">No match</div>'}`;
+  let detail;
+  if (!sel || sel === 'sum') detail = wSummary(W);
+  else if (sel === 'air') detail = wAir(W);
+  else if (sel === 'coverage') detail = coverageView(W);
+  else if (sel.startsWith('c:')) { const c = W.clients.find((x) => x.mac === sel.slice(2)); detail = c ? wClient(W, c) : wSummary(W); }
+  else if (sel.startsWith('a:')) { const a = W.aps.find((x) => x.bssid === sel.slice(2)); detail = a ? wAp(W, a) : wSummary(W); }
+  setTimeout(() => bindSearch('wq', (v) => (S.wq = v)), 0);
+  return master('wsel', sel && sel !== 'sum' ? sel : S.wseg === 'sum' ? 'sum' : '', menu, detail, 'Clients and APs');
+}
+const kvrS = (o) => ['k', 'v', 'r'].map((k) => `<span style="color:${o[k] ? 'var(--good)' : 'var(--mut2)'}">${o[k] ? k : '-'}</span>`).join('');
+function wSummary(W) {
+  const apItems = W.aps.filter((a) => a.dataFrames).map((a) => ({ label: a.label + ' ' + (a.ssid || ''), n: a.dataFrames, attr: `data-wsel="a:${esc(a.bssid)}"`, html: esc(a.label) + ` <span class="mut2">${esc(a.ssid || '')} - ch ${a.ch || '?'}</span>` })).sort((x, y) => y.n - x.n);
+  const clItems = W.clients.filter((c) => c.frames).map((c) => ({ label: alias(c.mac) + c.mac, n: c.frames, extra: c.retryPct, attr: `data-wsel="c:${c.mac}"`, html: aliases[c.mac] ? esc(aliases[c.mac]) : `<span class="mono">${esc(c.mac)}</span>` })).sort((x, y) => y.n - x.n);
+  return `<div class="cols c2">${pieCard('Data frames per AP', W.aps.length + ' BSSIDs', apItems, { unit: 'frames', title: 'Data frames per AP' })}${pieCard('Data frames per client', 'last column: retry %', clItems, { unit: 'frames', title: 'Data frames per client' })}</div>
+  <div class="card"><h2>Clients <span class="lbl">${W.clients.length} - tap a row</span></h2><div class="tw" style="border:0"><table class="t"><thead><tr><th>Client</th><th>Vendor</th><th>SSID</th><th>Band</th><th>PHY</th><th>Security</th><th>kvr</th><th class="n">Roams</th><th class="n">Median ms</th><th class="n">Worst ms</th><th class="n">Retry %</th><th class="n">Level</th><th class="n">Frames</th></tr></thead><tbody>
+    ${W.clients.map((c) => `<tr class="click" data-wsel="c:${c.mac}"><td class="m">${esc(alias(c.mac))}${esc(c.mac)}</td><td>${esc(c.vendor)}</td><td>${esc(c.ssid || '-')}</td><td>${esc(c.band || '-')}${c.ch ? ' / ' + c.ch : ''}</td><td>${esc(c.phy)}${c.nss ? ' ' + c.nss + 'SS' : ''}</td><td>${esc(c.akm)}</td><td class="m">${kvrS(c)}</td>
+      <td class="n">${c.roams} <span style="color:var(--good)">${c.good}</span>/<span style="color:var(--warn)">${c.warn}</span>/<span style="color:var(--bad)">${c.bad}</span></td><td class="n">${c.median ?? '-'}</td><td class="n" style="color:${c.worst > 1000 ? 'var(--bad2)' : 'inherit'}">${c.worst ?? '-'}</td>
+      <td class="n" style="color:${c.retryPct >= 20 ? 'var(--bad2)' : 'inherit'}">${c.retryPct}</td><td class="n">${c.upRssi ?? '-'}</td><td class="n">${c.frames.toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
+    <div class="mut2" style="font-size:11px;margin-top:8px">Level is the client's own signal at the capture adapter.</div></div>
+  <div class="card"><h2>Access points <span class="lbl">${W.aps.length} - tap a row</span></h2><div class="tw" style="border:0"><table class="t"><thead><tr><th>AP</th><th>BSSID</th><th>SSID</th><th class="n">Ch</th><th>Band</th><th class="n">Width</th><th class="n">Level</th><th class="n">Util %</th><th class="n">Stations</th><th>Security</th><th>PMF</th><th>kvr</th><th>PHY</th><th class="n">Data frames</th></tr></thead><tbody>
+    ${W.aps.map((a) => `<tr class="click" data-wsel="a:${esc(a.bssid)}"><td>${esc(a.name || a.label)}</td><td class="m">${esc(a.bssid)}</td><td>${esc(a.ssid === '' ? '(hidden)' : a.ssid || '-')}</td><td class="n">${a.ch || '-'}</td><td>${esc(a.band)}</td><td class="n">${a.width}</td><td class="n">${a.rssiMed ?? '-'}</td>
+      <td class="n" style="color:${a.cuMed >= 60 ? 'var(--warn)' : 'inherit'}">${a.cuMed ?? '-'}</td><td class="n">${a.sta ?? '-'}</td><td>${esc(a.security)}</td><td>${esc(a.pmf)}</td><td class="m">${kvrS(a)}</td><td>${esc(a.phy)}${a.nss ? ' ' + a.nss + 'SS' : ''}</td><td class="n">${(a.dataFrames || 0).toLocaleString()}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+function wAir(W) {
+  const ser = W.series || [], mx = Math.max(1, ...ser);
+  return `<div class="card"><h2>802.11 frames per second <span class="lbl">peak ${mx.toLocaleString()}</span></h2><svg viewBox="0 0 600 60" style="width:100%;height:70px" preserveAspectRatio="none"><polyline fill="none" stroke="var(--blue)" stroke-width="1.2" points="${ser.map((v, i) => `${(i / Math.max(1, ser.length - 1) * 600).toFixed(1)},${(58 - v / mx * 54).toFixed(1)}`).join(' ')}"/></svg></div>
+    ${pieCard('Frames per channel', 'all 802.11 frames', W.channels.slice().sort((a, b) => b.frames - a.frames).map((c) => ({ label: 'ch ' + c.ch + ' (' + c.band + ')', n: c.frames })), { unit: 'frames' })}
+    <div class="cols c2">${W.channels.map((c) => `<div class="card"><h2><span>Channel ${c.ch} <span class="mut2 mono" style="font-weight:400">${esc(c.band)}</span></span><span class="lbl">${c.bssids} BSSIDs</span></h2>
+      ${barRow('Channel utilisation', c.cuMed, c.cuMed >= 60 ? 'var(--warn)' : 'var(--blue)', c.cuMed === null ? 'n/a' : c.cuMed + ' %')}
+      ${barRow('Retries', c.retryPct, c.retryPct >= 20 ? 'var(--bad)' : c.retryPct >= 10 ? 'var(--warn)' : 'var(--good)', c.retryPct + ' %')}
+      ${barRow('Management frames', c.mgmtPct, 'var(--mut2)', c.mgmtPct + ' %')}
+      <div class="kv" style="margin-top:6px"><div><span>frames</span><span>${c.frames.toLocaleString()}</span></div><div><span>MB</span><span>${c.mb}</span></div><div><span>beacons</span><span>${c.beacons}</span></div><div><span>deauth/disassoc</span><span style="color:${c.deauth > 20 ? 'var(--bad2)' : 'inherit'}">${c.deauth}</span></div></div></div>`).join('')}${W.channels.length % 2 ? '<div class="card cfill"></div>' : ''}</div>`;
+}
+function roamTable(list, title) {
+  if (!list.length) return '';
+  return `<div class="card"><h2>${title} <span class="lbl">${list.length} - tap a row</span></h2><div class="tw" style="border:0;max-height:420px"><table class="t"><thead><tr><th class="n">t (s)</th><th>Client</th><th>From</th><th>To</th><th>Verdict</th><th class="n">Outage ms</th><th>Type</th><th>Trigger</th></tr></thead><tbody>
+    ${list.map((r) => `<tr class="click" data-roamof="${r.client}" data-ri="${roamsOf(r.client).indexOf(r)}"><td class="n">${r.t.toFixed(1)}</td><td class="m">${esc(alias(r.client))}${esc(r.client)}</td><td>${esc(r.from.label)}</td><td>${esc(r.to.label)}</td><td><span class="pill ${r.tone}">${esc(r.verdict)}</span></td><td class="n">${r.outage !== null ? r.outage : '-'}</td><td>${esc(r.type)}</td><td>${esc(r.trigger)}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+function wClient(W, c) {
+  const items = (c.perAp || []).map((p) => { const a = W.aps.find((x) => x.bssid === p.bssid); return { label: p.ap, n: p.n, extra: p.retry, attr: `data-wsel="a:${esc(p.bssid)}"`, html: esc(p.ap) + (a ? ` <span class="mut2">${esc(a.ssid || '')} - ch ${a.ch || '?'}</span>` : '') }; });
+  const rs = W.roams.filter((r) => r.client === c.mac);
+  return `<div class="card"><div style="display:flex;gap:12px;align-items:center"><div class="grow" style="display:flex;flex-direction:column;gap:2px;min-width:0">${clientHead(c)}</div><button class="btn sm" data-client="${c.mac}">${ic('roams', 16)}Roams</button></div></div>
+    <div class="stats s4" style="margin-bottom:12px"><div><span class="lbl">Data frames</span><b class="mono">${c.frames.toLocaleString()}</b></div><div><span class="lbl">Retries</span><b class="mono" style="color:${c.retryPct >= 20 ? 'var(--bad2)' : 'inherit'}">${c.retryPct}%</b></div><div><span class="lbl">Roams</span><b class="mono">${c.roams}</b></div><div><span class="lbl">Level</span><b class="mono">${c.upRssi ?? '-'} <small class="mut2">dBm</small></b></div></div>
+    <div class="cols c2"><div>${pieCard('Data frames per AP', 'last column: retry %', items, { unit: 'frames' })}</div><div>${behaviourCard(c) || `<div class="card"><h2>Client</h2><div class="kv" style="grid-template-columns:1fr"><div><span>Vendor</span><span>${esc(c.vendor || '-')}</span></div><div><span>Seen</span><span>${c.first ?? '-'} to ${c.last ?? '-'} s</span></div></div></div>`}</div></div>
+    ${mcsCard(c)}${issuesCard(findingsFor([c.mac]))}${roamTable(rs, 'Roams of this client')}`;
+}
+function wAp(W, a) {
+  const items = (a.perClient || []).map((p) => ({ label: alias(p.mac) + p.mac, n: p.n, extra: p.retry, attr: `data-wsel="c:${p.mac}"`, html: aliases[p.mac] ? esc(aliases[p.mac]) : `<span class="mono">${esc(p.mac)}</span>` }));
+  const rs = W.roams.filter((r) => r.from.bssid === a.bssid || r.to.bssid === a.bssid);
+  return `<div class="card"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600">${esc(a.label)}${a.name && a.name !== a.label ? ` <span class="mut2">${esc(a.name)}</span>` : ''}</span>
+      <span class="mono mut" style="font-size:11px">${esc([a.bssid, a.ssid === '' ? '(hidden SSID)' : a.ssid, a.band, 'ch ' + (a.ch || '?'), a.width + ' MHz', a.phy + (a.nss ? ' ' + a.nss + 'SS' : ''), a.security].filter(Boolean).join(' - '))} - ${kvrS(a)}</span></div></div>
+    <div class="stats s4" style="margin-bottom:12px"><div><span class="lbl">Data frames</span><b class="mono">${(a.dataFrames || 0).toLocaleString()}</b></div><div><span class="lbl">Clients</span><b class="mono">${(a.perClient || []).length}</b></div><div><span class="lbl">Level</span><b class="mono">${a.rssiMed ?? '-'} <small class="mut2">dBm</small></b></div><div><span class="lbl">Utilisation</span><b class="mono" style="color:${a.cuMed >= 60 ? 'var(--warn)' : 'inherit'}">${a.cuMed ?? '-'}${a.cuMed !== null ? '<small class="mut2"> %</small>' : ''}</b></div></div>
+    <div class="cols c2"><div>${pieCard('Data frames per client', 'last column: retry %', items, { unit: 'frames' })}</div><div><div class="card"><h2>Access point</h2><div class="kv" style="grid-template-columns:1fr">
+      <div><span>BSSID</span><span class="mono">${esc(a.bssid)}</span></div><div><span>SSID</span><span>${esc(a.ssid === '' ? '(hidden)' : a.ssid || '-')}</span></div><div><span>Channel</span><span>${a.ch || '-'} (${esc(a.band)}, ${a.width} MHz)</span></div>
+      <div><span>PHY / streams</span><span>${esc(a.phy)}${a.nss ? ' / ' + a.nss : ''}</span></div><div><span>Security / PMF</span><span>${esc(a.security)} / ${esc(a.pmf)}</span></div><div><span>802.11k / v / r</span><span class="mono">${kvrS(a)}</span></div>
+      <div><span>Beacon level (median / max)</span><span class="mono">${a.rssiMed ?? '-'} / ${a.rssiMax ?? '-'} dBm</span></div><div><span>Channel utilisation (median / max)</span><span class="mono">${a.cuMed ?? '-'} / ${a.cuMax ?? '-'} %</span></div><div><span>Stations (QBSS)</span><span class="mono">${a.sta ?? '-'}</span></div><div><span>Beacons</span><span class="mono">${(a.beacons || 0).toLocaleString()}</span></div></div></div></div></div>
+    ${a.mcs ? mcsCard(a, { ap: true }) : ''}${issuesCard(findingsFor([a.bssid, a.label]))}${roamTable(rs, 'Roams into and out of this AP')}`;
+}
+
+// ---------------------------------------------------------------- Network
 function vNetwork() {
   const R = S.R;
-  const seg = `<div class="seg">${[['hosts', 'Hosts ' + R.hosts.length], ['flows', 'TCP flows ' + R.conversations.length], ['rtp', 'RTP ' + R.rtpStreams.length], ['proto', 'Protocols']].map(([k, n]) => `<button class="${S.nseg === k ? 'on' : ''}" data-nseg="${k}">${n}</button>`).join('')}</div>`;
-  if (S.nseg === 'flows') return seg + `<div class="tw"><table class="t"><thead><tr><th>Client</th><th>Server</th><th>Name</th><th class="n">Start</th><th class="n">Dur</th><th class="n">Bytes</th><th class="n">Mbit/s</th><th class="n">RTT</th><th class="n">Retrans</th><th class="n">Zero win</th><th>State</th></tr></thead><tbody>
-    ${R.conversations.map((c) => `<tr><td class="m">${esc(c.client)}</td><td class="m">${esc(c.server)}</td><td>${esc(c.name || '')}</td><td class="n">${c.start.toFixed(1)}</td><td class="n">${fmtDur(c.dur)}</td><td class="n" data-v="${c.bytes}">${fmtB(c.bytes)}</td><td class="n">${c.mbps.toFixed(2)}</td><td class="n">${fmtMs(c.rtt)}</td>
-      <td class="n" style="color:${c.retransPct > 0.01 ? 'var(--bad2)' : 'inherit'}">${c.retrans ? (c.retransPct * 100).toFixed(1) + '%' : '-'}</td><td class="n">${c.zeroWin || '-'}</td><td>${esc(c.state)}</td></tr>`).join('')}</tbody></table></div>`;
-  if (S.nseg === 'rtp') return seg + (R.rtpStreams.length ? `<div class="tw"><table class="t"><thead><tr><th>Source</th><th>Destination</th><th>Codec</th><th class="n">Packets</th><th class="n">Lost</th><th class="n">Mean jitter</th><th class="n">Max jitter</th><th class="n">Max gap</th><th class="n">MOS</th></tr></thead><tbody>
-    ${R.rtpStreams.map((r) => `<tr><td class="m">${esc(r.src + ':' + r.sport)}</td><td class="m">${esc(r.dst + ':' + r.dport)}</td><td>${esc(r.codec)}</td><td class="n">${r.packets}</td><td class="n" style="color:${r.lossPct >= 1 ? 'var(--bad2)' : 'inherit'}">${r.lossPct.toFixed(1)}%</td><td class="n">${fmtMs(r.meanJ)}</td><td class="n">${fmtMs(r.maxJ)}</td><td class="n">${fmtMs(r.maxDelta)}</td><td class="n" style="color:${r.mos < 3.6 ? 'var(--bad2)' : r.mos < 4 ? 'var(--warn)' : 'var(--good)'}">${r.mos.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><h3>No RTP streams</h3></div>');
-  if (S.nseg === 'proto') { const pr = Object.entries(R.summary.protocols), mx = Math.max(1, ...pr.map((x) => x[1])); return seg + `<div class="card">${pr.map(([k, v]) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${esc(k)}</span><span class="mono">${v.toLocaleString()}</span></div><div class="bar" style="margin-top:4px"><i style="width:${(v / mx * 100).toFixed(1)}%;background:var(--blue)"></i></div></div>`).join('')}</div>`; }
-  return seg + `<div class="tw"><table class="t"><thead><tr><th>IP</th><th>Name</th><th>Role</th><th>MAC</th><th>Vendor</th><th>DHCP name</th><th class="n">TTL</th><th class="n">Sent</th><th class="n">Received</th></tr></thead><tbody>
-    ${R.hosts.map((h) => `<tr><td class="m">${esc(h.ip)}</td><td>${esc(h.name || '')}</td><td>${esc(h.role)}</td><td class="m">${esc(h.mac || '')}</td><td>${esc(h.vendor || '')}</td><td>${esc(h.hostname || '')}</td><td class="n">${h.ttl ?? ''}</td><td class="n" data-v="${h.txBytes}">${fmtB(h.txBytes)}</td><td class="n" data-v="${h.rxBytes}">${fmtB(h.rxBytes)}</td></tr>`).join('')}</tbody></table></div>`;
+  let sel = S.nseg === 'sum' ? 'sum' : S.nseg || 'hosts';
+  const q = S.nq || '';
+  const hm = R.hosts.filter((h) => !q || (h.ip + ' ' + (h.name || '') + ' ' + (h.mac || '') + ' ' + (h.vendor || '') + ' ' + (h.hostname || '') + ' ' + h.role).toLowerCase().includes(q));
+  const lim = 400;
+  const menu = `${msearch('nq', q, 'Search hosts')}
+    <div class="msec">Network</div>${mitem('nsel', 'sum', sel === 'hosts' ? 'sum' : sel, 'Summary', 'traffic per host and protocol')}${mitem('nsel', 'flows', sel, 'TCP flows', '', undefined, R.conversations.length)}${mitem('nsel', 'rtp', sel, 'RTP streams', '', undefined, R.rtpStreams.length)}${mitem('nsel', 'proto', sel, 'Protocols', '', undefined, Object.keys(R.summary.protocols || {}).length)}
+    <div class="msec">Hosts <span>${hm.length}</span></div>${hm.slice(0, lim).map((h) => mitem('nsel', 'h:' + h.ip, sel, `<span class="mono">${esc(h.ip)}</span>`, esc([h.name, h.hostname, h.role].filter(Boolean).join(' - ')), sevDot(worstSev(findingsFor([h.ip]))), fmtB(h.txBytes + h.rxBytes))).join('') || '<div class="mut2 mnone">No match</div>'}${hm.length > lim ? `<div class="mut2 mnone">${hm.length - lim} more, refine the search</div>` : ''}`;
+  let detail;
+  if (sel === 'flows') detail = `<div class="tw"><table class="t"><thead><tr><th>Client</th><th>Server</th><th>Name</th><th class="n">Start</th><th class="n">Dur</th><th class="n">Bytes</th><th class="n">Mbit/s</th><th class="n">RTT</th><th class="n">Retrans</th><th class="n">Zero win</th><th>State</th></tr></thead><tbody>${flowRows(R.conversations)}</tbody></table></div>`;
+  else if (sel === 'rtp') detail = rtpTable(R.rtpStreams);
+  else if (sel === 'proto') { const pr = Object.entries(R.summary.protocols).sort((a, b) => b[1] - a[1]), mx = Math.max(1, ...pr.map((x) => x[1])); detail = pieCard('Packets per protocol', pr.length + ' protocols', pr.map(([k, v]) => ({ label: k, n: v })), { unit: 'packets' }) + `<div class="card">${pr.map(([k, v]) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${esc(k)}</span><span class="mono">${v.toLocaleString()}</span></div><div class="bar" style="margin-top:4px"><i style="width:${(v / mx * 100).toFixed(1)}%;background:var(--blue)"></i></div></div>`).join('')}</div>`; }
+  else if (sel.startsWith('h:')) { const h = R.hosts.find((x) => x.ip === sel.slice(2)); detail = h ? nHost(R, h) : nSummary(R); }
+  else detail = nSummary(R);
+  setTimeout(() => bindSearch('nq', (v) => (S.nq = v)), 0);
+  return master('nsel', sel !== 'hosts' ? sel : '', menu, detail, 'Network');
 }
+const flowRows = (L) => L.map((c) => `<tr><td class="m">${esc(c.client)}</td><td class="m">${esc(c.server)}</td><td>${esc(c.name || '')}</td><td class="n">${c.start.toFixed(1)}</td><td class="n">${fmtDur(c.dur)}</td><td class="n" data-v="${c.bytes}">${fmtB(c.bytes)}</td><td class="n">${c.mbps.toFixed(2)}</td><td class="n">${fmtMs(c.rtt)}</td>
+      <td class="n" style="color:${c.retransPct > 0.01 ? 'var(--bad2)' : 'inherit'}">${c.retrans ? (c.retransPct * 100).toFixed(1) + '%' : '-'}</td><td class="n">${c.zeroWin || '-'}</td><td>${esc(c.state)}</td></tr>`).join('');
+const rtpTable = (L) => (L.length ? `<div class="tw"><table class="t"><thead><tr><th>Source</th><th>Destination</th><th>Codec</th><th class="n">Packets</th><th class="n">Lost</th><th class="n">Mean jitter</th><th class="n">Max jitter</th><th class="n">Max gap</th><th class="n">MOS</th></tr></thead><tbody>
+    ${L.map((r) => `<tr><td class="m">${esc(r.src + ':' + r.sport)}</td><td class="m">${esc(r.dst + ':' + r.dport)}</td><td>${esc(r.codec)}</td><td class="n">${r.packets}</td><td class="n" style="color:${r.lossPct >= 1 ? 'var(--bad2)' : 'inherit'}">${r.lossPct.toFixed(1)}%</td><td class="n">${fmtMs(r.meanJ)}</td><td class="n">${fmtMs(r.maxJ)}</td><td class="n">${fmtMs(r.maxDelta)}</td><td class="n" style="color:${r.mos < 3.6 ? 'var(--bad2)' : r.mos < 4 ? 'var(--warn)' : 'var(--good)'}">${r.mos.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><h3>No RTP streams</h3></div>');
+function nSummary(R) {
+  const hi = R.hosts.filter((h) => h.role !== 'multicast/broadcast').map((h) => ({ label: h.ip, n: h.txBytes + h.rxBytes, attr: `data-nsel="h:${esc(h.ip)}"`, html: `<span class="mono">${esc(h.ip)}</span>${h.name ? ` <span class="mut2">${esc(h.name)}</span>` : ''}` })).sort((a, b) => b.n - a.n);
+  const pr = Object.entries(R.summary.protocols || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, n: v }));
+  return `<div class="cols c2">${pieCard('Traffic per host', 'bytes sent and received', hi, { unit: 'bytes', fmt: fmtB })}${pieCard('Packets per protocol', pr.length + ' protocols', pr, { unit: 'packets' })}</div>
+  <div class="card"><h2>Hosts <span class="lbl">${R.hosts.length} - tap a row</span></h2><div class="tw" style="border:0"><table class="t"><thead><tr><th>IP</th><th>Name</th><th>Role</th><th>MAC</th><th>Vendor</th><th>DHCP name</th><th class="n">TTL</th><th class="n">Sent</th><th class="n">Received</th></tr></thead><tbody>
+    ${R.hosts.slice(0, 1000).map((h) => `<tr class="click" data-nsel="h:${esc(h.ip)}"><td class="m">${esc(h.ip)}</td><td>${esc(h.name || '')}</td><td>${esc(h.role)}</td><td class="m">${esc(h.mac || '')}</td><td>${esc(h.vendor || '')}</td><td>${esc(h.hostname || '')}</td><td class="n">${h.ttl ?? ''}</td><td class="n" data-v="${h.txBytes}">${fmtB(h.txBytes)}</td><td class="n" data-v="${h.rxBytes}">${fmtB(h.rxBytes)}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+function nHost(R, h) {
+  const peers = (h.peers || []).map((p) => (p.other ? { label: `${p.other} other hosts`, n: p.bytes } : { label: p.ip, n: p.bytes, attr: `data-nsel="h:${esc(p.ip)}"`, html: `<span class="mono">${esc(p.ip)}</span>${p.name ? ` <span class="mut2">${esc(p.name)}</span>` : ''}` }));
+  const prot = (h.protos || []).map((p) => (p.other ? { label: `${p.other} other`, n: p.bytes } : { label: p.proto, n: p.bytes }));
+  const ipOf = (s) => s.replace(/:\d+$/, '').replace(/^\[|\]$/g, '');
+  const fl = R.conversations.filter((c) => ipOf(c.client) === h.ip || ipOf(c.server) === h.ip);
+  const rtp = R.rtpStreams.filter((r) => r.src === h.ip || r.dst === h.ip);
+  return `<div class="card"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600"><span class="mono">${esc(h.ip)}</span>${h.name ? ` <span class="mut2" style="font-weight:400">${esc(h.name)}</span>` : ''}</span>
+      <span class="mono mut" style="font-size:11px">${esc([h.role, h.mac, h.vendor, h.hostname ? 'DHCP ' + h.hostname : '', h.ttl ? 'TTL ' + h.ttl : ''].filter(Boolean).join(' - '))}</span></div></div>
+    <div class="stats s4" style="margin-bottom:12px"><div><span class="lbl">Sent</span><b class="mono">${fmtB(h.txBytes)}</b></div><div><span class="lbl">Received</span><b class="mono">${fmtB(h.rxBytes)}</b></div><div><span class="lbl">Packets</span><b class="mono">${(h.txPkts + h.rxPkts).toLocaleString()}</b></div><div><span class="lbl">Peers</span><b class="mono">${(h.peers || []).reduce((a, p) => a + (p.other || 1), 0)}</b></div></div>
+    <div class="cols c2">${pieCard('Traffic per peer', 'bytes both ways', peers, { unit: 'bytes', fmt: fmtB })}${pieCard('Traffic per protocol', 'bytes both ways', prot, { unit: 'bytes', fmt: fmtB })}</div>
+    ${issuesCard(findingsFor([h.ip]))}
+    ${fl.length ? `<div class="card"><h2>TCP flows <span class="lbl">${fl.length}</span></h2><div class="tw" style="border:0;max-height:420px"><table class="t"><thead><tr><th>Client</th><th>Server</th><th>Name</th><th class="n">Start</th><th class="n">Dur</th><th class="n">Bytes</th><th class="n">Mbit/s</th><th class="n">RTT</th><th class="n">Retrans</th><th class="n">Zero win</th><th>State</th></tr></thead><tbody>${flowRows(fl)}</tbody></table></div></div>` : ''}
+    ${rtp.length ? `<div class="card"><h2>RTP streams <span class="lbl">${rtp.length}</span></h2>${rtpTable(rtp)}</div>` : ''}`;
+}
+
 function sortable(tb) {
   $$('th', tb).forEach((th, i) => (th.onclick = () => {
     const body = tb.tBodies[0], rows = Array.from(body.rows), dir = th.dataset.dir === 'asc' ? -1 : 1;
@@ -818,7 +1030,7 @@ function vReport() {
     <label>Organisation / site</label><input type="text" data-ro="org" value="${esc(RO.org)}" placeholder="Optional">
     <label>Notes (scope, symptoms, what was tested)</label><textarea data-ro="notes" placeholder="Optional">${esc(RO.notes)}</textarea>
     <label>Sections</label>
-    ${ck('summary', 'Executive summary')}${ck('health', 'Health per area')}${ck('roaming', 'Wi-Fi roaming per client', !W)}${ck('coverage', 'Capture coverage', !W)}${ck('findings', 'Findings')}${ck('wifiTables', 'Wi-Fi tables (APs, channels)', !W)}${ck('network', 'Network tables (hosts, flows, RTP)')}${ck('method', 'Method and limitations')}
+    ${ck('summary', 'Executive summary')}${ck('health', 'Health per area')}${ck('roaming', 'Wi-Fi roaming per client', !W)}${ck('coverage', 'Capture coverage', !W)}${ck('findings', 'Findings')}${ck('wifiTables', 'Wi-Fi tables (traffic share, APs, rates per AP, channels)', !W)}${ck('network', 'Network tables (hosts, flows, RTP)')}${ck('method', 'Method and limitations')}
     <label>Findings from severity</label>${opt('minSev', [['HIGH', 'HIGH only'], ['MEDIUM', 'MEDIUM and up'], ['LOW', 'LOW and up'], ['INFO', 'Everything']])}
     <label>Finding detail</label>${opt('detail', [['full', 'Full: cause, evidence, fix, verify'], ['summary', 'Summary: one line each']])}
     ${W ? `<label>Roaming clients</label>${opt('clients', [['roaming', 'Clients that roamed'], ['all', 'All clients']])}
@@ -857,7 +1069,7 @@ function reportHtml(o) {
     h += `<h3 class="sec">Wi-Fi clients and roaming</h3><p class="mut" style="font-size:12.5px;margin:0 0 8px">Outage is the time from the last data frame with the old AP to the first data frame with the new AP. Signal levels are measured at the capture adapter. Roams on channels that were not captured are listed as Not captured; roams that start on such a channel as Partly captured.</p>`;
     for (const c of cls) {
       const rs = roamsOf(c.mac);
-      h += `<div class="card"><div style="display:flex;flex-direction:column;gap:2px">${clientHead(c)}</div></div>${behaviourCard(c)}${mcsCard(c)}`;
+      h += `<div class="card"><div style="display:flex;flex-direction:column;gap:2px">${clientHead(c)}</div></div>${behaviourCard(c)}${mcsCard(c, { open: true })}`;
       if (rs.length) h += `<table class="t" style="margin-bottom:12px"><thead><tr><th class="n">t (s)</th><th>From</th><th>To</th><th>Verdict</th><th class="n">Outage ms</th><th>Type</th><th>Trigger</th></tr></thead><tbody>${rs.map((r) => `<tr><td class="n">${r.t.toFixed(1)}</td><td>${esc(r.from.label)}</td><td>${esc(r.to.label)}</td><td><span class="pill ${r.tone}">${esc(r.verdict)}</span></td><td class="n">${r.outage ?? '-'}</td><td>${esc(r.type)}</td><td>${esc(r.trigger)}</td></tr>`).join('')}</tbody></table>`;
       const det = o.roamDetail === 'all' ? rs : o.roamDetail === 'problems' ? rs.filter((r) => r.tone !== 'good') : [];
       det.forEach((r) => { const i = rs.indexOf(r); h += `<div class="cols c2" style="margin-bottom:6px"><div>${roamCard(r, i, rs.length)}</div><div>${r.unseen ? '' : rssiChart(r)}</div></div>${r.unseen ? '' : framesCard(r, 12)}`; });
@@ -870,7 +1082,10 @@ function reportHtml(o) {
       : fs.map((f) => findingHtml(f).replace('<details class=', '<details open class=')).join('');
   }
   if (o.wifiTables && W) {
+    h += `<h3 class="sec">Traffic share</h3><div class="cols c2">${pieCard('Data frames per AP', W.aps.length + ' BSSIDs', W.aps.filter((a) => a.dataFrames).map((a) => ({ label: a.label + ' ' + (a.ssid || '') + ' ch ' + (a.ch || '?'), n: a.dataFrames })).sort((x, y) => y.n - x.n), { unit: 'frames' })}${pieCard('Data frames per client', 'last column: retry %', W.clients.filter((c) => c.frames).map((c) => ({ label: alias(c.mac) + c.mac, n: c.frames, extra: c.retryPct })).sort((x, y) => y.n - x.n), { unit: 'frames' })}</div>`;
     h += `<h3 class="sec">Access points</h3><table class="t"><thead><tr><th>AP</th><th>BSSID</th><th>SSID</th><th class="n">Ch</th><th class="n">Level</th><th class="n">Util %</th><th>Security</th><th>kvr</th></tr></thead><tbody>${W.aps.map((a) => `<tr><td>${esc(a.name || '-')}</td><td class="m">${esc(a.bssid)}</td><td>${esc(a.ssid || '-')}</td><td class="n">${a.ch || '-'}</td><td class="n">${a.rssiMed ?? '-'}</td><td class="n">${a.cuMed ?? '-'}</td><td>${esc(a.security)}</td><td class="m">${a.k ? 'k' : '-'}${a.v ? 'v' : '-'}${a.r ? 'r' : '-'}</td></tr>`).join('')}</tbody></table>`;
+    const apm = W.aps.filter((a) => a.mcs && a.dataFrames);
+    if (apm.length) h += `<h3 class="sec">Rates and retries per AP</h3>` + apm.map((a) => `<div class="card"><b>${esc(a.label)}</b> <span class="mono mut" style="font-size:11px">${esc(a.bssid)} - ch ${a.ch || '?'}</span></div>${mcsCard(a, { ap: true, open: true })}`).join('');
     h += `<h3 class="sec">Channels</h3><table class="t"><thead><tr><th class="n">Ch</th><th>Band</th><th class="n">Frames</th><th class="n">Retry %</th><th class="n">Mgmt %</th><th class="n">Util %</th><th class="n">BSSIDs</th><th class="n">Deauth</th></tr></thead><tbody>${W.channels.map((c) => `<tr><td class="n">${c.ch}</td><td>${esc(c.band)}</td><td class="n">${c.frames}</td><td class="n">${c.retryPct}</td><td class="n">${c.mgmtPct}</td><td class="n">${c.cuMed ?? '-'}</td><td class="n">${c.bssids}</td><td class="n">${c.deauth}</td></tr>`).join('')}</tbody></table>`;
   }
   if (o.network && R.hosts.length) {

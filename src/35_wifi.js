@@ -28,6 +28,29 @@ function freqToCh(f) {
 function bandOf(f) { return f >= 5925 ? '6 GHz' : f >= 5000 ? '5 GHz' : f >= 2400 ? '2.4 GHz' : '?'; }
 
 const BPS = [0.5, 1, 1.5, 2, 3, 4, 4.5, 5, 6, 6.667, 7.5, 8.333, 9, 10];
+const PHYC = { legacy: 0, ht: 1, vht: 2, he: 3 }, PHYN = ['legacy', 'ht', 'vht', 'he'];
+// rates and retries per PHY, spatial streams and MCS; key -> [frames, retried, rateSum]
+function mcsAdd(m, c, i) {
+  const k = c.dm[i] >= 0 ? (c.dp[i] || 1) * 10000 + c.dn[i] * 100 + c.dm[i] : -Math.round((c.drate[i] || 0) * 10);
+  const e = m.get(k); if (e) { e[0]++; e[1] += c.drt[i]; e[2] += c.drate[i] || 0; } else m.set(k, [1, c.drt[i], c.drate[i] || 0]);
+}
+function mcsList(m) {
+  return Array.from(m).map(([k, [n, r, rs]]) => (k >= 0 ? { phy: PHYN[Math.floor(k / 10000)], nss: Math.floor(k % 10000 / 100), mcs: k % 100, n, r, retry: +(r / n * 100).toFixed(1), rate: +(rs / n).toFixed(1) }
+    : { phy: 'legacy', nss: 0, mcs: -k / 10, n, r, retry: +(r / n * 100).toFixed(1), rate: -k / 10 })).sort((a, b) => a.nss - b.nss || PHYC[a.phy] - PHYC[b.phy] || a.mcs - b.mcs);
+}
+function mcsSummary(MC) {
+  for (const dir of ['down', 'up']) {
+    const L = MC[dir].filter((x) => x.nss > 0), tot = L.reduce((a, x) => a + x.n, 0);
+    const byN = {};
+    for (const x of L) { const b = byN[x.nss] || (byN[x.nss] = { n: 0, r: 0, mcs: [] }); b.n += x.n; b.r += x.r; for (let j = 0; j < Math.min(x.n, 500); j++) b.mcs.push(x.mcs); }
+    MC[dir + 'Nss'] = Object.fromEntries(Object.entries(byN).map(([k, b]) => [k, { share: tot ? +(b.n / tot * 100).toFixed(1) : 0, retry: +(b.r / b.n * 100).toFixed(1), n: b.n, mcsMed: median(b.mcs) }]));
+    MC[dir + 'Total'] = tot;
+    const all = MC[dir].reduce((a, x) => a + x.n, 0), rr = MC[dir].reduce((a, x) => a + x.r, 0);
+    MC[dir + 'Retry'] = all ? +(rr / all * 100).toFixed(1) : null;
+    MC[dir + 'Frames'] = all; MC[dir + 'Retried'] = rr;
+  }
+  return MC;
+}
 function phyRate(phy, mcs, nss, bw, sgi) {
   if (phy === 'he' || phy === 'eht') {
     const sc = { 20: 234, 40: 468, 80: 980, 160: 1960, 320: 3920 }[bw] || 234;
@@ -126,7 +149,7 @@ class WifiAnalyzer {
     return getOr(this.aps, bssid, () => ({ bssid, ssid: null, ch: 0, freq: 0, name: null, beacons: 0, bt: [], bv: [], cu: [], sta: null, ie: null, n: 0, data: 0, downRssi: [] }));
   }
   cl(mac) {
-    return getOr(this.clients, mac, () => ({ mac, ev: [], dt: [], db: [], dd: [], dr: [], drt: [], dm: [], dn: [], drate: [], probes: 0, caps: null, ssid: null, frames: 0, retries: 0, first: null, last: 0, nulls: 0 }));
+    return getOr(this.clients, mac, () => ({ mac, ev: [], dt: [], db: [], dd: [], dr: [], drt: [], dm: [], dn: [], drate: [], dp: [], probes: 0, caps: null, ssid: null, frames: 0, retries: 0, first: null, last: 0, nulls: 0 }));
   }
   learnCh(b, ch, src) { if (ch && ch < 200 && !this.known.has(b)) this.known.set(b, { ch, src }); }
   chOf(b) { const a = this.aps.get(b); if (a && a.ch) return a.ch; const k = this.known.get(b); return k ? k.ch : 0; }
@@ -251,7 +274,7 @@ class WifiAnalyzer {
       return;
     }
     if (isNull) { c.nulls++; return; }
-    c.dt.push(ts); c.db.push(this.bi(bssid)); c.dd.push(fromDS); c.dr.push(sig === null ? 0 : sig); c.drt.push(retry ? 1 : 0); c.dm.push(r.mcs); c.dn.push(r.nss); c.drate.push(r.rate || 0);
+    c.dt.push(ts); c.db.push(this.bi(bssid)); c.dd.push(fromDS); c.dr.push(sig === null ? 0 : sig); c.drt.push(retry ? 1 : 0); c.dm.push(r.mcs); c.dn.push(r.nss); c.drate.push(r.rate || 0); c.dp.push(PHYC[r.phy] || 0);
     if (fromDS && sig !== null) { const a = this.ap(bssid); if (a.downRssi.length < 50000) a.downRssi.push(sig); }
     const a = this.aps.get(bssid); if (a) a.data++;
   }
@@ -543,13 +566,28 @@ class WifiAnalyzer {
     }
 
     // ---------- tables
+    // per-AP data: frames per client and rates per MCS (downlink = AP transmits)
+    const apAgg = new Map();
+    for (const c of this.clients.values()) {
+      for (let i = 0; i < c.dt.length; i++) {
+        const b = this.blist[c.db[i]];
+        const A = getOr(apAgg, b, () => ({ down: new Map(), up: new Map(), cl: new Map() }));
+        mcsAdd(c.dd[i] ? A.down : A.up, c, i);
+        const q = A.cl.get(c.mac) || [0, 0]; q[0]++; q[1] += c.drt[i]; A.cl.set(c.mac, q);
+      }
+    }
+
     for (const a of this.aps.values()) {
       if (!a.beacons && !a.data && !a.bt.length) continue;
       const ie = a.ie;
       W.aps.push({ bssid: a.bssid, ssid: a.ssid, name: a.name, label: this.label(a.bssid), ch: a.ch, band: bandOf(a.freq), width: ie ? ie.width : 20, beacons: a.beacons,
         rssiMed: a.bv.length ? Math.round(median(a.bv)) : null, rssiMax: a.bv.length ? Math.max(...a.bv.slice(0, 50000)) : null, cuMed: a.cu.length ? median(a.cu) : null, cuMax: a.cu.length ? Math.max(...a.cu) : null,
         sta: a.sta, k: ie ? ie.rm : false, v: ie ? ie.btm : false, r: ie ? ie.md : false, security: secLabel(ie), pmf: ie && ie.rsn ? (ie.rsn.pmfReq ? 'required' : ie.rsn.pmf ? 'capable' : 'off') : '-',
-        phy: ie ? (ie.eht ? 'be' : ie.he ? 'ax' : ie.vht ? 'ac' : ie.ht ? 'n' : 'a/g') : '?', data: a.data, n: a.n });
+        phy: ie ? (ie.eht ? 'be' : ie.he ? 'ax' : ie.vht ? 'ac' : ie.ht ? 'n' : 'a/g') : '?', data: a.data, n: a.n,
+        nss: ie ? Math.max(ie.he || 0, ie.vht || 0, ie.ht || 0) || null : null,
+        ...(() => { const A = apAgg.get(a.bssid); if (!A) return { dataFrames: 0, perClient: [], mcs: null };
+          const pc = Array.from(A.cl).map(([mac, v]) => ({ mac, n: v[0], retry: +(v[1] / v[0] * 100).toFixed(1) })).sort((x, y) => y.n - x.n);
+          return { dataFrames: pc.reduce((t, x) => t + x.n, 0), perClient: pc, mcs: mcsSummary({ down: mcsList(A.down), up: mcsList(A.up), apNss: ie ? Math.max(ie.he || 0, ie.vht || 0, ie.ht || 0) : 0 }) }; })() });
     }
     W.aps.sort((x, y) => (y.rssiMed || -999) - (x.rssiMed || -999));
     for (const c of this.clients.values()) {
@@ -565,28 +603,17 @@ class WifiAnalyzer {
       for (let i = 0; i < c.dt.length; i++) act[Math.min(nb - 1, Math.floor((c.dt[i] - ctx.firstTs) / dur * nb))]++;
       if (caps.wpa && !caps.akm) caps.akmLabel = 'WPA1';
       // ---- rates and retries per MCS and spatial streams, per direction
-      const mx = { up: new Map(), down: new Map() };
+      const mx = { up: new Map(), down: new Map() }, perAp = new Map();
       for (let i = 0; i < c.dt.length; i++) {
-        const k = c.dm[i] >= 0 ? c.dn[i] * 100 + c.dm[i] : -Math.round((c.drate[i] || 0) * 10);
-        const m = c.dd[i] ? mx.down : mx.up;
-        const e = getOr(m, k, () => [0, 0]); e[0]++; e[1] += c.drt[i];
+        mcsAdd(c.dd[i] ? mx.down : mx.up, c, i);
+        const pa = perAp.get(c.db[i]) || [0, 0, 0, 0]; pa[0]++; pa[1] += c.drt[i]; if (c.dd[i]) pa[2]++; else pa[3]++; perAp.set(c.db[i], pa);
       }
-      const toList = (m) => Array.from(m).map(([k, [n, r]]) => (k >= 0 ? { nss: Math.floor(k / 100), mcs: k % 100, n, retry: +(r / n * 100).toFixed(1) } : { nss: 0, mcs: -k / 10, n, retry: +(r / n * 100).toFixed(1) })).sort((a, b) => a.nss - b.nss || a.mcs - b.mcs);
+      c.perAp = Array.from(perAp).map(([bi, v]) => ({ ap: this.label(this.blist[bi]), bssid: this.blist[bi], n: v[0], retry: +(v[1] / v[0] * 100).toFixed(1), down: v[2], up: v[3] })).sort((x, y) => y.n - x.n);
       const servAp = aps.length ? this.aps.get(aps[0]) : null;
       const apNss = servAp && servAp.ie ? Math.max(servAp.ie.he || 0, servAp.ie.vht || 0, servAp.ie.ht || 0) : 0;
       const capNss = (c.caps && (c.caps.he || c.caps.vht || c.caps.ht)) || 0;
-      const MC = { down: toList(mx.down), up: toList(mx.up), capNss, apNss, expected: capNss && apNss ? Math.min(capNss, apNss) : capNss || apNss || 0,
-        smps: c.caps && c.caps.smps !== undefined ? ['static', 'dynamic', 'reserved', 'disabled'][c.caps.smps] : null };
-      for (const dir of ['down', 'up']) {
-        const L = MC[dir].filter((x) => x.nss > 0), tot = L.reduce((a, x) => a + x.n, 0);
-        const byN = {};
-        for (const x of L) { const b = byN[x.nss] || (byN[x.nss] = { n: 0, r: 0, mcs: [] }); b.n += x.n; b.r += x.n * x.retry / 100; for (let j = 0; j < Math.min(x.n, 500); j++) b.mcs.push(x.mcs); }
-        MC[dir + 'Nss'] = Object.fromEntries(Object.entries(byN).map(([k, b]) => [k, { share: tot ? +(b.n / tot * 100).toFixed(1) : 0, retry: +(b.r / b.n * 100).toFixed(1), n: b.n, mcsMed: median(b.mcs) }]));
-        MC[dir + 'Total'] = tot;
-        const all = MC[dir].reduce((a, x) => a + x.n, 0), rr = MC[dir].reduce((a, x) => a + x.n * x.retry / 100, 0);
-        MC[dir + 'Retry'] = all ? +(rr / all * 100).toFixed(1) : null;
-        MC[dir + 'Frames'] = all;
-      }
+      const MC = mcsSummary({ down: mcsList(mx.down), up: mcsList(mx.up), capNss, apNss, expected: capNss && apNss ? Math.min(capNss, apNss) : capNss || apNss || 0,
+        smps: c.caps && c.caps.smps !== undefined ? ['static', 'dynamic', 'reserved', 'disabled'][c.caps.smps] : null });
       c.mcsInfo = MC;
       // ---- how this client roams
       const seenR = roams.filter((r) => !r.partial && !r.forced && !r.failed);
@@ -620,7 +647,7 @@ class WifiAnalyzer {
         frames: c.frames, retryPct: c.frames ? +(c.retries / c.frames * 100).toFixed(1) : 0, upRssi: up.length ? Math.round(median(up)) : null, mcs: dmcs.length ? median(dmcs) : null,
         aps: aps.map((b) => this.label(b)), probes: c.probes, first: c.first !== null ? +(c.first - ctx.firstTs).toFixed(2) : null, last: c.last ? +(c.last - ctx.firstTs).toFixed(2) : null, band: aps[0] && this.aps.get(aps[0]) ? bandOf(this.aps.get(aps[0]).freq) : null,
         ch: aps[0] && this.aps.get(aps[0]) ? this.aps.get(aps[0]).ch : null, activity: act, behaviour: B,
-        mcs: c.mcsInfo, cov: { used: [...cv.used].sort((a, b) => a - b), unmon: [...cv.unmon].sort((a, b) => a - b), hopOnly: [...cv.hopOnly], unknown: [...cv.unknown].map((b) => this.label(b)), complete: cv.complete },
+        mcs: c.mcsInfo, perAp: c.perAp || [], cov: { used: [...cv.used].sort((a, b) => a - b), unmon: [...cv.unmon].sort((a, b) => a - b), hopOnly: [...cv.hopOnly], unknown: [...cv.unknown].map((b) => this.label(b)), complete: cv.complete },
         unseen: (c.unseen || []).length, gaps: (c.gaps || []).map((g) => ({ t0: +(g.t0 - ctx.firstTs).toFixed(2), t1: +(g.t1 - ctx.firstTs).toFixed(2), ap: this.label(g.b) })) });
     }
     W.clients.sort((x, y) => y.roams - x.roams || y.frames - x.frames);
