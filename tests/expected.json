@@ -46,6 +46,7 @@
     "roams late",
     "Channel 52 is busy",
     "lack 802.11k/v/r",
-    "falls back to 1 spatial stream"
+    "falls back to 1 spatial stream",
+    "of downlink frames retried"
   ]
 }

@@ -788,6 +788,75 @@ class WifiAnalyzer {
         });
       }
     }
+    // heavy retries per client, classified by where in the MCS ladder they happen
+    {
+      const hits = [];
+      for (const c of this.clients.values()) {
+        const M = c.mcsInfo;
+        if (!M) continue;
+        for (const dir of ['down', 'up']) {
+          const L = M[dir], tot = M[dir + 'Frames'], rr = M[dir + 'Retried'];
+          if (!L || tot < 300) continue;
+          const R = rr / tot * 100;
+          if (R < 20) continue;
+          const lo = L.filter((b) => b.nss === 0 || b.mcs <= 3), hi = L.filter((b) => b.nss > 0 && b.mcs >= 6);
+          const sumN = (x) => x.reduce((a, b) => a + b.n, 0), sumR = (x) => x.reduce((a, b) => a + b.r, 0);
+          const loN = sumN(lo), hiN = sumN(hi), loR = loN ? sumR(lo) / loN * 100 : null, hiR = hiN ? sumR(hi) / hiN * 100 : null;
+          const mcsAll = []; for (const b of L) if (b.nss > 0) for (let j = 0; j < Math.min(b.n, 300); j++) mcsAll.push(b.mcs);
+          const mMed = median(mcsAll);
+          const lvl = [];
+          for (let i = 0; i < c.dt.length; i += Math.max(1, Math.floor(c.dt.length / 4000))) if (!!c.dd[i] === (dir === 'down') && c.dr[i]) lvl.push(c.dr[i]);
+          // level of the transmitter at the adapter: downlink frames carry the AP level, uplink frames the client level
+          const lv = lvl.length ? Math.round(median(lvl)) : null;
+          let pattern;
+          if (loN >= 50 && loR >= 20) pattern = 'flat';
+          else if (hiN >= 50 && hiR >= 25 && (loR === null || loR < 12)) pattern = 'high';
+          else if (mMed !== null && mMed <= 2) pattern = 'weak';
+          else pattern = 'mixed';
+          hits.push({ c, dir, R: +R.toFixed(1), tot, rr, loR, hiR, loN, hiN, mMed, lv, pattern, L });
+        }
+      }
+      hits.sort((a, b) => b.rr - a.rr);
+      const TXT = {
+        flat: 'Retries stay high even at the most robust rates (MCS 0-3 and legacy), so a lower rate does not help: this points at interference, collisions with hidden stations, or a receiver problem, not at distance alone.',
+        high: 'Retries come almost only from the high MCS values while low MCS frames get through: rate adaptation keeps trying rates the link cannot carry, or the signal-to-noise ratio is marginal for them.',
+        weak: 'Most frames already use the lowest MCS values and many still fail: the link is too weak (distance, obstruction, or the client stays on a far AP).',
+        mixed: 'Retries are spread across the MCS values in use.',
+      };
+      const shown = hits.slice(0, 12);
+      for (const h of shown) {
+        const nm = cname(h.c.mac), dl = h.dir === 'down' ? 'downlink (AP to client)' : 'uplink (client to AP)';
+        const worst = h.L.filter((b) => b.r > 0).sort((a, b) => b.r - a.r).slice(0, 6);
+        const rn = (b) => (b.nss === 0 ? `${b.mcs} Mb/s` : b.phy === 'ht' ? `HT MCS ${(b.nss - 1) * 8 + b.mcs}` : `${b.nss}SS MCS ${b.mcs}`);
+        const ap = h.c.perAp && h.c.perAp[0] ? h.c.perAp[0] : null;
+        ctx.add({
+          sev: h.R >= 40 ? 'HIGH' : 'MEDIUM', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team',
+          title: `${nm}: ${h.R}% of ${h.dir === 'down' ? 'downlink' : 'uplink'} frames retried (${h.rr.toLocaleString()} of ${h.tot.toLocaleString()})${h.pattern === 'flat' ? ', also at the lowest MCS' : h.pattern === 'high' ? ', mainly at high MCS' : h.pattern === 'weak' ? ', at low MCS' : ''}`,
+          summary: `Every retried frame is sent again and takes airtime from all stations on the channel. ${TXT[h.pattern]}`,
+          affected: [h.c.mac].concat(ap ? [ap.bssid] : []),
+          evidence: [`${dl}: ${h.tot.toLocaleString()} data frames, ${h.rr.toLocaleString()} retried (${h.R}%)`,
+            `Retries at MCS 0-3 and legacy rates: ${h.loR !== null ? h.loR.toFixed(1) + '% of ' + h.loN.toLocaleString() + ' frames' : 'no frames'}; at MCS 6 and above: ${h.hiR !== null ? h.hiR.toFixed(1) + '% of ' + h.hiN.toLocaleString() + ' frames' : 'no frames'}; median MCS ${h.mMed ?? '-'}`,
+            `Most retried rates: ${worst.map((b) => `${rn(b)} ${b.r.toLocaleString()} of ${b.n.toLocaleString()} (${b.retry}%)`).join(', ') || '-'}`,
+            `Transmitter level at the capture adapter: ${h.lv !== null ? h.lv + ' dBm' : 'not measured'}${ap ? `; mostly on ${ap.ap}` : ''}`],
+          cause: h.pattern === 'flat' ? 'When even the most robust rates fail, the receiver does not get a clean frame regardless of modulation: co-channel or non-Wi-Fi interference, hidden stations transmitting at the same time, a busy channel, or a faulty antenna, cable or radio on the receiving side.'
+            : h.pattern === 'high' ? 'Rate adaptation probes and holds high MCS values that fail and only slowly steps down. Common with marginal SNR, fast-changing links (moving clients, AGVs, doors) or aggressive rate control.'
+            : h.pattern === 'weak' ? 'The received level is too low for reliable delivery even at the lowest rates: the client is far from the AP, behind obstacles, or sticks to a distant AP.'
+            : 'A mix of marginal signal, interference and rate adaptation; the per-MCS chart shows where the retries concentrate.',
+          fix: h.pattern === 'flat' ? ['Check the channel for interference with a spectrum analyser at the client position and at the AP.', 'Look for hidden stations: clients far apart on the same channel, or a second network on the channel.', 'Check antennas and cables on the receiving side (AP for uplink, client for downlink).', 'Consider another channel or narrower channel width.']
+            : h.pattern === 'high' ? ['Review the data rate settings and rate adaptation on the AP or client; disable the highest MCS values if they never succeed.', 'Improve the signal margin at the client position (AP placement, antenna orientation).', 'For moving clients, check coverage overlap along the path.']
+            : h.pattern === 'weak' ? ['Improve coverage where the client operates.', 'Tune client roaming so it moves to a closer AP.', 'Raise the minimum data rate to push weak clients off distant APs (test first).']
+            : ['Open the client page and read the per-MCS chart to see which rates fail.', 'Check channel utilisation and interference on the serving channel.'],
+          verify: ['Capture again and compare the retry rate per MCS for this client.'], filter: `wlan.addr==${h.c.mac} && wlan.fc.type==2 && wlan.fc.retry==1`,
+          times: h.c.dt.length ? [h.c.dt[0]] : [], rank: h.rr,
+        });
+      }
+      if (hits.length > shown.length) {
+        ctx.add({ sev: 'LOW', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team', title: `${hits.length - shown.length} more clients with 20% or more retries`,
+          summary: 'Only the clients with the most retried frames get their own finding; the retry heatmap on the Wi-Fi summary lists all of them.',
+          affected: hits.slice(shown.length).map((h) => h.c.mac), evidence: hits.slice(shown.length, shown.length + 20).map((h) => `${cname(h.c.mac)}: ${h.dir} ${h.R}% of ${h.tot} frames`),
+          cause: 'See the individual findings above.', fix: ['Open the Wi-Fi summary retry heatmap.'], verify: [], filter: 'wlan.fc.retry==1', times: [], rank: 0 });
+      }
+    }
     // MIMO / antenna / cable diagnostics from rates and retries per MCS
     for (const c of this.clients.values()) {
       const M = c.mcsInfo;
