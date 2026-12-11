@@ -8,13 +8,14 @@ const SERVICES = { 20: 'FTP data', 21: 'FTP', 22: 'SSH', 23: 'Telnet', 25: 'SMTP
 const AREAS = [
   ['tcpconn', 'TCP connections'], ['tcploss', 'Packet loss and retransmissions'], ['window', 'Receive windows'], ['latency', 'Latency'], ['dns', 'DNS'], ['dhcp', 'DHCP'],
   ['lan', 'LAN (ARP, broadcast)'], ['ipv6', 'IPv6 router advertisements'], ['icmp', 'ICMP and reachability'], ['mtu', 'Routing and MTU'], ['http', 'Web (HTTP)'],
-  ['app', 'Application response time'], ['tls', 'TLS and certificates'], ['voip', 'VoIP (SIP and RTP)'], ['vpn', 'VPN (IPsec, WireGuard, OpenVPN)'],
+  ['routing', 'Routing protocols'], ['redund', 'Gateway redundancy and spanning tree'], ['auth', 'Authentication'], ['app', 'Applications and databases'], ['tls', 'TLS and certificates'], ['voip', 'VoIP (SIP and RTP)'], ['vpn', 'VPN (IPsec, WireGuard, OpenVPN)'],
   ['wifi', 'Wi-Fi association and security'], ['roam', 'Wi-Fi roaming'], ['air', 'Wi-Fi airtime and RF'], ['security', 'Scanning and discovery'], ['misc', 'Other services'], ['capture', 'Capture quality'],
 ];
 const SEV_ORDER = { HIGH: 0, MEDIUM: 1, LOW: 2, INFO: 3 };
 
-function analyze(u8, opts, progress) {
+function analyzer(opts, progress, total) {
   opts = opts || {};
+  ouiLoadSync();
   const info = {};
   const ctx = {
     stats: {}, findings: [], names: new Map(), hosts: new Map(), hostnames: new Map(), fragNeeded: [], baseTs: 0,
@@ -34,9 +35,9 @@ function analyze(u8, opts, progress) {
   ctx.seenSrc = (ip) => { const h = ctx.hosts.get(ip); return !!(h && h.txPkts); };
 
   const tcp = new TcpAnalyzer(ctx), http = new HttpAnalyzer(ctx), tls = new TlsAnalyzer(ctx), dns = new DnsAnalyzer(ctx), dhcp = new DhcpAnalyzer(ctx);
-  const wifi = new WifiAnalyzer(ctx);
+  const wifi = new WifiAnalyzer(ctx), ctrl = new CtrlAnalyzer(ctx);
   const arp = new ArpAnalyzer(ctx), icmp = new IcmpAnalyzer(ctx), ntp = new NtpAnalyzer(ctx), voip = new VoipAnalyzer(ctx), vpn = new VpnAnalyzer(ctx);
-  ctx.app = { onTcpData: (c, di, p, ts, n, s) => { http.onTcpData(c, di, p, ts, n, s); voip.onTcpData(c, di, p, ts, n, s); } };
+  ctx.app = { onTcpData: (c, di, p, ts, n, s) => { http.onTcpData(c, di, p, ts, n, s); voip.onTcpData(c, di, p, ts, n, s); ctrl.onTcpData(c, di, p, ts, n); } };
   ctx.arpFrom = (m) => arp.reqs.filter((r) => r.sha === m);
 
   const p = {};
@@ -45,25 +46,22 @@ function analyze(u8, opts, progress) {
   const dupMap = new Map(), dupBySrc = new Map(), macSrcIps = new Map(), ipMac = new Map();
   const series = [];
   let lastProg = 0;
-  const total = u8.length;
 
-  readCapture(u8, (ts, d, orig, lt, iface) => {
+  let reader = null;
+  const onFrame = (ts, d, orig, lt, iface) => {
     n++;
     if (ctx.firstTs === null) ctx.firstTs = ts;
     if (ts < ctx.firstTs) ctx.firstTs = ts;
     if (ctx.lastTs === null || ts > ctx.lastTs) ctx.lastTs = ts;
     bytes += orig;
     inc(ltCount, lt);
-    if (progress && (n & 4095) === 0) { const pos = d.byteOffset - u8.byteOffset; if (pos - lastProg > total / 50) { lastProg = pos; progress(pos / total); } }
+    if (progress && total && (n & 4095) === 0) { const pos = reader.fed + (d.byteOffset - reader.cur.byteOffset); if (pos - lastProg > total / 50) { lastProg = pos; progress(Math.min(0.99, pos / total)); } }
     // exact duplicates within 2 ms (SPAN / tap duplicates)
-    const h = fnv(d);
+    // two independent hashes plus length instead of keeping the frame: no references into the capture buffer
+    const h = fnv(d), h2 = fnv2(d);
     const prev = dupMap.get(h);
-    if (prev && ts - prev.ts < 0.002 && prev.d.length === d.length) {
-      let same = true;
-      for (let i = 0; i < d.length; i++) if (prev.d[i] !== d[i]) { same = false; break; }
-      if (same) { dups++; if (dups <= 100000) inc(dupBySrc, '?'); prev.dupCount++; return; }
-    }
-    dupMap.set(h, { ts, d, dupCount: 0 });
+    if (prev && ts - prev.ts < 0.002 && prev.len === d.length && prev.h2 === h2) { dups++; if (dups <= 100000) inc(dupBySrc, '?'); prev.dupCount++; return; }
+    dupMap.set(h, { ts, len: d.length, h2, dupCount: 0 });
     if (dupMap.size > 60000) { for (const [k, v] of dupMap) if (ts - v.ts > 0.01) dupMap.delete(k); }
     if (d.length < orig) truncated++;
     p.len = orig;
@@ -73,6 +71,7 @@ function analyze(u8, opts, progress) {
       if (sec0 < series.length) { series[sec0][0] += orig; series[sec0][1]++; }
     }
     if (lt === 127 || lt === 105) wifi.process(d, lt, ts, n, iface);
+    else if (lt === 9 || lt === 50 || lt === 204) ctrl.raw(d, lt, ts, n);
     if (!decodeFrame(d, lt, p)) {
       undecoded++;
       if (p.wlanProtected) wlanProtected++;
@@ -84,7 +83,7 @@ function analyze(u8, opts, progress) {
     const sec = Math.floor(ts - ctx.firstTs);
     if (p.dmac && (parseInt(p.dmac.slice(0, 2), 16) & 1)) { inc(bcastPerSec, sec); if (p.smac) inc(bcastSrc, p.smac); }
     if (p.arp) { inc(protoCount, 'ARP'); arp.process(p, ts, n); return; }
-    if (!p.ipv) { inc(protoCount, 'other L2 (0x' + (p.etype >>> 0).toString(16) + ')'); return; }
+    if (!p.ipv) { ctrl.l2(p, ts, n); inc(protoCount, 'other L2 (0x' + (p.etype >>> 0).toString(16) + ')'); return; }
     // host table
     const hs = getOr(ctx.hosts, p.src, () => ({ ip: p.src, macs: new Map(), txPkts: 0, txBytes: 0, rxPkts: 0, rxBytes: 0, ttl: new Map(), peers: new Map(), protos: new Map() }));
     hs.txPkts++; hs.txBytes += orig; inc(hs.ttl, p.ttl);
@@ -101,14 +100,17 @@ function analyze(u8, opts, progress) {
       inc(csumChecked, p.src);
       if (p.csum !== 0 && p.ipTot <= 1500 && !l4Checksum(p)) inc(badCsum, p.src);
     }
+    if (p.proto !== 6) ctrl.ip(p, ts, n); else if (p.tcpFlags & 6) ctrl.tcpSyn(p, ts, n);
     if (p.proto === 6 && p.sport >= 0) tcp.process(p, n, ts);
     else if (p.proto === 17 && p.sport >= 0) {
       if (p.dport >= 33434 && p.dport <= 33600) icmp.probe(p, ts);
       dns.process(p, ts, n); dhcp.process(p, ts, n); ntp.process(p, ts, n); voip.process(p, ts, n); vpn.process(p, ts, n);
     } else if (p.icmp) icmp.process(p, ts, n, tcp);
     else if (p.esp) vpn.process(p, ts, n);
-  }, info);
-
+  };
+  reader = new CaptureStream(onFrame, info);
+  const push = (chunk, final) => { reader.push(chunk, final); if (progress && total && !final) progress(Math.min(0.99, reader.fed / total)); };
+  const finish = () => {
   if (n === 0) throw new Error('The capture contains no packets');
 
   // ---- topology: gateway MAC = MAC that sources the most distinct IPv4 addresses
@@ -151,7 +153,7 @@ function analyze(u8, opts, progress) {
   tcp.finish();
   http.finish();
   tls.finish(tcp);
-  dns.finish(); dhcp.finish(); arp.finish(); icmp.finish(); ntp.finish(); voip.finish(); vpn.finish(); wifi.finish();
+  dns.finish(); dhcp.finish(); arp.finish(); icmp.finish(); ntp.finish(); voip.finish(); vpn.finish(); ctrl.finish(); wifi.finish();
 
   // ---- broadcast / multicast load
   const bpeak = Math.max(0, ...bcastPerSec.values());
@@ -207,7 +209,7 @@ function analyze(u8, opts, progress) {
 
   // ---- order, ids, health, score
   // Within a severity, problems that hit the whole segment come first, then per-service ones.
-  const PRIO = ['dhcp', 'dns', 'wifi', 'roam', 'tcploss', 'lan', 'ipv6', 'mtu', 'tls', 'http', 'window', 'app', 'voip', 'air', 'vpn', 'tcpconn', 'latency', 'icmp', 'security', 'misc', 'capture'];
+  const PRIO = ['dhcp', 'dns', 'wifi', 'roam', 'tcploss', 'lan', 'ipv6', 'mtu', 'routing', 'redund', 'auth', 'tls', 'http', 'window', 'app', 'voip', 'air', 'vpn', 'tcpconn', 'latency', 'icmp', 'security', 'misc', 'capture'];
   ctx.findings.sort((a, b) => SEV_ORDER[a.sev] - SEV_ORDER[b.sev] || PRIO.indexOf(a.area) - PRIO.indexOf(b.area) || b.rank - a.rank);
   ctx.findings.forEach((f, i) => {
     f.id = 'F' + (i + 1);
@@ -224,7 +226,7 @@ function analyze(u8, opts, progress) {
     dns: !!(S.dns && S.dns.queries), dhcp: !!(S.dhcp && S.dhcp.messages), lan: !!(S.arp && S.arp.packets) || bpeak > 0, ipv6: !!(S.ipv6ra && S.ipv6ra.messages),
     icmp: !!(S.icmp && (S.icmp.errors || icmp.echo.size)), mtu: !!(S.tcp && S.tcp.dataBytes), http: !!(S.http && S.http.requests), app: !!(S.tcp && S.tcp.dataBytes),
     tls: !!(S.tls && S.tls.handshakes), voip: !!(S.voip && (S.voip.calls || S.voip.rtpStreams)), vpn: !!(S.vpn && (S.vpn.ike || S.vpn.wireguard || S.vpn.openvpn || S.vpn.espFlows)),
-    security: true, misc: true, capture: true,
+    security: true, misc: true, capture: true, routing: !!(S.ctrl && S.ctrl.routing), redund: !!(S.ctrl && S.ctrl.redund), auth: !!(S.ctrl && S.ctrl.auth),
     wifi: !!(S.wifi && S.wifi.frames), roam: !!(S.wifi && S.wifi.roams), air: !!(S.wifi && S.wifi.frames),
   };
   const metric = {
@@ -244,6 +246,9 @@ function analyze(u8, opts, progress) {
     vpn: S.vpn ? `${plural(S.vpn.ike, 'IKE peer')}, ${plural(S.vpn.wireguard, 'WireGuard peer')}, ${plural(S.vpn.openvpn, 'OpenVPN peer')}, ${plural(S.vpn.espFlows, 'ESP flow')}` : '',
     wifi: S.wifi ? `${plural(S.wifi.clients, 'client')}, ${plural(S.wifi.aps, 'BSSID')}, ${plural(S.wifi.failures, 'join failure')}` : '',
     roam: S.wifi ? `${plural(S.wifi.roams, 'roam')} analysed` : '', air: S.wifi ? `${S.wifi.frames.toLocaleString()} 802.11 frames, ${plural(S.wifi.deauths, 'deauth/disassoc frame')}` : '',
+    routing: S.ctrl ? [S.ctrl.ospf && plural(S.ctrl.ospf, 'OSPF router'), S.ctrl.eigrp && plural(S.ctrl.eigrp, 'EIGRP router'), S.ctrl.bgp && plural(S.ctrl.bgp, 'BGP session'), S.ctrl.bfd && plural(S.ctrl.bfd, 'BFD session')].filter(Boolean).join(', ') || (S.ctrl.routing ? plural(S.ctrl.routing, 'routing protocol packet') : '') : '',
+    redund: S.ctrl ? [S.ctrl.fhrp && plural(S.ctrl.fhrp, 'HSRP/VRRP group'), S.ctrl.stp && plural(S.ctrl.stp, 'spanning tree instance')].filter(Boolean).join(', ') : '',
+    auth: S.ctrl ? [S.ctrl.eap && plural(S.ctrl.eap, '802.1X supplicant'), S.ctrl.radius && plural(S.ctrl.radius, 'RADIUS server')].filter(Boolean).join(', ') || (S.ctrl.auth ? plural(S.ctrl.auth, 'authentication message') : '') : '',
     security: '', misc: '', capture: `${dups} duplicate frames, ${truncated} truncated, ${tcpMissed} TCP segments missed by the capture`,
   };
   const health = AREAS.map(([k, label]) => {
@@ -286,7 +291,7 @@ function analyze(u8, opts, progress) {
 
   return {
     tool: 'PcapTriage', version: VERSION, generated: new Date().toISOString(),
-    file: { name: opts.name || '', size: u8.length, format: info.format, interfaces: (info.interfaces || []).map((i) => ({ ...i, linktypeName: LT_NAMES[i.linktype] || 'linktype ' + i.linktype })),
+    file: { name: opts.name || '', size: reader.fed, format: info.format, interfaces: (info.interfaces || []).map((i) => ({ ...i, linktypeName: LT_NAMES[i.linktype] || 'linktype ' + i.linktype })),
       comments: info.comments || [], application: info.application || '', hardware: info.hardware || '', os: info.os || '', truncatedFile: !!info.truncatedFile },
     summary: { frames: n, bytes, start: ctx.firstTs, end: ctx.lastTs, duration: ctx.lastTs - ctx.firstTs, hosts: hosts.length, undecoded,
       protocols: Object.fromEntries(Array.from(protoCount).sort((a, b) => b[1] - a[1])), gateway: ctx.gwIp ? { ip: ctx.gwIp, mac: ctx.gwMac } : ctx.gwMac ? { ip: null, mac: ctx.gwMac } : null,
@@ -295,7 +300,33 @@ function analyze(u8, opts, progress) {
     verdict, score, counts: cnt, owners: Object.fromEntries(owners), findings: ctx.findings, health, hosts, conversations: convs, rtpStreams: ctx.rtpStreams || [],
     series: series.map((x) => x[1]), bytesPerSec: series.map((x) => x[0]), stats: { ...ctx.stats, tcp: S.tcp ? { ...S.tcp, rtts: undefined } : undefined },
   };
+  };
+  return { push, finish };
 }
 
-const PcapTriage = { analyze, VERSION };
+function analyze(u8, opts, progress) {
+  ouiLoadSync();
+  const A = analyzer(opts || {}, progress, u8.length);
+  A.push(u8, true);
+  return A.finish();
+}
+
+// Streaming entry point: read() resolves to { done, value } like a ReadableStream reader.
+// Chunks are coalesced to about 16 MB so a record split across chunks is copied rarely.
+async function analyzeStream(read, total, opts, progress) {
+  await ouiReady();
+  const A = analyzer(opts || {}, progress, total);
+  let parts = [], size = 0;
+  const flush = (final) => { const m = new Uint8Array(size); let o = 0; for (const x of parts) { m.set(x, o); o += x.length; } parts = []; size = 0; A.push(m, final); };
+  for (;;) {
+    const { done, value } = await read();
+    if (done) break;
+    parts.push(value); size += value.length;
+    if (size >= 16 * 1024 * 1024) flush(false);
+  }
+  flush(true);
+  return A.finish();
+}
+
+const PcapTriage = { analyze, analyzeStream, VERSION, ouiReady, vendor };
 if (typeof module !== 'undefined' && module.exports) module.exports = PcapTriage;

@@ -74,6 +74,7 @@ class DnsAnalyzer {
       return alt ? alt.ts - q.ts : null;
     };
     for (const s of servers.values()) {
+      if (/\.255$/.test(s.ip) || isMulticastIP(s.ip)) continue;
       if (s.unans.length >= 3) {
         const dead = s.answered === 0;
         const fb = s.unans.map(fallback).filter((x) => x !== null);

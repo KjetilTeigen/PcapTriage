@@ -120,6 +120,22 @@ a{color:var(--link)}
 @media (min-width:1500px){#view{max-width:none!important;padding-left:32px;padding-right:32px}}
 .upd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--safe-b));z-index:60;border:1px solid var(--line2);background:var(--sel);color:var(--ink);font:inherit;font-size:13px;padding:10px 16px;border-radius:10px;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.35)}
 @media (min-width:960px){.upd{bottom:24px}}
+.credit{font-size:11px;line-height:1.5;color:var(--mut2);padding:10px 12px 2px;display:flex;flex-direction:column;gap:3px}
+.credit b{color:var(--mut);font-weight:600}
+.credit .links{display:flex;flex-wrap:wrap;gap:4px 10px}
+.credit a{color:var(--link);text-decoration:none}.credit a:hover{text-decoration:underline}
+.credit.cmob{align-items:center;text-align:center;margin:20px auto 8px;max-width:520px}
+.credit.cview{align-items:center;text-align:center;margin:24px auto 4px;max-width:520px}
+@media (min-width:960px){.credit.cview{display:none}}
+.askbar{flex:1;max-width:520px;margin:0 8px;display:none}
+.askbar input{width:100%;box-sizing:border-box;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:9px 12px;font:inherit;font-size:13px}
+@media (min-width:760px){.askbar{display:block}.askib{display:none}}
+.askf{display:flex;gap:8px;align-items:center}.askf .msearch{margin:0}
+.askr{display:flex!important;align-items:center;gap:12px;width:100%}.askr .grow{flex:1 1 auto;min-width:0;display:block!important}.askr .mono{flex:0 0 auto;text-align:right}
+.tlp{display:grid;grid-template-columns:86px minmax(0,1fr);align-items:center;gap:6px}
+.tlp svg{width:100%;height:auto;display:block}
+.tll{font:600 10px var(--mono);color:var(--mut2);text-transform:uppercase;letter-spacing:.06em;text-align:right}
+@media (max-width:520px){.tlp{grid-template-columns:minmax(0,1fr)}.tll{text-align:left}}
 .mcs2{display:grid;gap:14px}
 .mcs2{align-items:start}
 .mp{display:flex;flex-direction:column;min-width:0}
@@ -324,7 +340,7 @@ const ICON = {
   share: 'M12 15V3M8 7l4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7', back: 'M15 6l-6 6 6 6', more: 'M12 6h.01M12 12h.01M12 18h.01',
   sun: 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   down: 'M6 9l6 6 6-6', x: 'M6 6l12 12M18 6 6 18', install: 'M12 3v12M7 10l5 5 5-5M5 21h14', print: 'M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z',
-  doc: 'M7 3h7l5 5v13H7zM14 3v5h5', trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14', edit: 'M4 20h4L20 8l-4-4L4 16z', arrow: 'M4 12h15M14 6l6 6-6 6',
+  doc: 'M7 3h7l5 5v13H7zM14 3v5h5', search: 'M11 4a7 7 0 1 1 0 14a7 7 0 0 1 0-14zM16 16l5 5', trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14', edit: 'M4 20h4L20 8l-4-4L4 16z', arrow: 'M4 12h15M14 6l6 6-6 6',
 };
 const ic = (k, s = 20, w = 1.8) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
 const LOGO = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h3l2-6 3 12 3-9 2 5h5" stroke="#5AA9FF" stroke-width="2"/></svg>`;
@@ -351,21 +367,36 @@ const DB = {
 };
 
 // ---------------------------------------------------------------- engine
-function runEngine(buf, name) {
+function runEngine(file, name) {
+  // The worker streams the file in chunks (and decompresses gzip on the fly), so captures larger than memory limits for a single buffer still work.
   return new Promise((resolve, reject) => {
     let w = null;
     try {
-      const src = ENGINE + '\nself.onmessage=(e)=>{try{const r=PcapTriage.analyze(new Uint8Array(e.data.buf),{name:e.data.name},(f)=>self.postMessage({progress:f}));self.postMessage({result:r});}catch(err){self.postMessage({error:String(err&&err.message||err)});}};';
+      const src = ENGINE + "\nself.onmessage=async(e)=>{try{const f=e.data.file;const h=new Uint8Array(await f.slice(0,2).arrayBuffer());let st=f.stream();const gz=h[0]===0x1f&&h[1]===0x8b;if(gz){if(typeof DecompressionStream==='undefined')throw new Error('This browser cannot decompress gzip; unzip the file first.');st=st.pipeThrough(new DecompressionStream('gzip'));}const rd=st.getReader();const r=await PcapTriage.analyzeStream(()=>rd.read(),gz?f.size*3:f.size,{name:e.data.name},(x)=>self.postMessage({progress:x}));self.postMessage({result:r});}catch(err){self.postMessage({error:String(err&&err.message||err)});}};";
       w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
     } catch (e) { w = null; }
-    if (!w) { try { resolve(new Function(ENGINE + '\nreturn PcapTriage;')().analyze(new Uint8Array(buf), { name })); } catch (e) { reject(e); } return; }
+    if (!w) {
+      (async () => {
+        try {
+          let buf = await file.arrayBuffer();
+          const u = new Uint8Array(buf, 0, 2);
+          if (u[0] === 0x1f && u[1] === 0x8b) {
+            if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot decompress gzip; unzip the file first.');
+            buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+          }
+          const PT = new Function(ENGINE + '\nreturn PcapTriage;')(); await PT.ouiReady();
+          resolve(PT.analyze(new Uint8Array(buf), { name }));
+        } catch (e) { reject(e); }
+      })();
+      return;
+    }
     w.onmessage = (e) => {
       if (e.data.progress != null) setProg(e.data.progress);
       else if (e.data.result) { w.terminate(); resolve(e.data.result); }
       else if (e.data.error) { w.terminate(); reject(new Error(e.data.error)); }
     };
     w.onerror = (e) => { w.terminate(); reject(new Error(e.message || 'worker error')); };
-    w.postMessage({ buf, name }, [buf]);
+    w.postMessage({ file, name });
   });
 }
 function setProg(f) { const p = $('#prog div'); if (p) p.style.width = Math.round(f * 100) + '%'; }
@@ -374,13 +405,7 @@ async function openFile(f) {
   S.busy = true;
   renderAnalyzing(f.name, f.size);
   try {
-    let buf = await f.arrayBuffer();
-    const u = new Uint8Array(buf, 0, 2);
-    if (u[0] === 0x1f && u[1] === 0x8b) {
-      if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot decompress gzip; unzip the file first.');
-      buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-    }
-    const r = await runEngine(buf, f.name);
+    const r = await runEngine(f, f.name);
     setProg(1);
     S.busy = false;
     showReport(r, f.name, true);
@@ -418,16 +443,18 @@ function render() {
     <div class="sp"></div>
     <button class="navi" data-act="theme">${ic('sun')}<span>Light / dark</span></button>
     <button class="navi hide" data-act="install" id="instRail">${ic('install')}<span>Install app</span></button>
-    <div class="mut2" style="font-size:11px;padding:10px 12px 0">No upload, no AI. Analysis runs on this device.</div>`;
+    <div class="credit">${CREDIT_HTML}</div>`;
   $('#tabs').innerHTML = TABS.map(([k, n]) => `<button class="tab ${R && S.tab === k ? 'on' : ''}" data-tab="${k}" ${has[k] ? '' : 'disabled'}><span>${ic(k, 22)}</span>${n}</button>`).join('');
   $('#tabs').classList.toggle('hide', !R);
   if (!R) { renderStart(); return; }
   const s = R.summary;
   $('#top').innerHTML = `<button class="ib" data-go="start" aria-label="Open another capture">${ic('back')}</button>
     <div class="ttl"><h1>${esc(S.file)}</h1><div class="mono">${fmtDur(s.duration)} - ${s.frames.toLocaleString()} frames - ${esc(R.file.format || '')}</div></div>
+    <form class="askbar" data-askform="1"><input id="askq" type="search" placeholder="Ask: client with most retries, slowest roams, apple clients..." value="${esc(S.tab === 'ask' ? S.ask || '' : '')}" autocomplete="off" aria-label="Ask about this capture"></form>
+    <button class="ib askib" data-tab="ask" aria-label="Ask about this capture">${ic('search')}</button>
     <button class="ib" data-act="menu" aria-label="Export and share">${ic('share')}</button>`;
   const v = $('#view');
-  v.innerHTML = ({ overview: vOverview, issues: vIssues, roams: vRoams, wifi: vWifi, network: vNetwork, report: vReport }[S.tab] || vOverview)();
+  v.innerHTML = ({ ask: vAsk, overview: vOverview, issues: vIssues, roams: vRoams, wifi: vWifi, network: vNetwork, report: vReport }[S.tab] || vOverview)() + `<div class="credit cview">${CREDIT_HTML}</div>`;
   if (S.tab === 'report') bindReport();
   after();
   updInstall();
@@ -438,7 +465,7 @@ function after() {
   $$('table.t').forEach(sortable);
 }
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-tab],[data-go],[data-act],[data-sev],[data-area],[data-roam],[data-client],[data-wseg],[data-nseg],[data-wsel],[data-nsel],[data-roamof],[data-hm],[data-copy],[data-recent],[data-del],[data-sample],[data-fid]');
+  const t = e.target.closest('[data-tab],[data-go],[data-act],[data-sev],[data-area],[data-roam],[data-client],[data-wseg],[data-nseg],[data-wsel],[data-nsel],[data-roamof],[data-hm],[data-ask],[data-csv],[data-copy],[data-recent],[data-del],[data-sample],[data-fid]');
   const menu = $('.menu');
   if (menu && !e.target.closest('.menu') && !(t && t.dataset.act === 'menu')) menu.remove();
   if (!t) return;
@@ -449,6 +476,8 @@ document.addEventListener('click', (e) => {
   else if (d.area !== undefined) { S.area = d.area || null; S.sev = new Set(SEVS); S.tab = 'issues'; render(); window.scrollTo(0, 0); }
   else if (d.roam !== undefined) { S.roam = +d.roam; render(); }
   else if (d.client) { S.client = d.client; S.roam = 0; closeSheet(); S.tab = 'roams'; render(); }
+  else if (d.csv) { $('.menu') && $('.menu').remove(); csvDownload(d.csv); }
+  else if (d.ask !== undefined) { S.ask = d.ask; S.tab = 'ask'; render(); window.scrollTo(0, 0); }
   else if (d.hm) { S.hm = d.hm; render(); }
   else if (d.roamof) { S.client = d.roamof; S.roam = +d.ri || 0; S.tab = 'roams'; render(); window.scrollTo(0, 0); }
   else if (d.wsel !== undefined) { S.wseg = d.wsel || null; S.tab = 'wifi'; render(); mdScroll(); }
@@ -462,6 +491,16 @@ document.addEventListener('click', (e) => {
   else if (d.sample) loadSample(d.sample);
   else if (d.act) act(d.act, t);
 });
+const REPO = 'https://github.com/KjetilTeigen/PcapTriage';
+const CREDIT_HTML = `<div>&copy; 2026 <b>TeigenRF</b> - Kjetil Teigen Hansen</div><div>Made with Claude</div><div>Free and open source: no ads, no subscriptions, no tracking. No upload, no AI: analysis runs on this device.</div><div class="links"><a href="${REPO}" target="_blank" rel="noopener">Source</a><a href="${REPO}/issues" target="_blank" rel="noopener">Report an issue</a><a href="${REPO}/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribute</a></div><div>v${VERSION} - AGPL-3.0</div>`;
+document.addEventListener('submit', (e) => {
+  const f = e.target.closest('[data-askform]'); if (!f) return;
+  e.preventDefault();
+  const i = f.querySelector('input'); S.ask = i ? i.value.trim() : ''; S.tab = 'ask'; render(); window.scrollTo(0, 0);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === '/' && S.R && !/input|textarea|select/i.test((document.activeElement || {}).tagName || '')) { const i = $('#askq') && getComputedStyle($('#askq').parentNode).display !== 'none' ? $('#askq') : null; e.preventDefault(); if (i) i.focus(); else { S.tab = 'ask'; render(); } }
+});
 function mdScroll() { const det = $('.mdet'); if (!det) return; if (window.innerWidth < 960) window.scrollTo(0, 0); else { const r = det.getBoundingClientRect(); if (r.top < 0) window.scrollTo(0, window.scrollY + r.top - 80); } }
 function act(a, t) {
   if (a === 'theme') { setTheme(document.documentElement.classList.contains('light') ? 'dark' : 'light'); render(); }
@@ -471,13 +510,17 @@ function act(a, t) {
     const m = document.createElement('div');
     m.className = 'menu';
     m.innerHTML = `<button data-tab="report">${ic('doc', 18)}Create report...</button><button data-act="pdf">${ic('print', 18)}Save as PDF / print</button><button data-act="md">${ic('doc', 18)}Markdown report</button><button data-act="rdoc">${ic('doc', 18)}Report as HTML document</button><button data-act="html">${ic('doc', 18)}Interactive HTML (opens in app)</button>
-      <button data-act="json">${ic('doc', 18)}JSON data</button>${navigator.canShare ? `<button data-act="share">${ic('share', 18)}Share report</button>` : ''}<button data-act="theme">${ic('sun', 18)}Light / dark</button>`;
+      <button data-act="json">${ic('doc', 18)}JSON data</button><button data-act="csvmenu">${ic('doc', 18)}CSV tables...</button>${navigator.canShare ? `<button data-act="share">${ic('share', 18)}Share report</button>` : ''}<button data-act="theme">${ic('sun', 18)}Light / dark</button>`;
     document.body.appendChild(m);
   } else if (a === 'pdf') { $('.menu') && $('.menu').remove(); buildPrint(); window.print(); }
   else if (a === 'md') download(base() + '_report.md', markdown(), 'text/markdown');
   else if (a === 'json') download(base() + '_report.json', JSON.stringify(S.R, null, 1), 'application/json');
   else if (a === 'html') download(base() + '_report.html', htmlReport(), 'text/html');
   else if (a === 'rdoc') download(base() + '_report_document.html', reportDoc(), 'text/html');
+  else if (a === 'csvmenu') {
+    const m = $('.menu'); if (!m) return;
+    m.innerHTML = Object.entries(CSV_TABLES).map(([k, [lbl]]) => `<button data-csv="${k}">${ic('doc', 18)}${esc(lbl)}</button>`).join('');
+  }
   else if (a === 'share') shareReport();
   else if (a === 'clients') openClients();
   else if (a === 'close') closeSheet();
@@ -521,7 +564,7 @@ async function renderStart(err) {
     <div><div class="lbl" style="margin-bottom:6px">Network</div><div class="mut">TCP loss and where it happens, zero windows, refused and unanswered connections, forged resets, dead peers, MTU black holes, throughput limits, latency, DNS, HTTP, TLS and certificates, rogue DHCP, ARP conflicts and spoofing, rogue IPv6 RA, ICMP, SIP and RTP quality, IPsec, WireGuard, OpenVPN, scans.</div></div>
     <div><div class="lbl" style="margin-bottom:6px">Wi-Fi (monitor mode)</div><div class="mut">Roams with outage phases, late, slow, failed and ping-pong roams, FT, OKC and full 802.1X, BTM steering, sticky clients, association rejects, EAP failures, wrong passphrase, deauth floods, busy channels, retries, client 11k/v/r capabilities.</div></div>
   </div></div>
-  <div class="mut2" style="text-align:center;font-size:11px;margin:16px 0">PcapTriage ${esc(VERSION)} - AGPL-3.0 - <a href="https://github.com/KjetilTeigen/PcapTriage" target="_blank" rel="noopener">source</a></div>`;
+  <div class="credit cmob">${CREDIT_HTML}</div>`;
   updInstall();
 }
 function renderAnalyzing(name, size) {
@@ -609,6 +652,89 @@ function findingHtml(f) {
   ${f.affected.length ? `<div><h4>Affected</h4><div class="tags">${f.affected.slice(0, 40).map((a) => `<span>${esc(alias(a))}${esc(a)}</span>`).join('')}</div></div>` : ''}</div></details>`;
 }
 const cmd = (c) => `<div class="cmd"><span>${esc(c)}</span><button data-copy="${esc(c)}">copy</button></div>`;
+// ---------------------------------------------------------------- Ask: local, rule-based questions about the capture (no AI, no network)
+const ASK_EXAMPLES = ['client with most retries', 'slowest roams', 'failed roams', 'busiest AP', 'AP with most retries', 'apple clients', 'top talkers', 'busiest channel', 'dns problems', 'authentication failures', 'high findings', 'sticky clients'];
+function askAnswer(q) {
+  const R = S.R, W = R.wifi, t = q.toLowerCase().trim();
+  const out = (title, rows, note) => ({ title, rows, note });
+  const has = (...w) => w.some((x) => t.includes(x));
+  const cl = (c, meta) => ({ html: `${aliases[c.mac] ? esc(aliases[c.mac]) + ' ' : ''}<span class="mono">${esc(c.mac)}</span> <span class="mut2">${esc(c.vendor || '')}</span>`, meta, attr: `data-wsel="c:${c.mac}"` });
+  const ap = (a, meta) => ({ html: `${esc(a.label)} <span class="mut2">${esc(a.ssid || '')} - ch ${a.ch || '?'}${a.vendor ? ' - ' + esc(a.vendor) : ''}</span>`, meta, attr: `data-wsel="a:${esc(a.bssid)}"` });
+  const fr = (f) => ({ html: `<span class="pill ${f.sev}">${f.sev}</span> ${esc(f.title)}`, meta: esc(f.domain), attr: `data-fid="${f.id}"` });
+  const ro = (r) => ({ html: `<span class="mono">${esc(r.client)}</span> ${esc(r.from.label)} -> ${esc(r.to.label)} <span class="pill ${r.tone}">${esc(r.verdict)}</span>`, meta: r.outage !== null ? r.outage + ' ms' : '-', attr: `data-roamof="${r.client}" data-ri="${roamsOf(r.client).indexOf(r)}"` });
+  const ho = (h, meta) => ({ html: `<span class="mono">${esc(h.ip)}</span> <span class="mut2">${esc([h.name, h.vendor].filter(Boolean).join(' - '))}</span>`, meta, attr: `data-nsel="h:${esc(h.ip)}"` });
+  if (!t || has('help', 'what can')) return out('Questions this box understands', ASK_EXAMPLES.map((x) => ({ html: esc(x), meta: '', attr: `data-ask="${esc(x)}"` })), 'Also: a MAC or IP address (or part of one), a vendor name, an AP name, a channel number, or words like dns, dhcp, tcp, tls, bgp, ospf, roaming, mimo.');
+  // addresses first: MAC (or fragment), IP
+  const macm = /([0-9a-f]{2}(?::[0-9a-f]{2}){1,5})/.exec(t);
+  if (macm && W) {
+    const cs = W.clients.filter((c) => c.mac.includes(macm[1])), as = W.aps.filter((a) => a.bssid.includes(macm[1]));
+    if (cs.length + as.length) return out(`Devices matching ${macm[1]}`, cs.map((c) => cl(c, c.frames.toLocaleString() + ' frames')).concat(as.map((a) => ap(a, (a.dataFrames || 0).toLocaleString() + ' frames'))));
+  }
+  const ipm = /(\d{1,3}(?:\.\d{1,3}){1,3}|[0-9a-f]{0,4}:[0-9a-f:]{3,})/.exec(t);
+  if (ipm) { const hs = R.hosts.filter((h) => h.ip.includes(ipm[1])); if (hs.length) return out(`Hosts matching ${ipm[1]}`, hs.slice(0, 50).map((h) => ho(h, fmtB(h.txBytes + h.rxBytes)))); }
+  const isAp = /\b(ap|aps|access points?|bssids?)\b/.test(t);
+  const dir = has('uplink', 'upload', ' up ') ? 'up' : has('downlink', 'download', ' down ') ? 'down' : null;
+  const rStat = (c) => { const M = c.mcs; if (!M) return { r: 0, n: 0, p: 0 }; if (dir) return { r: M[dir + 'Retried'] || 0, n: M[dir + 'Frames'] || 0, p: M[dir + 'Retry'] || 0 }; const n = (M.downFrames || 0) + (M.upFrames || 0), r = (M.downRetried || 0) + (M.upRetried || 0); return { r, n, p: n ? +(r / n * 100).toFixed(1) : 0 }; };
+  if (W && has('retr', 'retry', 'retries') && !isAp) {
+    const L = W.clients.map((c) => [c, rStat(c)]).filter(([, s]) => s.n >= 20).sort((a, b) => (has('rate', '%', 'percent') ? b[1].p - a[1].p : b[1].r - a[1].r));
+    return out(`Clients with the most retries${dir ? ' (' + dir + 'link)' : ''}`, L.slice(0, 15).map(([c, s]) => cl(c, `${s.p}% - ${s.r.toLocaleString()} of ${s.n.toLocaleString()} retried`)), 'Sorted by retried frames; add "rate" to sort by percentage, "uplink" or "downlink" for one direction.');
+  }
+  if (W && isAp) {
+    if (has('retr')) { const L = W.aps.filter((a) => a.mcs && (a.mcs.downFrames + a.mcs.upFrames) >= 20).map((a) => [a, (a.mcs.downRetried + a.mcs.upRetried), a.mcs.downFrames + a.mcs.upFrames]).sort((a, b) => b[1] - a[1]); return out('APs with the most retries', L.slice(0, 15).map(([a, r, n]) => ap(a, `${(r / n * 100).toFixed(1)}% - ${r.toLocaleString()} of ${n.toLocaleString()}`))); }
+    if (has('client', 'station', 'users')) { const L = W.aps.slice().sort((a, b) => (b.perClient || []).length - (a.perClient || []).length); return out('APs with the most clients', L.slice(0, 15).map((a) => ap(a, plural((a.perClient || []).length, 'client')))); }
+    if (has('util', 'busy', 'load')) { const L = W.aps.filter((a) => a.cuMed !== null).sort((a, b) => b.cuMed - a.cuMed); return out('APs by channel utilisation', L.slice(0, 15).map((a) => ap(a, a.cuMed + '%'))); }
+    const nmq = t.replace(/\b(ap|access point|bssid|show|the|which|busiest|most|traffic|data)\b/g, '').trim();
+    const named = nmq ? W.aps.filter((a) => (a.label + ' ' + (a.name || '') + ' ' + (a.ssid || '')).toLowerCase().includes(nmq)) : [];
+    if (named.length) return out(`APs matching "${nmq}"`, named.map((a) => ap(a, (a.dataFrames || 0).toLocaleString() + ' frames')));
+    const L = W.aps.slice().sort((a, b) => (b.dataFrames || 0) - (a.dataFrames || 0));
+    return out('APs by data frames', L.slice(0, 15).map((a) => ap(a, (a.dataFrames || 0).toLocaleString() + ' frames')));
+  }
+  if (W && has('roam')) {
+    let L = W.roams.slice(), title = 'Roams';
+    if (has('fail')) { L = L.filter((r) => /fail/i.test(r.verdict)); title = 'Failed roams'; }
+    else if (has('late')) { L = L.filter((r) => /late/i.test(r.verdict)); title = 'Late roams'; }
+    else if (has('ping')) { L = L.filter((r) => /ping/i.test(r.verdict)); title = 'Ping-pong roams'; }
+    else if (has('miss', 'not captured', 'unseen')) { L = L.filter((r) => r.unseen); title = 'Roams the capture missed'; }
+    else if (has('fast', 'best', 'clean')) { L = L.filter((r) => r.outage !== null).sort((a, b) => a.outage - b.outage); title = 'Fastest roams'; }
+    else { L = L.filter((r) => r.outage !== null).sort((a, b) => b.outage - a.outage); title = 'Slowest roams'; }
+    return out(title, L.slice(0, 20).map(ro), L.length ? '' : 'None in this capture.');
+  }
+  if (W && has('sticky', 'ping-pong', 'pingpong', 'mimo', 'stream', 'antenna')) { const k = has('sticky') ? /sticky/i : has('ping') ? /ping-pong/i : /stream|antenna|mimo/i; const fs = R.findings.filter((f) => k.test(f.title)); return out('Matching findings', fs.map(fr), fs.length ? '' : 'None in this capture.'); }
+  if (W && has('channel')) { const L = W.channels.slice().sort((a, b) => (has('retr') ? b.retryPct - a.retryPct : (b.cuMed ?? -1) - (a.cuMed ?? -1) || b.frames - a.frames)); return out(has('retr') ? 'Channels by retry rate' : 'Busiest channels', L.map((c) => ({ html: `Channel ${c.ch} <span class="mut2">${esc(c.band)}</span>`, meta: `${c.cuMed ?? '-'}% util - ${c.retryPct}% retries - ${c.frames.toLocaleString()} frames`, attr: 'data-wsel="air"' }))); }
+  if (has('talker', 'bandwidth', 'traffic', 'bytes', 'heaviest', 'most data')) { const L = R.hosts.filter((h) => h.role !== 'multicast/broadcast').sort((a, b) => b.txBytes + b.rxBytes - a.txBytes - a.rxBytes); return out('Top talkers', L.slice(0, 15).map((h) => ho(h, fmtB(h.txBytes + h.rxBytes)))); }
+  // findings by severity or area keyword
+  const AREAK = { dns: ['dns'], dhcp: ['dhcp'], tcp: ['tcpconn', 'tcploss', 'window', 'latency'], loss: ['tcploss'], retrans: ['tcploss'], tls: ['tls'], cert: ['tls'], http: ['http'], web: ['http'], voip: ['voip'], sip: ['voip'], rtp: ['voip'], call: ['voip'], vpn: ['vpn'], ipsec: ['vpn'],
+    wifi: ['wifi', 'roam', 'air'], 'wi-fi': ['wifi', 'roam', 'air'], wlan: ['wifi', 'roam', 'air'], join: ['wifi'], arp: ['lan'], lan: ['lan'], ipv6: ['ipv6'], mtu: ['mtu'], icmp: ['icmp'], routing: ['routing'], bgp: ['routing'], ospf: ['routing'], eigrp: ['routing'], isis: ['routing'], bfd: ['routing'], ldp: ['routing'],
+    hsrp: ['redund'], vrrp: ['redund'], stp: ['redund'], spanning: ['redund'], gateway: ['redund'], auth: ['auth'], login: ['auth'], password: ['auth'], radius: ['auth'], '802.1x': ['auth', 'wifi'], eap: ['auth', 'wifi'], database: ['app', 'auth'], mysql: ['app', 'auth'], smb: ['app', 'auth'], app: ['app'] };
+  const areas = new Set([].concat(...Object.entries(AREAK).filter(([k]) => t.includes(k)).map(([, v]) => v)));
+  const sev = has('high', 'critical', 'worst') ? ['HIGH'] : has('medium') ? ['MEDIUM'] : has('low') ? ['LOW'] : null;
+  if (areas.size || sev || has('finding', 'fault', 'problem', 'issue', 'error', 'fail', 'wrong')) {
+    const fs = R.findings.filter((f) => f.sev !== 'INFO' && (!areas.size || areas.has(f.area)) && (!sev || sev.includes(f.sev)));
+    return out(`${sev ? sev[0] + ' ' : ''}findings${areas.size ? ' for ' + Array.from(areas).map((a) => (R.health.find((h) => h.area === a) || {}).label || a).join(', ') : ''}`, fs.map(fr), fs.length ? '' : 'Nothing found for that.');
+  }
+  // vendor names and free text over clients, APs and hosts
+  const words = t.replace(/\b(clients?|devices?|hosts?|from|show|me|all|the|which|list|phones?|laptops?)\b/g, ' ').trim();
+  if (words.length >= 2) {
+    const cs = W ? W.clients.filter((c) => ((c.vendor || '') + ' ' + c.mac + ' ' + (aliases[c.mac] || '') + ' ' + (c.hostname || '') + ' ' + (c.ssid || '')).toLowerCase().includes(words)) : [];
+    const as = W ? W.aps.filter((a) => (a.label + ' ' + (a.name || '') + ' ' + (a.ssid || '') + ' ' + (a.vendor || '')).toLowerCase().includes(words)) : [];
+    const hs = R.hosts.filter((h) => ((h.vendor || '') + ' ' + (h.name || '') + ' ' + (h.hostname || '') + ' ' + (h.mac || '')).toLowerCase().includes(words));
+    const fs = R.findings.filter((f) => f.sev !== 'INFO' && (f.title + ' ' + f.domain).toLowerCase().includes(words));
+    const rows = cs.map((c) => cl(c, 'Wi-Fi client')).concat(as.map((a) => ap(a, 'AP')), hs.slice(0, 40).map((h) => ho(h, 'host')), fs.map(fr));
+    if (rows.length) return out(`Matches for "${words}"`, rows);
+  }
+  return out(`No answer for "${q}"`, ASK_EXAMPLES.map((x) => ({ html: esc(x), meta: '', attr: `data-ask="${esc(x)}"` })), 'Try one of these, or a MAC, IP, vendor or AP name.');
+}
+function vAsk() {
+  const A = askAnswer(S.ask || '');
+  setTimeout(() => { const i = $('#askq2'); if (i && !S.ask) i.focus(); }, 0);
+  return `<div class="card"><h2>Ask about this capture <span class="lbl">answered by rules on this device, no AI</span></h2>
+    <form class="askf" data-askform="1"><input id="askq2" class="msearch" type="search" placeholder="e.g. client with most retries" value="${esc(S.ask || '')}" autocomplete="off"><button class="btn sm" type="submit">${ic('search', 16)}Ask</button></form>
+    <div class="chips" style="margin-top:8px">${ASK_EXAMPLES.slice(0, 8).map((x) => `<button class="chip" data-ask="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
+  <div class="card"><h2>${esc(A.title)} <span class="lbl">${A.rows.length ? A.rows.length + ' result' + (A.rows.length > 1 ? 's' : '') : ''}</span></h2>
+    ${A.rows.map((r) => `<button class="row fr askr" ${r.attr}><span class="grow" style="text-align:left">${r.html}</span><span class="mono mut" style="font-size:12px;white-space:nowrap">${r.meta || ''}</span></button>`).join('')}
+    ${A.note ? `<div class="mut2" style="font-size:12px;margin-top:8px">${esc(A.note)}</div>` : ''}</div>`;
+}
+
 function vIssues() {
   const R = S.R;
   const list = R.findings.filter((f) => S.sev.has(f.sev) && (!S.area || f.area === S.area) && (!S.q || (f.title + ' ' + f.summary + ' ' + f.evidence.join(' ') + ' ' + f.affected.join(' ') + ' ' + f.domain + ' ' + f.owner).toLowerCase().includes(S.q)));
@@ -635,7 +761,7 @@ function covLine(c) {
 }
 function clientHead(c) {
   return `<span style="font-size:14px;font-weight:600" class="ell">${cl(c.mac)}</span>
-      <span class="mono mut" style="font-size:11px">${esc([c.band, c.ch ? 'ch ' + c.ch : '', c.phy !== '-' ? c.phy + (c.nss ? ' ' + c.nss + 'SS' : '') : '', c.akm, c.ssid].filter(Boolean).join(' - '))} - ${['k', 'v', 'r'].map((k) => `<span style="color:${c[k] ? 'var(--mut)' : 'var(--orange)'}">${c[k] ? k : 'no ' + k}</span>`).join(' ')} - ${covLine(c)}</span>`;
+      <span class="mono mut" style="font-size:11px">${esc([c.vendor && c.vendor !== 'randomized MAC' ? c.vendor : '', c.band, c.ch ? 'ch ' + c.ch : '', c.phy !== '-' ? c.phy + (c.nss ? ' ' + c.nss + 'SS' : '') : '', c.mld ? 'Wi-Fi 7 MLD ' + c.mld : '', c.akm, c.ssid].filter(Boolean).join(' - '))} - ${['k', 'v', 'r'].map((k) => `<span style="color:${c[k] ? 'var(--mut)' : 'var(--orange)'}">${c[k] ? k : 'no ' + k}</span>`).join(' ')} - ${covLine(c)}</span>`;
 }
 function behaviourCard(c) {
   const B = c.behaviour;
@@ -893,12 +1019,57 @@ function mcsCard(c, o = {}) {
     <div class="mut2" style="font-size:11.5px;margin-top:10px">A healthy multi-stream link carries most frames at its full stream count. Most frames on one stream at a high MCS, or multi-stream frames with many retries, point at a weak antenna chain (antenna, cable, connector). Much higher retries in one direction point at the receiver on that side.</div></div>`;
 }
 
+// ---------------------------------------------------------------- retries over time and per AP (per client)
+function retryTimeline(c, W) {
+  const T = c.timeline; if (!T || !T.b.length) return '';
+  const nb = T.b.length, Wd = 640, pad = 34, cw = (Wd - pad) / nb;
+  const apOrder = (c.perAp || []).map((p) => p.bssid), apCol = (b) => { const i = apOrder.indexOf(b); return i < 0 ? 'var(--cother)' : i < 8 ? `var(--c${i + 1})` : 'var(--cother)'; };
+  const apName = (b) => { const a = W.aps.find((x) => x.bssid === b); return a ? a.label : b || '-'; };
+  const tx = (t) => pad + (t - T.t0) / (T.step * nb) * (Wd - pad);
+  const roams = W.roams.filter((r) => r.client === c.mac && r.t >= T.t0 - 1);
+  const marks = (h) => roams.map((r) => `<line x1="${tx(r.t).toFixed(1)}" x2="${tx(r.t).toFixed(1)}" y1="2" y2="${h - 2}" stroke="${r.tone === 'bad' ? 'var(--bad)' : r.tone === 'warn' ? 'var(--warn)' : 'var(--mut2)'}" stroke-dasharray="3 2" stroke-width="1"><title>roam ${esc(r.from.label)} -> ${esc(r.to.label)} at ${r.t.toFixed(1)} s: ${esc(r.verdict)}${r.outage !== null ? ', ' + r.outage + ' ms' : ''}</title></line>`).join('');
+  const tip = (b, i) => `${(T.t0 + i * T.step).toFixed(1)}-${(T.t0 + (i + 1) * T.step).toFixed(1)} s: ${b.n} frames, retry ${b.retry ?? '-'}% (down ${b.down ?? '-'}%, up ${b.up ?? '-'}%), median MCS ${b.mcs ?? '-'}, level ${b.lvl ?? '-'} dBm, ${esc(apName(b.ap))}`;
+  // panel 1: retry % bars, AP band under them
+  const H1 = 92, base1 = H1 - 14;
+  let bars = '';
+  T.b.forEach((b, i) => { const x = pad + i * cw; if (b.n) { const h = Math.max(b.retry ? 1.5 : 0, (Math.min(100, b.retry) / 100) * (base1 - 6)); bars += `<g><title>${tip(b, i)}</title><rect x="${x.toFixed(1)}" y="${(base1 - h).toFixed(1)}" width="${Math.max(1, cw - 1).toFixed(1)}" height="${h.toFixed(1)}" fill="${b.retry >= 25 ? 'var(--bad)' : b.retry >= 10 ? 'var(--warn)' : 'var(--mut2)'}"/><rect x="${x.toFixed(1)}" y="${base1 + 3}" width="${Math.max(1, cw).toFixed(1)}" height="6" fill="${apCol(b.ap)}"/></g>`; } });
+  const grid1 = [0, 25, 50, 100].map((v) => { const y = base1 - v / 100 * (base1 - 6); return `<line x1="${pad}" x2="${Wd}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="1"/><text x="${pad - 4}" y="${(y + 3).toFixed(1)}" font-size="9" text-anchor="end" fill="var(--mut2)" font-family="var(--mono)">${v}</text>`; }).join('');
+  // panels 2 and 3: median MCS and level as lines
+  const line = (key, H, lo, hi, col) => {
+    const ys = (v) => H - 6 - (v - lo) / Math.max(1, hi - lo) * (H - 12);
+    let d = '', on = false;
+    T.b.forEach((b, i) => { const v = b[key]; if (v === null || v === undefined) { on = false; return; } const x = pad + i * cw + cw / 2; d += `${on ? 'L' : 'M'}${x.toFixed(1)},${ys(v).toFixed(1)} `; on = true; });
+    const ticks = [lo, Math.round((lo + hi) / 2), hi].map((v) => `<line x1="${pad}" x2="${Wd}" y1="${ys(v).toFixed(1)}" y2="${ys(v).toFixed(1)}" stroke="var(--line)" stroke-width="1"/><text x="${pad - 4}" y="${(ys(v) + 3).toFixed(1)}" font-size="9" text-anchor="end" fill="var(--mut2)" font-family="var(--mono)">${v}</text>`).join('');
+    return ticks + `<path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>` + T.b.map((b, i) => (b.n ? `<rect x="${(pad + i * cw).toFixed(1)}" y="0" width="${cw.toFixed(1)}" height="${H}" fill="transparent"><title>${tip(b, i)}</title></rect>` : '')).join('');
+  };
+  const mcsV = T.b.map((b) => b.mcs).filter((v) => v !== null), lvV = T.b.map((b) => b.lvl).filter((v) => v !== null);
+  const H2 = 64, H3 = 64;
+  const p2 = mcsV.length ? line('mcs', H2, 0, Math.max(7, ...mcsV), 'var(--c7)') : '';
+  const p3 = lvV.length ? line('lvl', H3, Math.min(-90, ...lvV), Math.max(-30, ...lvV), 'var(--c3)') : '';
+  const axis = `<text x="${pad}" y="11" font-size="9" fill="var(--mut2)" font-family="var(--mono)">${T.t0.toFixed(0)} s</text><text x="${Wd}" y="11" font-size="9" text-anchor="end" fill="var(--mut2)" font-family="var(--mono)">${(T.t0 + T.step * nb).toFixed(0)} s</text>`;
+  const legAps = apOrder.slice(0, 8).map((b, i) => `<span><i style="background:var(--c${i + 1})"></i>${esc(apName(b))}</span>`).join('');
+  return `<div class="card"><h2>Retries over time <span class="lbl">${nb} intervals of ${T.step.toFixed(T.step < 10 ? 1 : 0)} s - dashed lines: roams</span></h2>
+    <div class="tlp"><div class="tll">Retry %</div><svg viewBox="0 0 ${Wd} ${H1}" preserveAspectRatio="none" role="img" aria-label="Retry percentage over time">${grid1}${bars}${marks(base1)}</svg></div>
+    ${p2 ? `<div class="tlp"><div class="tll">Median MCS</div><svg viewBox="0 0 ${Wd} ${H2}" preserveAspectRatio="none" role="img" aria-label="Median MCS over time">${p2}${marks(H2)}</svg></div>` : ''}
+    ${p3 ? `<div class="tlp"><div class="tll">Client level dBm</div><svg viewBox="0 0 ${Wd} ${H3}" preserveAspectRatio="none" role="img" aria-label="Client level over time">${p3}${marks(H3)}</svg></div>` : ''}
+    <div class="tlp"><div class="tll"></div><svg viewBox="0 0 ${Wd} 14" preserveAspectRatio="none">${axis}</svg></div>
+    <div class="mcsleg mono mut2"><span><i style="background:var(--mut2)"></i>retry under 10%</span><span><i style="background:var(--warn)"></i>10-25%</span><span><i style="background:var(--bad)"></i>25% or more</span><span>band under the bars: serving AP</span>${legAps}</div></div>`;
+}
+function perApRetryCard(c) {
+  const L = c.perApRetry || []; if (L.length < 1) return '';
+  const rc = (v) => (v === null ? 'var(--mut2)' : v >= 25 ? 'var(--bad2)' : v >= 10 ? 'var(--warn)' : 'inherit');
+  return `<div class="card"><h2>Retries per AP <span class="lbl">same client, each AP it used</span></h2><div class="tw" style="border:0"><table class="t mt"><thead><tr><th>AP</th><th class="n">Down frames</th><th class="n">Down retry %</th><th class="n">Down MCS</th><th class="n">Up frames</th><th class="n">Up retry %</th><th class="n">Up MCS</th><th class="n">AP level</th><th class="n">Client level</th></tr></thead><tbody>
+    ${L.map((a) => `<tr class="click" data-wsel="a:${esc(a.bssid)}"><td>${esc(a.ap)}</td><td class="n">${a.down.n.toLocaleString()}</td><td class="n" style="color:${rc(a.down.retry)}">${a.down.retry ?? '-'}</td><td class="n">${a.down.mcs ?? '-'}</td><td class="n">${a.up.n.toLocaleString()}</td><td class="n" style="color:${rc(a.up.retry)}">${a.up.retry ?? '-'}</td><td class="n">${a.up.mcs ?? '-'}</td><td class="n">${a.apLvl ?? '-'}</td><td class="n">${a.cliLvl ?? '-'}</td></tr>`).join('')}</tbody></table></div>
+    <div class="mut2" style="font-size:11.5px;margin-top:8px">If retries follow the client to every AP, look at the client (driver, antenna, power save). If they appear at one AP only, look at that AP or the spot it covers. Levels are measured at the capture adapter.</div></div>`;
+}
+
 // ---------------------------------------------------------------- retry heatmap: clients x MCS
 function retryHeat(W, o = {}) {
   const dir = S.hm || 'all';
+  const ents = o.aps ? W.aps.filter((a) => a.mcs).map((a) => ({ mac: a.bssid, mcs: a.mcs, ap: a })) : W.clients;
   const pick = (c) => (dir === 'all' ? (c.mcs ? c.mcs.down.concat(c.mcs.up) : []) : c.mcs ? c.mcs[dir] : []);
   const rows = [];
-  for (const c of W.clients) {
+  for (const c of ents) {
     const cells = new Map(); let n = 0, r = 0;
     for (const b of pick(c)) { const k = b.nss === 0 ? 'L' : Math.min(b.nss, 4) + '|' + b.mcs; const e = cells.get(k) || { n: 0, r: 0 }; e.n += b.n; e.r += b.r; cells.set(k, e); n += b.n; r += b.r; }
     if (n >= (o.min || 50)) rows.push({ c, cells, n, r, retry: r / n * 100 });
@@ -918,11 +1089,11 @@ function retryHeat(W, o = {}) {
   };
   const gt = `minmax(150px,220px) 64px 52px repeat(${cols.length},minmax(22px,1fr))`;
   const seg = `<span class="hmseg">${[['all', 'All'], ['down', 'Downlink'], ['up', 'Uplink']].map(([k, l]) => `<button class="${dir === k ? 'on' : ''}" data-hm="${k}">${l}</button>`).join('')}</span>`;
-  return `<div class="card"><h2>Retries per client and MCS <span style="display:flex;gap:10px;align-items:center">${seg}</span></h2>
+  return `<div class="card"><h2>${o.aps ? 'Retries per AP and MCS' : 'Retries per client and MCS'} <span style="display:flex;gap:10px;align-items:center">${seg}</span></h2>
     <div class="tw" style="border:0"><div class="heat" style="grid-template-columns:${gt}">
       <span class="hh"></span><span class="hh n">frames</span><span class="hh n">retry</span>${groups.map((g) => `<span class="hh hg" style="grid-column:span ${g.n}">${g.g}</span>`).join('')}
       <span class="hh"></span><span class="hh"></span><span class="hh"></span>${cols.map((c) => `<span class="hh hm${c.first ? ' gs' : ''}">${c.t}</span>`).join('')}
-      ${shown.map((x) => `<button class="hr" data-wsel="c:${x.c.mac}" style="grid-column:1 / -1;grid-template-columns:subgrid"><span class="ell hl">${aliases[x.c.mac] ? esc(aliases[x.c.mac]) : `<span class="mono">${esc(x.c.mac)}</span>`}</span><span class="mono n">${x.n.toLocaleString()}</span><span class="mono n" style="color:${x.retry >= 25 ? 'var(--bad2)' : x.retry >= 10 ? 'var(--warn)' : 'var(--mut)'}">${x.retry.toFixed(1)}%</span>${cols.map((col) => cell(x.cells.get(col.k), col)).join('')}</button>`).join('')}
+      ${shown.map((x) => `<button class="hr" data-wsel="${o.aps ? 'a:' : 'c:'}${x.c.mac}" style="grid-column:1 / -1;grid-template-columns:subgrid"><span class="ell hl">${o.aps ? esc(x.c.ap.label) + ` <span class="mut2">${esc(x.c.ap.ssid || '')} ch ${x.c.ap.ch || '?'}</span>` : aliases[x.c.mac] ? esc(aliases[x.c.mac]) : `<span class="mono">${esc(x.c.mac)}</span>`}</span><span class="mono n">${x.n.toLocaleString()}</span><span class="mono n" style="color:${x.retry >= 25 ? 'var(--bad2)' : x.retry >= 10 ? 'var(--warn)' : 'var(--mut)'}">${x.retry.toFixed(1)}%</span>${cols.map((col) => cell(x.cells.get(col.k), col)).join('')}</button>`).join('')}
     </div></div>
     <div class="mcsleg mono mut2"><span>cell: retry % at that MCS, colour from 0% to 50% or more</span><span>faint: fewer than 10 frames</span><span>HT MCS 8-15 shown as 2SS MCS 0-7</span><span>sorted by retried frames</span>${rows.length > shown.length ? `<span>${shown.length} of ${rows.length} clients</span>` : ''}${o.more ? `<button class="lnk" data-wsel="sum">All clients in Wi-Fi</button>` : ''}</div></div>`;
 }
@@ -976,14 +1147,15 @@ const kvrS = (o) => ['k', 'v', 'r'].map((k) => `<span style="color:${o[k] ? 'var
 function wSummary(W) {
   const apItems = W.aps.filter((a) => a.dataFrames).map((a) => ({ label: a.label + ' ' + (a.ssid || ''), n: a.dataFrames, attr: `data-wsel="a:${esc(a.bssid)}"`, html: esc(a.label) + ` <span class="mut2">${esc(a.ssid || '')} - ch ${a.ch || '?'}</span>` })).sort((x, y) => y.n - x.n);
   const clItems = W.clients.filter((c) => c.frames).map((c) => ({ label: alias(c.mac) + c.mac, n: c.frames, extra: c.retryPct, attr: `data-wsel="c:${c.mac}"`, html: aliases[c.mac] ? esc(aliases[c.mac]) : `<span class="mono">${esc(c.mac)}</span>` })).sort((x, y) => y.n - x.n);
-  return retryHeat(W) + `<div class="cols c2">${pieCard('Data frames per AP', W.aps.length + ' BSSIDs', apItems, { unit: 'frames', title: 'Data frames per AP' })}${pieCard('Data frames per client', 'last column: retry %', clItems, { unit: 'frames', title: 'Data frames per client' })}</div>
+  const airItems = W.clients.filter((c) => c.airtime && (c.airtime.down + c.airtime.up) > 0).map((c) => ({ label: alias(c.mac) + c.mac, n: Math.round(c.airtime.down + c.airtime.up), attr: `data-wsel="c:${c.mac}"`, html: aliases[c.mac] ? esc(aliases[c.mac]) : `<span class="mono">${esc(c.mac)}</span>` })).sort((x, y) => y.n - x.n);
+  return retryHeat(W) + retryHeat(W, { aps: true }) + (airItems.length ? pieCard('Estimated data airtime per client', 'ms, preamble plus frame length over rate', airItems, { unit: 'ms', fmt: (v) => v.toLocaleString() }) : '') + `<div class="cols c2">${pieCard('Data frames per AP', W.aps.length + ' BSSIDs', apItems, { unit: 'frames', title: 'Data frames per AP' })}${pieCard('Data frames per client', 'last column: retry %', clItems, { unit: 'frames', title: 'Data frames per client' })}</div>
   <div class="card"><h2>Clients <span class="lbl">${W.clients.length} - tap a row</span></h2><div class="tw" style="border:0"><table class="t"><thead><tr><th>Client</th><th>Vendor</th><th>SSID</th><th>Band</th><th>PHY</th><th>Security</th><th>kvr</th><th class="n">Roams</th><th class="n">Median ms</th><th class="n">Worst ms</th><th class="n">Retry %</th><th class="n">Level</th><th class="n">Frames</th></tr></thead><tbody>
     ${W.clients.map((c) => `<tr class="click" data-wsel="c:${c.mac}"><td class="m">${esc(alias(c.mac))}${esc(c.mac)}</td><td>${esc(c.vendor)}</td><td>${esc(c.ssid || '-')}</td><td>${esc(c.band || '-')}${c.ch ? ' / ' + c.ch : ''}</td><td>${esc(c.phy)}${c.nss ? ' ' + c.nss + 'SS' : ''}</td><td>${esc(c.akm)}</td><td class="m">${kvrS(c)}</td>
       <td class="n">${c.roams} <span style="color:var(--good)">${c.good}</span>/<span style="color:var(--warn)">${c.warn}</span>/<span style="color:var(--bad)">${c.bad}</span></td><td class="n">${c.median ?? '-'}</td><td class="n" style="color:${c.worst > 1000 ? 'var(--bad2)' : 'inherit'}">${c.worst ?? '-'}</td>
       <td class="n" style="color:${c.retryPct >= 20 ? 'var(--bad2)' : 'inherit'}">${c.retryPct}</td><td class="n">${c.upRssi ?? '-'}</td><td class="n">${c.frames.toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
     <div class="mut2" style="font-size:11px;margin-top:8px">Level is the client's own signal at the capture adapter.</div></div>
-  <div class="card"><h2>Access points <span class="lbl">${W.aps.length} - tap a row</span></h2><div class="tw" style="border:0"><table class="t"><thead><tr><th>AP</th><th>BSSID</th><th>SSID</th><th class="n">Ch</th><th>Band</th><th class="n">Width</th><th class="n">Level</th><th class="n">Util %</th><th class="n">Stations</th><th>Security</th><th>PMF</th><th>kvr</th><th>PHY</th><th class="n">Data frames</th></tr></thead><tbody>
-    ${W.aps.map((a) => `<tr class="click" data-wsel="a:${esc(a.bssid)}"><td>${esc(a.name || a.label)}</td><td class="m">${esc(a.bssid)}</td><td>${esc(a.ssid === '' ? '(hidden)' : a.ssid || '-')}</td><td class="n">${a.ch || '-'}</td><td>${esc(a.band)}</td><td class="n">${a.width}</td><td class="n">${a.rssiMed ?? '-'}</td>
+  <div class="card"><h2>Access points <span class="lbl">${W.aps.length} - tap a row</span></h2><div class="tw" style="border:0"><table class="t"><thead><tr><th>AP</th><th>BSSID</th><th>Vendor</th><th>SSID</th><th class="n">Ch</th><th>Band</th><th class="n">Width</th><th class="n">Level</th><th class="n">Util %</th><th class="n">Stations</th><th>Security</th><th>PMF</th><th>kvr</th><th>PHY</th><th class="n">Data frames</th></tr></thead><tbody>
+    ${W.aps.map((a) => `<tr class="click" data-wsel="a:${esc(a.bssid)}"><td>${esc(a.name || a.label)}</td><td class="m">${esc(a.bssid)}</td><td>${esc(a.vendor || '')}</td><td>${esc(a.ssid === '' ? '(hidden)' : a.ssid || '-')}</td><td class="n">${a.ch || '-'}</td><td>${esc(a.band)}</td><td class="n">${a.width}</td><td class="n">${a.rssiMed ?? '-'}</td>
       <td class="n" style="color:${a.cuMed >= 60 ? 'var(--warn)' : 'inherit'}">${a.cuMed ?? '-'}</td><td class="n">${a.sta ?? '-'}</td><td>${esc(a.security)}</td><td>${esc(a.pmf)}</td><td class="m">${kvrS(a)}</td><td>${esc(a.phy)}${a.nss ? ' ' + a.nss + 'SS' : ''}</td><td class="n">${(a.dataFrames || 0).toLocaleString()}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
 function wAir(W) {
@@ -994,7 +1166,7 @@ function wAir(W) {
       ${barRow('Channel utilisation', c.cuMed, c.cuMed >= 60 ? 'var(--warn)' : 'var(--blue)', c.cuMed === null ? 'n/a' : c.cuMed + ' %')}
       ${barRow('Retries', c.retryPct, c.retryPct >= 20 ? 'var(--bad)' : c.retryPct >= 10 ? 'var(--warn)' : 'var(--good)', c.retryPct + ' %')}
       ${barRow('Management frames', c.mgmtPct, 'var(--mut2)', c.mgmtPct + ' %')}
-      <div class="kv" style="margin-top:6px"><div><span>frames</span><span>${c.frames.toLocaleString()}</span></div><div><span>MB</span><span>${c.mb}</span></div><div><span>beacons</span><span>${c.beacons}</span></div><div><span>deauth/disassoc</span><span style="color:${c.deauth > 20 ? 'var(--bad2)' : 'inherit'}">${c.deauth}</span></div></div></div>`).join('')}${W.channels.length % 2 ? '<div class="card cfill"></div>' : ''}</div>`;
+      <div class="kv" style="margin-top:6px"><div><span>frames</span><span>${c.frames.toLocaleString()}</span></div><div><span>data airtime</span><span>${c.dataAirPct !== null && c.dataAirPct !== undefined ? c.dataAirPct + ' %' : '-'}</span></div><div><span>MB</span><span>${c.mb}</span></div><div><span>beacons</span><span>${c.beacons}</span></div><div><span>deauth/disassoc</span><span style="color:${c.deauth > 20 ? 'var(--bad2)' : 'inherit'}">${c.deauth}</span></div></div></div>`).join('')}${W.channels.length % 2 ? '<div class="card cfill"></div>' : ''}</div>`;
 }
 function roamTable(list, title) {
   if (!list.length) return '';
@@ -1006,8 +1178,9 @@ function wClient(W, c) {
   const rs = W.roams.filter((r) => r.client === c.mac);
   return `<div class="card"><div style="display:flex;gap:12px;align-items:center"><div class="grow" style="display:flex;flex-direction:column;gap:2px;min-width:0">${clientHead(c)}</div><button class="btn sm" data-client="${c.mac}">${ic('roams', 16)}Roams</button></div></div>
     <div class="stats s4" style="margin-bottom:12px"><div><span class="lbl">Data frames</span><b class="mono">${c.frames.toLocaleString()}</b></div><div><span class="lbl">Retries</span><b class="mono" style="color:${c.retryPct >= 20 ? 'var(--bad2)' : 'inherit'}">${c.retryPct}%</b></div><div><span class="lbl">Roams</span><b class="mono">${c.roams}</b></div><div><span class="lbl">Level</span><b class="mono">${c.upRssi ?? '-'} <small class="mut2">dBm</small></b></div></div>
+    ${c.airtime || c.ba ? `<div class="stats s4" style="margin-bottom:12px"><div><span class="lbl">Airtime down</span><b class="mono">${c.airtime ? c.airtime.down.toLocaleString() : '-'} <small class="mut2">ms</small></b></div><div><span class="lbl">Airtime up</span><b class="mono">${c.airtime ? c.airtime.up.toLocaleString() : '-'} <small class="mut2">ms</small></b></div><div><span class="lbl">Block Ack loss down</span><b class="mono" style="color:${c.ba && c.ba.down && c.ba.down.loss >= 10 ? 'var(--bad2)' : 'inherit'}">${c.ba && c.ba.down ? c.ba.down.loss + '<small class="mut2"> %</small>' : '-'}</b></div><div><span class="lbl">Block Ack loss up</span><b class="mono" style="color:${c.ba && c.ba.up && c.ba.up.loss >= 10 ? 'var(--bad2)' : 'inherit'}">${c.ba && c.ba.up ? c.ba.up.loss + '<small class="mut2"> %</small>' : '-'}</b></div></div>` : ''}
     <div class="cols c2"><div>${pieCard('Data frames per AP', 'last column: retry %', items, { unit: 'frames' })}</div><div>${behaviourCard(c) || `<div class="card"><h2>Client</h2><div class="kv" style="grid-template-columns:1fr"><div><span>Vendor</span><span>${esc(c.vendor || '-')}</span></div><div><span>Seen</span><span>${c.first ?? '-'} to ${c.last ?? '-'} s</span></div></div></div>`}</div></div>
-    ${mcsCard(c)}${issuesCard(findingsFor([c.mac]))}${roamTable(rs, 'Roams of this client')}`;
+    ${mcsCard(c)}${retryTimeline(c, W)}${perApRetryCard(c)}${issuesCard(findingsFor([c.mac]))}${roamTable(rs, 'Roams of this client')}`;
 }
 function wAp(W, a) {
   const items = (a.perClient || []).map((p) => ({ label: alias(p.mac) + p.mac, n: p.n, extra: p.retry, attr: `data-wsel="c:${p.mac}"`, html: aliases[p.mac] ? esc(aliases[p.mac]) : `<span class="mono">${esc(p.mac)}</span>` }));
@@ -1133,7 +1306,7 @@ function reportHtml(o) {
     h += `<h3 class="sec">Wi-Fi clients and roaming</h3><p class="mut" style="font-size:12.5px;margin:0 0 8px">Outage is the time from the last data frame with the old AP to the first data frame with the new AP. Signal levels are measured at the capture adapter. Roams on channels that were not captured are listed as Not captured; roams that start on such a channel as Partly captured.</p>`;
     for (const c of cls) {
       const rs = roamsOf(c.mac);
-      h += `<div class="card"><div style="display:flex;flex-direction:column;gap:2px">${clientHead(c)}</div></div>${behaviourCard(c)}${mcsCard(c, { open: true })}`;
+      h += `<div class="card"><div style="display:flex;flex-direction:column;gap:2px">${clientHead(c)}</div></div>${behaviourCard(c)}${mcsCard(c, { open: true })}${retryTimeline(c, W)}${perApRetryCard(c)}`;
       if (rs.length) h += `<table class="t" style="margin-bottom:12px"><thead><tr><th class="n">t (s)</th><th>From</th><th>To</th><th>Verdict</th><th class="n">Outage ms</th><th>Type</th><th>Trigger</th></tr></thead><tbody>${rs.map((r) => `<tr><td class="n">${r.t.toFixed(1)}</td><td>${esc(r.from.label)}</td><td>${esc(r.to.label)}</td><td><span class="pill ${r.tone}">${esc(r.verdict)}</span></td><td class="n">${r.outage ?? '-'}</td><td>${esc(r.type)}</td><td>${esc(r.trigger)}</td></tr>`).join('')}</tbody></table>`;
       const det = o.roamDetail === 'all' ? rs : o.roamDetail === 'problems' ? rs.filter((r) => r.tone !== 'good') : [];
       det.forEach((r) => { const i = rs.indexOf(r); h += `<div class="cols c2" style="margin-bottom:6px"><div>${roamCard(r, i, rs.length)}</div><div>${r.unseen ? '' : rssiChart(r)}</div></div>${r.unseen ? '' : framesCard(r, 12)}`; });
@@ -1148,6 +1321,7 @@ function reportHtml(o) {
   if (o.wifiTables && W) {
     h += `<h3 class="sec">Traffic share</h3><div class="cols c2">${pieCard('Data frames per AP', W.aps.length + ' BSSIDs', W.aps.filter((a) => a.dataFrames).map((a) => ({ label: a.label + ' ' + (a.ssid || '') + ' ch ' + (a.ch || '?'), n: a.dataFrames })).sort((x, y) => y.n - x.n), { unit: 'frames' })}${pieCard('Data frames per client', 'last column: retry %', W.clients.filter((c) => c.frames).map((c) => ({ label: alias(c.mac) + c.mac, n: c.frames, extra: c.retryPct })).sort((x, y) => y.n - x.n), { unit: 'frames' })}</div>`;
     h += `<h3 class="sec">Access points</h3><table class="t"><thead><tr><th>AP</th><th>BSSID</th><th>SSID</th><th class="n">Ch</th><th class="n">Level</th><th class="n">Util %</th><th>Security</th><th>kvr</th></tr></thead><tbody>${W.aps.map((a) => `<tr><td>${esc(a.name || '-')}</td><td class="m">${esc(a.bssid)}</td><td>${esc(a.ssid || '-')}</td><td class="n">${a.ch || '-'}</td><td class="n">${a.rssiMed ?? '-'}</td><td class="n">${a.cuMed ?? '-'}</td><td>${esc(a.security)}</td><td class="m">${a.k ? 'k' : '-'}${a.v ? 'v' : '-'}${a.r ? 'r' : '-'}</td></tr>`).join('')}</tbody></table>`;
+    h += retryHeat(W, { limit: 60 }) + retryHeat(W, { aps: true, limit: 60 });
     const apm = W.aps.filter((a) => a.mcs && a.dataFrames);
     if (apm.length) h += `<h3 class="sec">Rates and retries per AP</h3>` + apm.map((a) => `<div class="card"><b>${esc(a.label)}</b> <span class="mono mut" style="font-size:11px">${esc(a.bssid)} - ch ${a.ch || '?'}</span></div>${mcsCard(a, { ap: true, open: true })}`).join('');
     h += `<h3 class="sec">Channels</h3><table class="t"><thead><tr><th class="n">Ch</th><th>Band</th><th class="n">Frames</th><th class="n">Retry %</th><th class="n">Mgmt %</th><th class="n">Util %</th><th class="n">BSSIDs</th><th class="n">Deauth</th></tr></thead><tbody>${W.channels.map((c) => `<tr><td class="n">${c.ch}</td><td>${esc(c.band)}</td><td class="n">${c.frames}</td><td class="n">${c.retryPct}</td><td class="n">${c.mgmtPct}</td><td class="n">${c.cuMed ?? '-'}</td><td class="n">${c.bssids}</td><td class="n">${c.deauth}</td></tr>`).join('')}</tbody></table>`;
@@ -1160,7 +1334,7 @@ function reportHtml(o) {
   if (o.method) h += `<h3 class="sec">Method and limitations</h3><div style="font-size:12.5px" class="mut"><p>This report was produced by PcapTriage ${esc(VERSION)} from the capture file alone, with deterministic rules. No AI, no cloud service and no data upload were involved; the same capture always gives the same result. Frame numbers match Wireshark.</p>
     <p>Severity: HIGH breaks or blocks service, MEDIUM degrades it, LOW is a minor issue, INFO is context. The health score starts at 100 and loses 15 points per HIGH (at most 60), 4 per MEDIUM (at most 30) and 1 per LOW (at most 10). Roam verdicts: Clean up to 150 ms outage, Slow above 150 ms, Very slow above 1 s, Late when a 6 dB stronger AP was available for 1 s or more, Ping-pong when returning to an AP left less than 10 s earlier, Failed when the key handshake or authentication failed before a reconnect.</p>
     <p>A single capture point cannot always locate loss or delay precisely; findings state which side of the capture point the evidence points to. Monitor-mode captures only contain the channels the adapters were tuned to, and signal levels are those at the adapter. Encrypted payloads are analysed from headers only.</p></div>`;
-  return h + `<div class="mut2" style="font-size:11px;margin-top:18px;border-top:1px solid var(--line);padding-top:8px">Generated by PcapTriage ${esc(VERSION)} - rule-based, offline, no AI.</div>`;
+  return h + `<div class="mut2" style="font-size:11px;margin-top:18px;border-top:1px solid var(--line);padding-top:8px">Generated by PcapTriage ${esc(VERSION)} - rule-based, offline, no AI. &copy; 2026 TeigenRF - Kjetil Teigen Hansen, made with Claude. Free and open source (AGPL-3.0): no ads, no subscriptions, no tracking. https://github.com/KjetilTeigen/PcapTriage</div>`;
 }
 function reportDoc() {
   const css = document.querySelector('style').textContent;
@@ -1169,6 +1343,21 @@ function reportDoc() {
 <body><div class="paper">${reportHtml(RO).replace(/<details class=/g, '<details open class=').replace(/<button data-copy="[^"]*">copy<\/button>/g, '')}</div></body></html>`;
 }
 // ---------------------------------------------------------------- export
+// CSV export: one table per file, RFC 4180 quoting
+const csvCell = (v) => { if (v === null || v === undefined) return ''; const x = typeof v === 'object' ? JSON.stringify(v) : String(v); return /[",\n\r]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+const CSV_TABLES = {
+  findings: ['Findings', () => [['id', 'severity', 'area', 'domain', 'owner', 'title', 'affected', 'evidence', 'fix', 'wireshark filter']].concat(S.R.findings.map((f) => [f.id, f.sev, f.area, f.domain, f.owner, f.title, f.affected.join(' '), f.evidence.join(' | '), (f.fix || []).join(' | '), f.filter]))],
+  clients: ['Wi-Fi clients', () => [['mac', 'alias', 'vendor', 'ssid', 'band', 'channel', 'phy', 'streams', 'security', '11k', '11v', '11r', 'roams', 'median roam ms', 'worst roam ms', 'data frames', 'retry %', 'down retry %', 'up retry %', 'level dBm', 'airtime down ms', 'airtime up ms', 'block ack loss down %', 'mld']].concat(((S.R.wifi || {}).clients || []).map((c) => [c.mac, aliases[c.mac] || '', c.vendor, c.ssid, c.band, c.ch, c.phy, c.nss, c.akm, c.k, c.v, c.r, c.roams, c.median, c.worst, c.frames, c.retryPct, c.mcs && c.mcs.downRetry, c.mcs && c.mcs.upRetry, c.upRssi, c.airtime && c.airtime.down, c.airtime && c.airtime.up, c.ba && c.ba.down && c.ba.down.loss, c.mld]))],
+  aps: ['Access points', () => [['label', 'name', 'bssid', 'vendor', 'ssid', 'channel', 'band', 'width', 'phy', 'streams', 'security', 'pmf', 'level dBm', 'utilisation %', 'stations', 'data frames', 'clients', 'down retry %', 'up retry %']].concat(((S.R.wifi || {}).aps || []).map((a) => [a.label, a.name, a.bssid, a.vendor, a.ssid, a.ch, a.band, a.width, a.phy, a.nss, a.security, a.pmf, a.rssiMed, a.cuMed, a.sta, a.dataFrames, (a.perClient || []).length, a.mcs && a.mcs.downRetry, a.mcs && a.mcs.upRetry]))],
+  roams: ['Roams', () => [['t s', 'client', 'from', 'to', 'verdict', 'outage ms', 'type', 'trigger', 'retry %']].concat(((S.R.wifi || {}).roams || []).map((r) => [r.t, r.client, r.from.label, r.to.label, r.verdict, r.outage, r.type, r.trigger, r.retryPct]))],
+  mcs: ['Retries per MCS (clients)', () => { const rows = [['client', 'direction', 'phy', 'streams', 'mcs', 'frames', 'retried', 'retry %', 'phy rate Mb/s']]; for (const c of ((S.R.wifi || {}).clients || [])) for (const dir of ['down', 'up']) for (const b of (c.mcs ? c.mcs[dir] : [])) rows.push([c.mac, dir, b.phy, b.nss, b.mcs, b.n, b.r, b.retry, b.rate]); return rows; }],
+  hosts: ['Hosts', () => [['ip', 'name', 'role', 'mac', 'vendor', 'dhcp name', 'ttl', 'sent bytes', 'received bytes', 'packets']].concat(S.R.hosts.map((h) => [h.ip, h.name, h.role, h.mac, h.vendor, h.hostname, h.ttl, h.txBytes, h.rxBytes, h.txPkts + h.rxPkts]))],
+  flows: ['TCP flows', () => [['client', 'server', 'name', 'start s', 'duration s', 'bytes', 'mbit/s', 'rtt s', 'retrans %', 'zero windows', 'state']].concat(S.R.conversations.map((c) => [c.client, c.server, c.name, c.start, c.dur, c.bytes, c.mbps, c.rtt, c.retransPct * 100, c.zeroWin, c.state]))],
+};
+function csvDownload(k) {
+  const T = CSV_TABLES[k]; if (!T || !S.R) return;
+  download(base() + '_' + k + '.csv', '﻿' + T[1]().map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n', 'text/csv');
+}
 function download(name, data, type) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([data], { type }));
@@ -1230,7 +1419,7 @@ function markdown() {
     }
     m += '\n';
   }
-  return m + `\n---\nGenerated by PcapTriage ${VERSION}: rule-based, offline, no AI.\n`;
+  return m + `\n---\nGenerated by PcapTriage ${VERSION}: rule-based, offline, no AI.\n(c) 2026 TeigenRF - Kjetil Teigen Hansen, made with Claude. Free and open source (AGPL-3.0): no ads, no subscriptions, no tracking. https://github.com/KjetilTeigen/PcapTriage\n`;
 }
 function buildPrint() { $('#print').innerHTML = `<div class="paper">${reportHtml(RO)}</div>`; $$('#print details').forEach((d) => (d.open = true)); }
 window.addEventListener('beforeprint', () => { if (S.R && !$('#print').innerHTML) buildPrint(); });

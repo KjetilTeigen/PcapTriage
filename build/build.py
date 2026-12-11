@@ -10,7 +10,7 @@ import json, os, re, shutil, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC, DIST, ASSETS = os.path.join(ROOT, "src"), os.path.join(ROOT, "dist"), os.path.join(ROOT, "assets")
-ENGINE_FILES = ["00_core.js", "10_tcp.js", "20_app.js", "25_net.js", "30_voip_vpn.js", "35_wifi.js", "40_main.js"]
+ENGINE_FILES = ["00_core.js", "10_tcp.js", "20_app.js", "25_net.js", "30_voip_vpn.js", "32_ctrl.js", "35_wifi.js", "40_main.js"]
 
 
 def read(p):
@@ -25,6 +25,9 @@ def write(p, s):
 
 
 engine = "\n".join(read(os.path.join(SRC, f)) for f in ENGINE_FILES)
+import base64
+with open(os.path.join(ROOT, "assets", "oui.txt.gz"), "rb") as fh:
+    engine = engine.replace("__OUI_GZ__", base64.b64encode(fh.read()).decode("ascii"), 1)
 assert "</script" not in engine.lower(), "engine must not contain a closing script tag"
 version = re.search(r"VERSION = '([^']+)'", engine).group(1)
 for bad in ("\u2014",):

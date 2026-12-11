@@ -61,8 +61,8 @@ class VoipAnalyzer {
     if (!(pt <= 34 || (pt >= 96 && pt <= 127))) return;
     const ssrc = u32(b, o + 8);
     const k = p.src + '|' + p.sport + '|' + p.dst + '|' + p.dport + '|' + ssrc;
-    const s = getOr(this.streams, k, () => ({ src: p.src, sport: p.sport, dst: p.dst, dport: p.dport, ssrc, pt, seq: [], rts: [], arr: [], n }));
-    if (s.seq.length < 400000) { s.seq.push(u16(b, o + 2)); s.rts.push(u32(b, o + 4)); s.arr.push(ts); }
+    const s = getOr(this.streams, k, () => ({ src: p.src, sport: p.sport, dst: p.dst, dport: p.dport, ssrc, pt, seq: [], rts: [], arr: [], pts: [], n }));
+    if (s.seq.length < 400000) { s.seq.push(u16(b, o + 2)); s.rts.push(u32(b, o + 4)); s.arr.push(ts); s.pts.push(pt); }
   }
   sip(p, ts, n) {
     const m = parseSip(p.d, p.pl, p.plen);
@@ -102,6 +102,8 @@ class VoipAnalyzer {
     const lost = Math.max(0, expected - new Set(ext).size);
     let J = 0, maxJ = 0, sumJ = 0, maxDelta = 0, burst = 0;
     for (let i = 1; i < N; i++) {
+      // telephone-event (DTMF) packets share the sequence space but not the media clock: leave them out of jitter
+      if (s.pts.length && (s.pts[i] !== s.pt || s.pts[i - 1] !== s.pt)) continue;
       const dA = s.arr[i] - s.arr[i - 1];
       const dT = ((s.rts[i] - s.rts[i - 1]) | 0) / rate;
       const D = dA - dT;

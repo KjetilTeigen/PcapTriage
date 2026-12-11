@@ -19,12 +19,16 @@ const htmlPath = path.join(__dirname, 'PcapTriage.html');
 if (!fs.existsSync(htmlPath)) { console.error('PcapTriage.html must be in the same folder as this script'); process.exit(2); }
 const template = fs.readFileSync(htmlPath, 'utf8');
 const m = /<script id="engine-src" type="text\/plain">([\s\S]*?)<\/script>/.exec(template);
-const PT = new Function('module', m[1] + '\nreturn PcapTriage;')({});
+const PT = new Function('module', 'require', m[1] + '\nreturn PcapTriage;')({}, require);
 
-let buf = fs.readFileSync(input);
-if (buf[0] === 0x1f && buf[1] === 0x8b) buf = zlib.gunzipSync(buf);
+(async () => {
+// stream the file so captures of any size work; gzip is decompressed on the fly
+const fd = fs.openSync(input, 'r'), head = Buffer.alloc(2); fs.readSync(fd, head, 0, 2, 0); fs.closeSync(fd);
+const size = fs.statSync(input).size, gz = head[0] === 0x1f && head[1] === 0x8b;
+const stream = gz ? fs.createReadStream(input, { highWaterMark: 4 << 20 }).pipe(zlib.createGunzip({ chunkSize: 1 << 20 })) : fs.createReadStream(input, { highWaterMark: 4 << 20 });
+const it = stream[Symbol.asyncIterator]();
 const t0 = Date.now();
-const r = PT.analyze(new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength), { name: path.basename(input) });
+const r = await PT.analyzeStream(async () => { const x = await it.next(); return x.done ? { done: true } : { done: false, value: new Uint8Array(x.value.buffer, x.value.byteOffset, x.value.length) }; }, gz ? size * 3 : size, { name: path.basename(input) });
 const ms = Date.now() - t0;
 
 const base = path.basename(input).replace(/\.gz$/i, '').replace(/\.(pcapng|pcap|cap)$/i, '');
@@ -43,3 +47,4 @@ if (!args.includes('--quiet')) {
 }
 const failOn = (opt('--fail-on') || '').toLowerCase();
 if ((failOn === 'high' && r.counts.HIGH) || (failOn === 'medium' && (r.counts.HIGH || r.counts.MEDIUM))) process.exitCode = 3;
+})().catch((e) => { console.error('PcapTriage: ' + (e && e.message || e)); process.exit(1); });

@@ -2,7 +2,7 @@
 /* PcapTriage engine: capture readers, frame decoders and shared helpers.
    Plain JavaScript, no dependencies; runs in a browser worker and in Node. */
 
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 
 // ------------------------------------------------------------------ byte helpers
 const u16 = (b, o) => (b[o] << 8) | b[o + 1];
@@ -79,8 +79,28 @@ const OUI = {
   '00:09:0f': 'Fortinet', '00:1b:17': 'Palo Alto Networks', '00:0d:b9': 'PC Engines', '00:e0:4c': 'Realtek',
   '00:00:5e': 'IANA VRRP', '00:05:73': 'Cisco HSRP'
 };
+// Full IEEE registry (MA-L, MA-M, MA-S), gzip + base64, filled in by the build from assets/oui.txt.gz.
+const OUI_GZ = '__OUI_GZ__';
+let OUI_FULL = null;
+function ouiParse(txt) { const m = new Map(); for (const ln of txt.split('\n')) { const i = ln.indexOf('\t'); if (i > 0) m.set(ln.slice(0, i), ln.slice(i + 1)); } return m; }
+function ouiLoadSync() {
+  if (OUI_FULL || OUI_GZ.startsWith('__')) return;
+  try { if (typeof require === 'function') OUI_FULL = ouiParse(require('zlib').gunzipSync(Buffer.from(OUI_GZ, 'base64')).toString('utf8')); } catch (e) { /* no vendor names */ }
+}
+async function ouiReady() {
+  if (OUI_FULL || OUI_GZ.startsWith('__')) return;
+  try {
+    if (typeof DecompressionStream === 'undefined') return ouiLoadSync();
+    const bin = Uint8Array.from(atob(OUI_GZ), (c) => c.charCodeAt(0));
+    OUI_FULL = ouiParse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  } catch (e) { ouiLoadSync(); }
+}
 function vendor(m) {
   if (!m) return '';
+  if (/^00:00:5e:00:0[12]:/.test(m)) return 'VRRP virtual MAC';
+  if (/^00:00:0c:07:ac|^00:00:0c:9f:f/.test(m)) return 'HSRP virtual MAC';
+  if (/^00:07:b4:/.test(m)) return 'GLBP virtual MAC';
+  if (OUI_FULL) { const h = m.replace(/[:.-]/g, ''); const v = OUI_FULL.get(h.slice(0, 9)) || OUI_FULL.get(h.slice(0, 7)) || OUI_FULL.get(h.slice(0, 6)); if (v) return v; }
   const v = OUI[m.slice(0, 8)];
   if (v) return v;
   const first = parseInt(m.slice(0, 2), 16);
@@ -89,37 +109,60 @@ function vendor(m) {
 }
 
 // ------------------------------------------------------------------ capture readers
+// Resumable capture reader: push() buffers of any size; records cut at a buffer edge wait for the next push.
+class CaptureStream {
+  constructor(onFrame, info) { this.onFrame = onFrame; this.info = info; this.carry = null; this.kind = null; this.st = {}; this.cur = null; this.fed = 0; }
+  push(chunk, final) {
+    let u8 = chunk;
+    if (this.carry && this.carry.length) { const m = new Uint8Array(this.carry.length + chunk.length); m.set(this.carry); m.set(chunk, this.carry.length); u8 = m; }
+    this.carry = null;
+    if (!this.kind) {
+      if (u8.length < 24) { if (final) throw new Error(this.fed + u8.length ? 'File too small to be a capture' : 'The capture contains no packets'); this.carry = u8.slice(); return; }
+      const m0 = (u8[0] << 24 | u8[1] << 16 | u8[2] << 8 | u8[3]) >>> 0;
+      if (m0 === 0xa1b2c3d4 || m0 === 0xd4c3b2a1 || m0 === 0xa1b23c4d || m0 === 0x4d3cb2a1) this.kind = 'pcap';
+      else if (m0 === 0x0a0d0d0a) this.kind = 'pcapng';
+      else throw new Error('Not a pcap or pcapng file (unknown magic 0x' + m0.toString(16) + ')');
+      this.st.magic = m0;
+    }
+    this.cur = u8;
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    const used = this.kind === 'pcap' ? readPcap(u8, dv, this.st, this.onFrame, this.info, final) : readPcapng(u8, dv, this.st, this.onFrame, this.info, final);
+    this.fed += used;
+    if (!final && used < u8.length) this.carry = u8.slice(used);
+  }
+}
 function readCapture(u8, onFrame, info) {
   if (u8.length < 24) throw new Error('File too small to be a capture');
-  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
-  const m = dv.getUint32(0, false);
-  if (m === 0xa1b2c3d4 || m === 0xd4c3b2a1 || m === 0xa1b23c4d || m === 0x4d3cb2a1) return readPcap(u8, dv, m, onFrame, info);
-  if (m === 0x0a0d0d0a) return readPcapng(u8, dv, onFrame, info);
-  throw new Error('Not a pcap or pcapng file (unknown magic 0x' + m.toString(16) + ')');
+  new CaptureStream(onFrame, info).push(u8, true);
 }
 
-function readPcap(u8, dv, m, onFrame, info) {
-  const le = m === 0xd4c3b2a1 || m === 0x4d3cb2a1;
-  const nano = m === 0xa1b23c4d || m === 0x4d3cb2a1;
-  const lt = dv.getUint32(20, le) & 0x0fffffff;
-  info.format = 'pcap' + (nano ? ' (ns)' : '');
-  info.interfaces = [{ linktype: lt, name: '' }];
-  let off = 24;
-  const div = nano ? 1e9 : 1e6;
+function readPcap(u8, dv, st, onFrame, info, final) {
+  let off = 0;
+  if (!st.hdr) {
+    const m = st.magic;
+    st.le = m === 0xd4c3b2a1 || m === 0x4d3cb2a1;
+    st.nano = m === 0xa1b23c4d || m === 0x4d3cb2a1;
+    st.lt = dv.getUint32(20, st.le) & 0x0fffffff;
+    info.format = 'pcap' + (st.nano ? ' (ns)' : '');
+    info.interfaces = [{ linktype: st.lt, name: '' }];
+    st.hdr = true; off = 24;
+  }
+  const le = st.le, lt = st.lt, div = st.nano ? 1e9 : 1e6;
   while (off + 16 <= u8.length) {
     const sec = dv.getUint32(off, le), frac = dv.getUint32(off + 4, le);
     const incl = dv.getUint32(off + 8, le), orig = dv.getUint32(off + 12, le);
-    if (off + 16 + incl > u8.length || incl > 0x4000000) { info.truncatedFile = true; break; }
+    if (incl > 0x4000000) { info.truncatedFile = true; return u8.length; }
+    if (off + 16 + incl > u8.length) { if (final) info.truncatedFile = true; return off; }
     onFrame(sec + frac / div, u8.subarray(off + 16, off + 16 + incl), orig, lt, 0);
     off += 16 + incl;
   }
+  if (final && off < u8.length) info.truncatedFile = true;
+  return off;
 }
 
-function readPcapng(u8, dv, onFrame, info) {
-  info.format = 'pcapng';
-  info.interfaces = [];
-  info.comments = [];
-  let off = 0, le = true, ifs = [], lastTs = 0;
+function readPcapng(u8, dv, st, onFrame, info, final) {
+  if (!st.init) { info.format = 'pcapng'; info.interfaces = []; info.comments = []; st.le = true; st.ifs = []; st.lastTs = 0; st.init = true; }
+  let off = 0, le = st.le, ifs = st.ifs, lastTs = st.lastTs;
   const optStr = (o, l) => new TextDecoder().decode(u8.subarray(o, o + l)).replace(/\0+$/, '');
   const opts = (start, end, cb) => {
     let p = start;
@@ -130,13 +173,15 @@ function readPcapng(u8, dv, onFrame, info) {
       p += 4 + ((l + 3) & ~3);
     }
   };
+  const save = () => { st.le = le; st.ifs = ifs; st.lastTs = lastTs; };
   while (off + 12 <= u8.length) {
     let type = dv.getUint32(off, le);
     if (type === 0x0a0d0d0a) {
       const bom = dv.getUint32(off + 8, true);
-      le = bom === 0x1a2b3c4d;
-      ifs = [];
-      const len = dv.getUint32(off + 4, le);
+      const le2 = bom === 0x1a2b3c4d;
+      const len = dv.getUint32(off + 4, le2);
+      if (off + len > u8.length) { if (final) info.truncatedFile = true; save(); return off; }
+      le = le2; ifs = [];
       opts(off + 24, off + len - 4, (c, p, l) => {
         if (c === 1) info.comments.push(optStr(p, l));
         if (c === 2) info.hardware = optStr(p, l);
@@ -147,7 +192,8 @@ function readPcapng(u8, dv, onFrame, info) {
       continue;
     }
     const len = dv.getUint32(off + 4, le);
-    if (len < 12 || off + len > u8.length) { info.truncatedFile = true; break; }
+    if (len < 12) { info.truncatedFile = true; save(); return u8.length; }
+    if (off + len > u8.length) { if (final) info.truncatedFile = true; save(); return off; }
     if (type === 1) {
       const itf = { linktype: dv.getUint16(off + 8, le), res: 1e6, tsoff: 0, name: '', desc: '' };
       opts(off + 16, off + len - 4, (c, p, l) => {
@@ -183,6 +229,9 @@ function readPcapng(u8, dv, onFrame, info) {
     }
     off += len;
   }
+  if (final && off < u8.length) info.truncatedFile = true;
+  save();
+  return off;
 }
 
 // ------------------------------------------------------------------ frame decoder
@@ -192,7 +241,7 @@ const LT_NAMES = { 0: 'BSD loopback', 1: 'Ethernet', 12: 'Raw IP', 14: 'Raw IP',
 function decodeFrame(d, lt, p) {
   // p: preallocated packet object filled in place. Returns false if nothing decodable.
   let off = 0, etype = -1;
-  p.smac = null; p.dmac = null; p.vlan = -1; p.wlanProtected = false;
+  p.smac = null; p.dmac = null; p.vlan = -1; p.wlanProtected = false; p.wlan = lt === 127 || lt === 105;
   if (lt === 1) {
     if (d.length < 14) return false;
     p.dmac = mac(d, 0); p.smac = mac(d, 6);
@@ -250,6 +299,7 @@ function decodeFrame(d, lt, p) {
   }
   p.etype = etype;
   p.d = d;
+  p.l2off = off;
   p.ipv = 0; p.proto = -1; p.l4 = -1; p.pl = -1; p.plen = 0; p.sport = -1; p.dport = -1;
   p.frag = false; p.fragFirst = true; p.tcpFlags = 0; p.arp = null; p.icmp = null;
   p.l4csumBad = false; p.l4csumChecked = false;
@@ -305,7 +355,7 @@ function decodeFrame(d, lt, p) {
     p.tcpFlags = d[off + 13] | ((d[off + 12] & 1) << 8);
     p.win = u16(d, off + 14);
     p.csum = u16(d, off + 16);
-    p.mss = -1; p.ws = -1; p.sackOk = false; p.sack = null; p.tsval = -1;
+    p.mss = -1; p.ws = -1; p.sackOk = false; p.sack = null; p.tsval = -1; p.md5 = false;
     let q = off + 20;
     const oe = Math.min(off + doff, end);
     while (q < oe) {
@@ -319,6 +369,7 @@ function decodeFrame(d, lt, p) {
       else if (k === 4) p.sackOk = true;
       else if (k === 5) { p.sack = []; for (let i = q + 2; i + 8 <= q + l; i += 8) p.sack.push([u32(d, i), u32(d, i + 4)]); }
       else if (k === 8 && l === 10) p.tsval = u32(d, q + 2);
+      else if (k === 19) p.md5 = true;
       q += l;
     }
     p.pl = off + doff; p.plen = Math.max(0, end - p.pl);
@@ -393,5 +444,10 @@ function l4Checksum(p) {
 function fnv(d) {
   let h = 0x811c9dc5;
   for (let i = 0; i < d.length; i++) { h ^= d[i]; h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function fnv2(d) {
+  let h = 0x9747b28c;
+  for (let i = d.length - 1; i >= 0; i--) { h ^= d[i]; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; }
   return h >>> 0;
 }

@@ -47,6 +47,9 @@
     "Channel 52 is busy",
     "lack 802.11k/v/r",
     "falls back to 1 spatial stream",
-    "of downlink frames retried"
+    "of downlink frames retried",
+    "Block Ack holes",
+    "mainly at high MCS",
+    "of the airtime at a median rate"
   ]
 }

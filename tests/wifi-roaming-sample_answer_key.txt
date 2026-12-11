@@ -1,6 +1,10 @@
 whole file  AIR: channel 52 (AP-1C) reports 70-82% channel utilisation in QBSS, others 16-32%
   t~  2.0s  Client D (02:3c:a4:00:00:0d, 802.11n 1SS): STICKY on AP-1C at about -82 dBm for the whole capture, MCS 0-1, ~35% retries, never roams although AP-1B is much closer
   t~  3.0s  Client H (02:3c:a4:00:00:11, 802.11ac 2SS): FAULTY ANTENNA CHAIN: strong signal, but 85% of downlink frames fall back to 1 stream, 2-stream frames are retried ~45% vs ~7%, uplink is 1 stream with ~24% retries
+  t~  5.0s  Client I (02:3c:a4:00:00:12, Wi-Fi 7 / 802.11be 2SS, MLD address 02:3c:a4:00:01:00): healthy EHT client on AP-1A, MCS 9-13 at 80 MHz, multi-link element in the association request
+  t~  6.0s  Client J (02:3c:a4:00:00:13, 802.11ax 2SS): AGGREGATE LOSS: Block Acks from the client show ~22% of the downlink A-MPDU subframes missing, while the retry flag rate is low (~6%)
+  t~  7.0s  Client K (02:3c:a4:00:00:14, 802.11ax 2SS): AGGRESSIVE RATE CONTROL: ~45% retries at MCS 8-11, ~3% at MCS 0-5
+  t~  8.0s  Client L (02:3c:a4:00:00:15, legacy 2.4 GHz): SLOW CLIENT HOGS AIRTIME: 1-2 Mb/s DSSS frames of ~1400 bytes on AP-2A channel 6, about 10% of the airtime
   t~ 23.5s  Client B (02:3c:a4:00:00:0b, FT-PSK, 11k/v/r): FT roam AP-1A -> AP-1B, about 30 ms
   t~ 24.0s  Client A (02:3c:a4:00:00:0a, ExampleIoT, PSK, no 11r/11v): clean roam AP-1A -> AP-1B, about 0.1 s outage
   t~ 26.0s  Client C (02:3c:a4:00:00:0c, ExampleCorp 802.1X, no FT): SLOW roam AP-1A -> AP-1B with full PEAP authentication (~0.6 s)

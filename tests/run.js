@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'dist', 'PcapTriage.html'), 'utf8');
 const src = /<script id="engine-src" type="text\/plain">([\s\S]*?)<\/script>/.exec(html)[1];
-const PT = new Function('module', src + '\nreturn PcapTriage;')({});
+const PT = new Function('module', 'require', src + '\nreturn PcapTriage;')({}, require);
 const expected = JSON.parse(fs.readFileSync(path.join(__dirname, 'expected.json'), 'utf8'));
 let failed = 0;
 for (const [file, want] of Object.entries(expected)) {

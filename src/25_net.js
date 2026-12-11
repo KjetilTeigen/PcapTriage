@@ -147,7 +147,9 @@ class ArpAnalyzer {
     ctx.stats.arp = { packets: this.count, peakPerSec: Math.max(0, ...this.perSec.values()) };
     for (const [ip, macs] of this.ipMacs) {
       const real = Array.from(macs).filter(([m]) => m !== '00:00:00:00:00:00' && m !== 'ff:ff:ff:ff:ff:ff');
-      if (real.length < 2) continue;
+      if (real.length < 2 || ip.startsWith('0.')) continue;
+      // first-hop redundancy virtual MACs (HSRP, VRRP, GLBP) legitimately share one address
+      if (real.some(([m]) => /^00:00:0c:07:ac|^00:00:0c:9f:f|^00:00:5e:00:0[12]:|^00:07:b4:/.test(m))) continue;
       const isGw = ip === ctx.gwIp;
       ctx.add({
         sev: 'HIGH', area: 'lan', domain: isGw ? 'Security / LAN' : 'LAN', owner: isGw ? 'Security / network team' : 'Network / endpoint team',

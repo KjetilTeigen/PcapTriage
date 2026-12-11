@@ -28,7 +28,7 @@ def note(t, s):
 
 
 # --------------------------------------------------------------- radiotap
-def radiotap(ch, sig, t, rate=None, ht=None, vht=None, he=None, fcs=False):
+def radiotap(ch, sig, t, rate=None, ht=None, vht=None, he=None, eht=None, fcs=False):
     present = (1 << 0) | (1 << 1) | (1 << 3) | (1 << 5) | (1 << 6)
     if rate is not None:
         present |= 1 << 2
@@ -38,6 +38,8 @@ def radiotap(ch, sig, t, rate=None, ht=None, vht=None, he=None, fcs=False):
         present |= 1 << 21
     if he is not None:
         present |= 1 << 23
+    if eht is not None:
+        present |= 1 << 28
     b = bytearray(8)
     b += struct.pack("<Q", int(t * 1e6) & 0xFFFFFFFFFFFFFFFF)          # TSFT @8
     b += bytes([0x00])                                                  # flags @16
@@ -61,6 +63,14 @@ def radiotap(ch, sig, t, rate=None, ht=None, vht=None, he=None, fcs=False):
             b += b"\x00"
         mcs, nss = he
         b += struct.pack("<HHHHHH", 0x4020 | 0x0000, 0x0002, (mcs & 15) << 8, 0, 0x0000, nss & 15)
+    if eht is not None:
+        mcs, nss, bw = eht
+        while len(b) % 4:
+            b += b"\x00"
+        bwc = {20: 0, 40: 1, 80: 2, 160: 3, 320: 4}[bw]
+        b += struct.pack("<HH", 33, 12) + struct.pack("<III", (1 << 1) | (bwc << 15), 0, 0)
+        ui = (1 << 1) | (1 << 4) | ((mcs & 15) << 20) | ((nss & 15) << 24)
+        b += struct.pack("<HH", 34, 44) + struct.pack("<I", 0) + b"\x00" * 36 + struct.pack("<I", ui)
     struct.pack_into("<BBHI", b, 0, 0, 0, len(b), present)
     return bytes(b)
 
@@ -214,6 +224,7 @@ class Client:
         self.akm = akm
         self.segments = []     # (t0, t1, ap, mode)
         self.replay = random.randint(1, 50)
+        self.mld = None
 
     def where(self, t):
         return rig_pos(t) if self.on_rig else self.pos
@@ -226,10 +237,13 @@ class Client:
     def caps(self, ap):
         c = (RATES5 if ap.ch > 14 else RATES24) + ie(33, b"\x00\x14") + ie(36, bytes([36, 4, 52, 4]))
         c += (RM_CAPS if self.k else b"") + ht_caps(self.nss)
-        if ap.ch > 14 and self.phy in ("vht", "he"):
+        if ap.ch > 14 and self.phy in ("vht", "he", "eht"):
             c += vht_caps(self.nss)
-        if self.phy == "he":
+        if self.phy in ("he", "eht"):
             c += he_caps(self.nss)
+        if self.phy == "eht":
+            c += ie(255, bytes([108]) + b"\x00" * 11 + b"\x22\x22\x22")
+            c += ie(255, bytes([107]) + struct.pack("<H", 0x0000) + bytes([7]) + m2b(self.mld))
         c += EXTCAP_BTM if self.v else EXTCAP_NONE
         return c
 
@@ -556,6 +570,53 @@ for cl in (A, B, C, D, E, H):
                 rt["he"] = (mcs, cl.nss)
             emit(t, ap.ch, sig, h + payload, **rt)
             t += random.expovariate(1 / 0.045)
+
+# ---- I: Wi-Fi 7 multi-link client; J: Block Ack holes; K: aggressive rate control; L: slow 2.4 GHz client hogging airtime
+I = Client("I", "02:3c:a4:00:00:12", "ExampleIoT", 2, "eht", False, True, True, pos=10, akm=2)
+I.mld = "02:3c:a4:00:01:00"
+J = Client("J", "02:3c:a4:00:00:13", "ExampleIoT", 2, "he", False, True, True, pos=12, akm=2)
+K = Client("K", "02:3c:a4:00:00:14", "ExampleIoT", 2, "he", False, True, True, pos=60, akm=2)
+L = Client("L", "02:3c:a4:00:00:15", "ExampleIoT", 1, "legacy", False, False, False, pos=95, akm=2)
+note(5.0, "Client I (02:3c:a4:00:00:12, Wi-Fi 7 / 802.11be 2SS, MLD address 02:3c:a4:00:01:00): healthy EHT client on AP-1A, MCS 9-13 at 80 MHz, multi-link element in the association request")
+note(6.0, "Client J (02:3c:a4:00:00:13, 802.11ax 2SS): AGGREGATE LOSS: Block Acks from the client show ~22% of the downlink A-MPDU subframes missing, while the retry flag rate is low (~6%)")
+note(7.0, "Client K (02:3c:a4:00:00:14, 802.11ax 2SS): AGGRESSIVE RATE CONTROL: ~45% retries at MCS 8-11, ~3% at MCS 0-5")
+note(8.0, "Client L (02:3c:a4:00:00:15, legacy 2.4 GHz): SLOW CLIENT HOGS AIRTIME: 1-2 Mb/s DSSS frames of ~1400 bytes on AP-2A channel 6, about 10% of the airtime")
+for cl, apn, t0 in ((I, "AP-1A", 5.0), (J, "AP-1A", 6.0), (K, "AP-1C", 7.0), (L, "AP-2A", 8.0)):
+    tt = connect(t0, cl, APN[apn])
+    cl.segments.append([tt, DUR, APN[apn]])
+for cl in (I, J, K, L):
+    for (t0, t1, ap) in cl.segments:
+        b = ap.bssid[cl.ssid]
+        t, agg = t0, []
+        while t < t1:
+            down = random.random() < 0.6
+            rt = {}
+            size = random.randint(200, 900)
+            if cl is I:
+                mcs = random.choice([9, 10, 11, 12, 13]); retry = random.random() < 0.05; rt["eht"] = (mcs, 2, 80)
+            elif cl is J:
+                mcs = random.choice([7, 8, 9, 10]); retry = random.random() < 0.06; rt["he"] = (mcs, 2)
+            elif cl is K:
+                mcs = random.choice([3, 4, 5, 8, 9, 10, 11, 11]); retry = random.random() < (0.45 if mcs >= 8 else 0.03); rt["he"] = (mcs, 2)
+            else:
+                rate = random.choice([1, 1, 2]); retry = random.random() < 0.08; rt["rate"] = rate; size = random.randint(1300, 1450)
+            payload = b"\x00\x00\x00\x20\x00\x00\x00\x00" + rb(size) + rb(8)
+            if down:
+                h = hdr(2, 8, cl.mac, b, b, flags=0x02 | 0x40 | (0x08 if retry else 0), qos=True); sig = down_sig(ap, t)
+            else:
+                h = hdr(2, 8, b, cl.mac, b, flags=0x01 | 0x40 | (0x08 if retry else 0), qos=True); sig = cl.up_sig(t, ap)
+            emit(t, ap.ch, sig, h + payload, **rt)
+            if cl is J and down:
+                agg.append(t)
+                if len(agg) >= 16:
+                    bits = 0
+                    for k in range(32):
+                        if k == 31 or random.random() > 0.22:
+                            bits |= 1 << k
+                    ba = struct.pack("<HH", 0x94, 0) + m2b(b) + m2b(cl.mac) + struct.pack("<HH", 0x0004, random.randint(0, 4095) << 4) + struct.pack("<Q", bits)
+                    emit(t + 0.0002, ap.ch, cl.up_sig(t, ap), ba, rate=24)
+                    agg = []
+            t += random.expovariate(1 / (0.07 if cl is L else 0.05))
 
 # ---------------------------------------------------------------- pcapng writer
 def opt(code, val):
