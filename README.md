@@ -1,6 +1,6 @@
 # 🚧 UNDER CONSTRUCTION 🚧
 
-> **Vibe-coded example.** PcapTriage was vibe coded with Claude (Anthropic's AI assistant) in about 30 minutes of prompting. The code was written by Claude and has not been reviewed line by line. Treat it as an example and a starting point, not as a validated troubleshooting tool, and check its findings against the capture in Wireshark before acting on them.
+> **Vibe-coded example.** PcapTriage was vibe coded with Claude (Anthropic's AI assistant) in a few hours of prompting. The code was written by Claude and has not been reviewed line by line. Treat it as an example and a starting point, not as a validated troubleshooting tool, and check its findings against the capture in Wireshark before acting on them.
 >
 > The app itself contains no AI: every analysis is done by fixed rules running locally in the browser or in Node.
 
@@ -15,7 +15,7 @@ PcapTriage is an offline troubleshooting app for packet captures. It opens `.pca
 It covers two kinds of captures:
 
 - **Wired or decrypted IP traffic**: TCP, DNS, DHCP, HTTP, TLS, ARP, IPv6, ICMP, SIP/RTP and VPN protocols, routing protocols (BGP, OSPF, EIGRP, IS-IS, BFD, LDP, RIP), gateway redundancy and spanning tree, authentication (802.1X, RADIUS, PPP, L2TP) and application and database logins and errors.
-- **802.11 monitor-mode captures** (radiotap, up to Wi-Fi 7): roaming with outage phases, association and key handshake failures, rates and retries per MCS, Block Ack loss, airtime, security events.
+- **802.11 monitor-mode captures** (radiotap, up to Wi-Fi 7, and Wi-Fi 8 / IEEE P802.11bn draft): roaming with outage phases, association and key handshake failures, rates and retries per MCS, Block Ack loss, airtime, security events.
 
 Everything runs on the device that opens the capture. Captures are never uploaded, no account is needed, and **no AI** is involved: every finding comes from explicit rules applied to the frames, so the same capture always gives the same result and every conclusion can be checked in Wireshark.
 
@@ -51,6 +51,7 @@ Screenshots from the synthetic samples in `assets/samples`:
 - **Retries over time**: for each client, retry percentage, median MCS and client level per interval across the capture, with roams marked and the serving AP shown as a colour band, plus a table of retries, MCS and levels per AP the client used. This separates a bad spot or AP (retries at one AP only) from a bad client (retries everywhere).
 - **Retries per client and MCS**: a heatmap with one row per client (sorted by retried frames) and one column per stream count and MCS, each cell showing the retry rate at that rate, for downlink, uplink or both. It shows at a glance which clients retry heavily and whether the retries sit at low or high MCS. A short version is on the Overview, the full one on the Wi-Fi summary, together with the same heatmap per AP.
 - **Airtime and Block Ack**: estimated data airtime per client (preamble plus frame length over the rate) and per channel, and the share of A-MPDU subframes missing in the Block Ack bitmaps sent by each client and AP.
+- **Comments in the capture**: packet comments stored in a pcapng file (as in training and lab captures) are listed on the Overview with frame numbers.
 - **Vendor names**: MAC addresses are mapped to vendors with the full IEEE registry (MA-L, MA-M and MA-S, about 54,500 entries) built into the app; randomised (locally administered) addresses are labelled as such.
 - **Wi-Fi**: a list of all clients and APs on the left (searchable, with a dot for the worst finding that names each one) and a detail page on the right. The summary page has pie charts of data frames per AP and per client and the client and AP tables. A client page shows its stats, data frames per AP (pie), how it roams, rates and retries per MCS, its findings and its roams. An AP page shows its configuration, data frames per client (pie), rates and retries per MCS for everything it sent and received, its findings and the roams into and out of it. The same list holds the airtime view (with frames per channel) and the channel coverage view (see below).
 - **Network**: the same list-and-detail layout for IP hosts (names learned from DNS, SNI, HTTP Host and DHCP). The summary page has pie charts of traffic per host and packets per protocol and the host table; a host page shows traffic per peer and per protocol (pies), its findings, its TCP flows and RTP streams. TCP flows, RTP streams (jitter, loss, estimated MOS) and protocol counts each have their own page.
@@ -101,6 +102,9 @@ Screenshots from the synthetic samples in `assets/samples`:
 | Association and security | Association rejections by status code, authentication rejections (including SAE), 802.1X failures, wrong passphrase pattern (M1/M2 repeat, no M3), deauthentication and disassociation floods with spoof detection by signal level |
 | Airtime and RF | Busy channels from the QBSS load element, retry rate per channel, management overhead |
 | Heavy retries | Clients with 20% or more retried data frames in a direction (MEDIUM, HIGH from 40%), classified by where the retries happen: also at the most robust rates (MCS 0-3 and legacy: interference, hidden stations or a receiver problem), mainly at high MCS (rate adaptation or marginal SNR), or at low MCS with a weak link. The evidence lists the most retried rates and the transmitter level at the adapter. |
+| Control frames | RTS frames that get no CTS per transmitter (hidden stations, collisions, weak links), CTS-to-self protection on 2.4 GHz |
+| Management overhead | Share of airtime used by beacons and other management frames per channel, and how much of it is sent at 802.11b rates |
+| High MCS by direction | High MCS failing in the downlink while the uplink works (AP transmit side: antenna gain, MIMO antenna placement, cable loss or a poor SWR on the antenna feed), or failing both ways while low MCS works (very poor antenna feed or a link at its limit) |
 | MIMO and antenna chains | Per client and per AP, per direction: share of frames and retry rate per spatial-stream count and MCS. Flags a client that is capable of two or more streams (on an AP with two or more) but sends or receives most frames on one stream at a high MCS, which points at a weak or broken antenna chain rather than low signal; multi-stream frames that fail far more often than single-stream frames; and uplink retries much higher than downlink, or the reverse, which points at the receiver on one side. A client in static SM power save is not flagged for single-stream use. |
 | Capabilities | Client support for 802.11k, 802.11v and 802.11r, and SSIDs that advertise them |
 
@@ -128,6 +132,18 @@ Rates come from the radiotap HT, VHT and HE fields of each data frame; legacy ra
 
 Signal levels in monitor captures are measured at the capture adapter. Late-roam detection compares the levels of the serving and target AP at the adapter, which represents the client when the capture rig moves with it; the report states this next to each such finding.
 
+## Sanitizing a capture for a demo
+
+The start page has a **Sanitize a capture** tool (also `node pcaptriage-cli.js capture.pcapng --sanitize out.pcapng`). It writes a new pcapng in which:
+
+- MAC addresses are replaced consistently (optionally keeping the vendor part); broadcast and multicast addresses stay as they are.
+- IPv4 addresses are mapped per /24 with the last octet kept, private ranges into 10.0.0.0/8 and public ones into 198.18.0.0/15, so subnets, gateways and broadcasts keep their meaning; IPv6 addresses get a ULA prefix (link-local addresses keep fe80::/64).
+- SSIDs, DHCP host and domain names, DNS names, TLS server names and the same names inside HTTP headers and certificates are replaced by pseudonyms of the same length; dotted IPv4 addresses in SIP/SDP, syslog and other UDP text are mapped too.
+- IP, TCP and UDP checksums and the 802.11 FCS are recomputed (checksums that were wrong in the original stay wrong), and capture metadata (hardware, OS, application, interface names, packet comments) is removed unless kept on purpose.
+- Optionally TCP and UDP payloads are removed, keeping headers, DNS and DHCP.
+
+The mapping uses a random secret key per run (`--seed` makes it repeatable), so a sanitized file cannot be mapped back without the optional mapping file. The two synthetic samples give the same findings before and after sanitizing (`node tests/sanitize.js`). Timing, frame sizes and traffic patterns are not changed, and binary payloads are not inspected for other identifiers: review a sanitized capture before publishing it.
+
 ## How the report is built
 
 - Each finding has a severity (HIGH, MEDIUM, LOW, INFO), an area, a fault domain and an owner (for example "Network team", "Wi-Fi team", "Server / application team").
@@ -151,6 +167,8 @@ The browser's install button (or "Add to Home screen" on mobile) installs it. Af
 - A single capture point cannot always tell whether loss or delay lies in the LAN, the WAN or the far end; the report states which side of the capture point the evidence points to.
 - Encrypted payloads are not decrypted. TLS 1.3 certificates, HTTP/2 and HTTP/3 contents, and encrypted 802.11 data frames are analysed from headers only.
 - TCP streams are reassembled for the first 256 kB per direction, which covers handshakes and headers.
+- Very large or mixed captures list at most 150 findings per area and full detail for the 2,000 busiest hosts, so the result stays usable in a browser.
+- Wi-Fi 8 support follows IEEE P802.11bn Draft 2.1 as encoded by the available synthetic captures (UHR elements 151 and 152, radiotap UHR field 38); field layouts can change while the standard is a draft.
 - Captures are read as a stream, so file size is not limited by memory, but Wi-Fi captures keep per-frame details for the MCS, timeline and roam views (roughly 0.4 kB per 802.11 data frame). A 1.2 GB wired capture (2.9 million frames) used under 400 MB of memory in tests, a 490 MB Wi-Fi capture about 520 MB.
 - The airtime figure is an estimate without contention, acknowledgement and Block Ack time.
 - The MOS value is an estimate from loss and jitter; one-way delay cannot be measured from one capture point.
@@ -161,6 +179,8 @@ The browser's install button (or "Add to Home screen" on mobile) installs it. Af
 - Two synthetic captures with answer keys (`tests/`): an office network with 29 planted fault scenarios and two benign artefacts, and a four-channel Wi-Fi roaming capture with 21 scenarios, including a client with a faulty antenna chain, a Wi-Fi 7 multi-link client, Block Ack loss, aggressive rate control and a slow client that takes a large share of the airtime. `node tests/run.js` checks that every expected finding is reported.
 - The Wi-Fi generator can leave a channel out (`--drop-ch 44`) or simulate a single hopping adapter (`--hop`); with either, roams through the missing channel are reported as not captured or partly captured, and no false slow roams or handshake failures appear.
 - The protocol captures published by the late Nick Russo (mirrored at [kaelemc/NickRussoContent](https://github.com/kaelemc/NickRussoContent)), 1,103 captures across 41 protocol collections, run without failures, and 67 of the fault scenarios they contain (BGP, OSPF, EIGRP, IS-IS, BFD, LDP, HSRP, STP, 802.1X, RADIUS, PPP, L2TP, mail and database logins) are checked by `node tests/corpus.js tests/corpus/nickrusso.json <folder>`. The captures are not part of this repository.
+- The synthetic Wi-Fi 8 captures by RKR Networks (104 files covering NPCA, multi-AP coordination, P-EDCA, DBE, seamless roaming, DPS, ELR, OFDMA and MU-MIMO) run without failures; UHR rates are checked against the per-frame comments in those captures.
+- The 867 MB "Holy Grail" capture by Sharon Brizinov (2.8 million frames over 186 link-layer types) runs without failures in 16 s; the CellStream WLAN companion capture and the example captures by Mathy Vanhoef run without failures.
 - About 2,600 captures from the Wireshark test suite run without parser failures, including the WPA, WPA2, WPA3 (SAE, H2E, Suite B), FT and MLO samples.
 - The public sample captures of *Practical Packet Analysis* are diagnosed as expected, including the slow download, client, server and wire latency, refused connection, dead peer, zero window, unreachable DNS server, SYN scan, ARP poisoning and WPA wrong-passphrase scenarios.
 
@@ -169,6 +189,7 @@ The browser's install button (or "Add to Home screen" on mobile) installs it. Af
 ```
 python3 build/build.py      # builds dist/PcapTriage.html, dist/app/ and dist/pcaptriage-cli.js
 node tests/run.js           # regression test on the synthetic samples
+node tests/sanitize.js      # sanitizer: same findings before and after, no leaks
 node tests/corpus.js tests/corpus/nickrusso.json <folder>   # optional: public corpus
 ```
 
@@ -184,14 +205,23 @@ Captures contain other people's traffic and device identifiers. PcapTriage proce
 
 Bug reports, ideas and rules are welcome in the [issues](https://github.com/KjetilTeigen/PcapTriage/issues); see `CONTRIBUTING.md` for how to add a rule with a synthetic test case. Real captures are never needed: describe the problem or reproduce it with the generators.
 
-## Credits
+## Contributions
 
-(c) 2026 TeigenRF - Kjetil Teigen Hansen. Made with Claude.
+PcapTriage is free and open source: no ads, no subscriptions, no accounts and no tracking. (c) 2026 TeigenRF - Kjetil Teigen Hansen, made with Claude.
 
-- MAC vendor data: IEEE registration authority, via the `oui-data` package by silverwind (BSD-2-Clause).
-- Test captures: the late Nick Russo's protocol captures, the Wireshark sample captures and *Practical Packet Analysis* by Chris Sanders.
+It was tested against these free sample captures and open-source projects. Thank you to everyone who shares them:
 
-PcapTriage is free: no ads, no subscriptions, no accounts and no tracking.
+- [kaelemc/NickRussoContent](https://github.com/kaelemc/NickRussoContent): the protocol captures of the late Nick Russo.
+- [Wireshark sample captures](https://wiki.wireshark.org/SampleCaptures) and the Wireshark test suite.
+- [chrissanders/packets](https://github.com/chrissanders/packets): captures from *Practical Packet Analysis* by Chris Sanders.
+- [vanhoefm/wifi-example-captures](https://github.com/vanhoefm/wifi-example-captures): WPA3, SAE, FT and EAP examples by Mathy Vanhoef.
+- [SharonBrizinov/Holy-Grail-PCAP](https://github.com/SharonBrizinov/Holy-Grail-PCAP): one capture that exercises nearly every Wireshark dissector.
+- [kbandla/pcaps](https://github.com/kbandla/pcaps): a collection of protocol captures.
+- Synthetic Wi-Fi 8 captures by RKR Networks, https://rkr-networks.com ([downloads](https://rkr-networks.com/downloads/wifi8)).
+- [CellStream WLAN companion capture](https://www.cellstream.com/download/cellstream-wlan-companion-packet-capture/) for the CellStream WLAN Suite.
+- [oui-data](https://www.npmjs.com/package/oui-data) by silverwind: the IEEE OUI registry as JSON (BSD-2-Clause), used for vendor names.
+
+None of these captures are stored in this repository. To contribute a test case, describe the fault in an issue, extend the synthetic generators in `tools/`, or share a capture sanitized with the built-in sanitizer.
 
 ## License
 

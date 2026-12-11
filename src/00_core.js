@@ -2,7 +2,7 @@
 /* PcapTriage engine: capture readers, frame decoders and shared helpers.
    Plain JavaScript, no dependencies; runs in a browser worker and in Node. */
 
-const VERSION = '2.2.0';
+const VERSION = '2.3.0';
 
 // ------------------------------------------------------------------ byte helpers
 const u16 = (b, o) => (b[o] << 8) | b[o + 1];
@@ -217,7 +217,9 @@ function readPcapng(u8, dv, st, onFrame, info, final) {
       }
       ts += itf.tsoff;
       lastTs = ts;
-      onFrame(ts, u8.subarray(off + 28, off + 28 + Math.min(cap, len - 32)), orig, itf.linktype, iface);
+      let com = null;
+      if (type === 6) opts(off + 28 + ((cap + 3) & ~3), off + len - 4, (c, p, l) => { if (c === 1 && com === null) com = optStr(p, l); });
+      onFrame(ts, u8.subarray(off + 28, off + 28 + Math.min(cap, len - 32)), orig, itf.linktype, iface, com);
     } else if (type === 3) {
       const orig = dv.getUint32(off + 8, le);
       const itf = ifs[0] || { linktype: 1 };

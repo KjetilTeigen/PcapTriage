@@ -30,6 +30,8 @@ jobs:
           fi
       - name: Regression tests on the synthetic samples
         run: node tests/run.js
+      - name: Sanitizer test
+        run: node tests/sanitize.js
       - name: CLI smoke test
         run: |
           node dist/pcaptriage-cli.js assets/samples/office-network-sample.pcapng.gz --quiet --json /tmp/office.json

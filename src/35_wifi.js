@@ -28,7 +28,7 @@ function freqToCh(f) {
 function bandOf(f) { return f >= 5925 ? '6 GHz' : f >= 5000 ? '5 GHz' : f >= 2400 ? '2.4 GHz' : '?'; }
 
 const BPS = [0.5, 1, 1.5, 2, 3, 4, 4.5, 5, 6, 6.667, 7.5, 8.333, 9, 10];
-const PHYC = { legacy: 0, ht: 1, vht: 2, he: 3, eht: 4 }, PHYN = ['legacy', 'ht', 'vht', 'he', 'eht'];
+const PHYC = { legacy: 0, ht: 1, vht: 2, he: 3, eht: 4, uhr: 5 }, PHYN = ['legacy', 'ht', 'vht', 'he', 'eht', 'uhr'];
 // rates and retries per PHY, spatial streams and MCS; key -> [frames, retried, rateSum]
 function mcsAdd(m, c, i) {
   const k = c.dm[i] >= 0 ? (c.dp[i] || 1) * 10000 + c.dn[i] * 100 + c.dm[i] : -Math.round((c.drate[i] || 0) * 10);
@@ -52,7 +52,7 @@ function mcsSummary(MC) {
   return MC;
 }
 function phyRate(phy, mcs, nss, bw, sgi) {
-  if (phy === 'he' || phy === 'eht') {
+  if (phy === 'he' || phy === 'eht' || phy === 'uhr') {
     const sc = { 20: 234, 40: 468, 80: 980, 160: 1960, 320: 3920 }[bw] || 234;
     return sc * (BPS[mcs] || 0) * nss / (sgi ? 13.6 : 14.4);
   }
@@ -62,7 +62,7 @@ function phyRate(phy, mcs, nss, bw, sgi) {
 
 function parseRadiotap(d, r) {
   const len = le16(d, 2);
-  r.len = len; r.sig = null; r.noise = null; r.rate = null; r.mcs = -1; r.nss = 1; r.bw = 20; r.phy = 'legacy'; r.freq = 0; r.fcs = false; r.sgi = false;
+  r.uhrUsers = null; r.len = len; r.sig = null; r.noise = null; r.rate = null; r.mcs = -1; r.nss = 1; r.bw = 20; r.phy = 'legacy'; r.freq = 0; r.fcs = false; r.sgi = false;
   if (len < 8 || len > d.length) return false;
   let word = le32(d, 4);
   const present = word;
@@ -93,20 +93,26 @@ function parseRadiotap(d, r) {
       const t = le16(d, q), l = le16(d, q + 2), v = q + 4;
       if (v + l > len) break;
       if (t === 33 && l >= 12) { const com = le32(d, v); if (com & 2) ehtBw = [20, 40, 80, 160, 320, 320][(com >> 15) & 7] || null; }
+      if (t === 38 && l >= 48) {
+        // UHR (Wi-Fi 8, IEEE P802.11bn draft): known + data words, then (RU, user) pairs; user word: STA-ID 0-10, MCS 11-14, NSS 16-19
+        const us = [];
+        for (let o = v + 40; o + 8 <= v + l; o += 8) { const ui = le32(d, o + 4); us.push([ui & 0x7ff, (ui >> 11) & 15, ((ui >> 16) & 15) || 1]); }
+        if (us.length) { r.phy = 'uhr'; r.mcs = us[0][1]; r.nss = us[0][2]; r.sgi = false; r.uhrUsers = us.length > 1 ? us : null; }
+      }
       if (t === 34 && l >= 44) {
         const ui = le32(d, v + 40);
         if (ui & 2) { r.phy = 'eht'; r.mcs = (ui >> 20) & 15; r.nss = ((ui >> 24) & 15) || 1; r.sgi = false; }
       }
       q = v + ((l + 3) & ~3);
     }
-    if (r.phy === 'eht' && ehtBw) r.bw = ehtBw;
+    if ((r.phy === 'eht' || r.phy === 'uhr') && ehtBw) r.bw = ehtBw;
   }
   if (r.mcs >= 0) r.rate = phyRate(r.phy, r.mcs, r.nss, r.bw, r.sgi);
   return true;
 }
 
 function parseIEs(b, o, end) {
-  const ie = { ssid: null, ch: 0, rsn: null, md: false, ft: false, rm: false, btm: false, cu: null, sta: null, ht: 0, vht: 0, he: 0, eht: false, name: null, width: 20, wpa: false };
+  const ie = { uhr: false, ssid: null, ch: 0, rsn: null, md: false, ft: false, rm: false, btm: false, cu: null, sta: null, ht: 0, vht: 0, he: 0, eht: false, name: null, width: 20, wpa: false };
   let p = o;
   while (p + 2 <= end) {
     const id = b[p], l = b[p + 1], v = p + 2;
@@ -137,6 +143,7 @@ function parseIEs(b, o, end) {
       const ext = b[v];
       if (ext === 35 && l >= 1 + 6 + 11 + 2) { const m = le16(b, v + 18); let n = 0; for (let s = 0; s < 8; s++) if (((m >> (2 * s)) & 3) !== 3) n = s + 1; ie.he = n || 1; }
       if (ext === 108) ie.eht = true;
+      if (ext === 151 || ext === 152) ie.uhr = true;
       if (ext === 107 && l >= 10 && (le16(b, v + 1) & 7) === 0) ie.mld = mac(b, v + 4);
     } else if (id === 133 && l >= 26) { const nm = ascii(b, v + 10, 16).replace(/\0.*$/, '').trim(); if (nm) ie.name = nm; }
     else if (id === 221 && l >= 4) {
@@ -158,7 +165,7 @@ function secLabel(ie) {
 class WifiAnalyzer {
   constructor(ctx) {
     this.ctx = ctx; this.aps = new Map(); this.clients = new Map(); this.channels = new Map(); this.deauths = []; this.ifaces = new Map();
-    this.known = new Map();
+    this.known = new Map(); this.rtsBy = new Map(); this.lastRts = null;
     this.frames = 0; this.dedup = new Map(); this.dupes = 0; this.perSec = []; this.r = {}; this.bidx = new Map(); this.blist = [];
   }
   ap(bssid) {
@@ -206,7 +213,7 @@ class WifiAnalyzer {
       const pr = this.dedup.get(k);
       if (pr && pr.iface !== iface && ts - pr.ts < 0.002) { this.dupes++; return; }
       this.dedup.set(k, { ts, iface });
-      if (this.dedup.size > 20000) for (const [kk, v] of this.dedup) if (ts - v.ts > 0.05) this.dedup.delete(kk);
+      if (this.dedup.size > 20000) { let k = 0; for (const kk of this.dedup.keys()) { this.dedup.delete(kk); if (++k >= 8000) break; } }
     }
     this.frames++;
     const sec = Math.floor(ts - this.ctx.firstTs);
@@ -215,9 +222,24 @@ class WifiAnalyzer {
     const chs = ch ? getOr(this.channels, ch, () => ({ ch, freq: r.freq, frames: 0, retries: 0, mgmt: 0, ctrl: 0, data: 0, beacons: 0, probes: 0, deauth: 0, bytes: 0, bssids: new Set() })) : null;
     if (chs) { chs.frames++; chs.bytes += w.length; if (retry) chs.retries++; if (type === 0) chs.mgmt++; else if (type === 1) chs.ctrl++; else if (type === 2) chs.data++; }
     if (type === 1 && sub === 9 && w.length >= 28) this.blockAck(w, ts);
+    if (type === 1 && chs && w.length >= 10) {
+      const ra = mac(w, 4);
+      if (sub === 11 && w.length >= 16) { const ta = mac(w, 10); chs.rts = (chs.rts || 0) + 1; const T = getOr(this.rtsBy, ta, () => ({ rts: 0, ans: 0, ch: chs.ch })); T.rts++; this.lastRts = { ta, ts, T }; }
+      else if (sub === 12) {
+        const L = this.lastRts;
+        if (L && L.ta === ra && ts - L.ts < 0.002) { L.T.ans++; chs.rtsAns = (chs.rtsAns || 0) + 1; this.lastRts = null; }
+        else { chs.ctsSelf = (chs.ctsSelf || 0) + 1; if (this.aps.has(ra)) chs.ctsSelfAp = (chs.ctsSelfAp || 0) + 1; }
+      }
+    }
     if (type === 1 || w.length < 24) return;
     const a1 = mac(w, 4), a2 = mac(w, 10), a3 = mac(w, 16);
     const sig = r.sig;
+    if ((type === 0 || type === 1) && chs && r.rate) {
+      const dsss = r.freq && r.freq < 3000 && [1, 2, 5.5, 11].includes(r.rate);
+      const us = (dsss ? 192 : 20) + w.length * 8 / r.rate;
+      chs.ovAir = (chs.ovAir || 0) + us;
+      if (type === 0) { chs.mgmtAir = (chs.mgmtAir || 0) + us; if (dsss) { chs.bAir = (chs.bAir || 0) + us; chs.bFrames = (chs.bFrames || 0) + 1; } if (sub === 8) chs.beaconAir = (chs.beaconAir || 0) + us; }
+    }
     if (type === 0) {
       const body = 24 + (order ? 4 : 0);
       if (sub === 8 || sub === 5) {
@@ -251,9 +273,9 @@ class WifiAnalyzer {
         const ie = parseIEs(w, body + (sub === 2 ? 10 : 4), w.length);
         if (sub === 2 && w.length >= body + 10) e.cur = mac(w, body + 4);
         e.ssid = ie.ssid; e.akm = ie.rsn && ie.rsn.akms.length ? ie.rsn.akms[0] : 0; e.pmkid = ie.rsn ? ie.rsn.pmkid : 0; e.wpa = ie.wpa; e.ft = ie.ft || [3, 4, 9, 13, 25].includes(e.akm);
-        c.caps = { mld: ie.mld || null, smps: ie.smps, k: ie.rm, v: ie.btm, r: ie.md || e.ft, ht: ie.ht, vht: ie.vht, he: ie.he, eht: ie.eht, akm: e.akm, pmf: ie.rsn ? ie.rsn.pmf : false, wpa: ie.wpa };
+        c.caps = { uhr: ie.uhr, mld: ie.mld || null, smps: ie.smps, k: ie.rm, v: ie.btm, r: ie.md || e.ft, ht: ie.ht, vht: ie.vht, he: ie.he, eht: ie.eht, akm: e.akm, pmf: ie.rsn ? ie.rsn.pmf : false, wpa: ie.wpa };
         if (ie.ssid) c.ssid = ie.ssid;
-      } else if ((sub === 1 || sub === 3) && fromAp && w.length >= body + 6) { e.k = 'assocResp'; e.re = sub === 3; e.status = le16(w, body + 2); }
+      } else if ((sub === 1 || sub === 3) && fromAp && w.length >= body + 6) { e.k = 'assocResp'; e.re = sub === 3; e.status = le16(w, body + 2); if (!e.status) c.aid = le16(w, body + 4) & 0x3fff; }
       else if (sub === 12 || sub === 10) { e.k = sub === 12 ? 'deauth' : 'disassoc'; e.reason = w.length >= body + 2 ? le16(w, body) : 0; this.deauths.push({ t: ts, n, src: a2, dst: a1, bssid, reason: e.reason, sig, dis: sub === 10, bcast: false, ch, fromAp }); if (chs) chs.deauth++; }
       else if ((sub === 13 || sub === 14) && !prot && w.length >= body + 2) {
         const cat = w[body], act = w[body + 1];
@@ -308,7 +330,8 @@ class WifiAnalyzer {
       return;
     }
     if (isNull) { c.nulls++; return; }
-    { const pre = r.phy === 'eht' ? 52 : r.phy === 'he' ? 48 : r.phy === 'vht' ? 40 : r.phy === 'ht' ? 36 : (r.rate && r.rate <= 11 && r.freq && r.freq < 3000 && [1, 2, 5.5, 11].includes(r.rate) ? 192 : 20); const us = pre + (r.rate ? w.length * 8 / r.rate : 0); if (!c.air) c.air = [0, 0]; c.air[fromDS ? 0 : 1] += us; if (chs) chs.air = (chs.air || 0) + us; }
+    if (r.uhrUsers && c.aid) { const u = r.uhrUsers.find((x) => x[0] === c.aid); if (u) { r.mcs = u[1]; r.nss = u[2]; r.rate = phyRate('uhr', r.mcs, r.nss, r.bw, false); } }
+    { const pre = r.phy === 'uhr' ? 56 : r.phy === 'eht' ? 52 : r.phy === 'he' ? 48 : r.phy === 'vht' ? 40 : r.phy === 'ht' ? 36 : (r.rate && r.rate <= 11 && r.freq && r.freq < 3000 && [1, 2, 5.5, 11].includes(r.rate) ? 192 : 20); const us = pre + (r.rate ? w.length * 8 / r.rate : 0); if (!c.air) c.air = [0, 0]; c.air[fromDS ? 0 : 1] += us; if (chs) chs.air = (chs.air || 0) + us; }
     c.dt.push(ts); c.db.push(this.bi(bssid)); c.dd.push(fromDS); c.dr.push(sig === null ? 0 : sig); c.drt.push(retry ? 1 : 0); c.dm.push(r.mcs); c.dn.push(r.nss); c.drate.push(r.rate || 0); c.dp.push(PHYC[r.phy] || 0);
     if (fromDS && sig !== null) { const a = this.ap(bssid); if (a.downRssi.length < 50000) a.downRssi.push(sig); }
     const a = this.aps.get(bssid); if (a) a.data++;
@@ -618,7 +641,7 @@ class WifiAnalyzer {
       W.aps.push({ vendor: vendor(a.bssid) === 'locally administered' ? '' : vendor(a.bssid), bssid: a.bssid, ssid: a.ssid, name: a.name, label: this.label(a.bssid), ch: a.ch, band: bandOf(a.freq), width: ie ? ie.width : 20, beacons: a.beacons,
         rssiMed: a.bv.length ? Math.round(median(a.bv)) : null, rssiMax: a.bv.length ? Math.max(...a.bv.slice(0, 50000)) : null, cuMed: a.cu.length ? median(a.cu) : null, cuMax: a.cu.length ? Math.max(...a.cu) : null,
         sta: a.sta, k: ie ? ie.rm : false, v: ie ? ie.btm : false, r: ie ? ie.md : false, security: secLabel(ie), pmf: ie && ie.rsn ? (ie.rsn.pmfReq ? 'required' : ie.rsn.pmf ? 'capable' : 'off') : '-',
-        phy: ie ? (ie.eht ? 'be' : ie.he ? 'ax' : ie.vht ? 'ac' : ie.ht ? 'n' : 'a/g') : '?', data: a.data, n: a.n,
+        phy: ie ? (ie.uhr ? 'bn' : ie.eht ? 'be' : ie.he ? 'ax' : ie.vht ? 'ac' : ie.ht ? 'n' : 'a/g') : '?', data: a.data, n: a.n,
         nss: ie ? Math.max(ie.he || 0, ie.vht || 0, ie.ht || 0) || null : null,
         ...(() => { const A = apAgg.get(a.bssid); if (!A) return { dataFrames: 0, perClient: [], mcs: null };
           const pc = Array.from(A.cl).map(([mac, v]) => ({ mac, n: v[0], retry: +(v[1] / v[0] * 100).toFixed(1) })).sort((x, y) => y.n - x.n);
@@ -627,7 +650,7 @@ class WifiAnalyzer {
     W.aps.sort((x, y) => (y.rssiMed || -999) - (x.rssiMed || -999));
     for (const c of this.clients.values()) {
       const roams = c.roams || [];
-      if (!roams.length && c.dt.length < 50 && !(c.sessions && c.sessions.length) && !W.failures.some((f) => f.client === c.mac)) continue;
+      if (!roams.length && c.dt.length < 50 && (c.frames || 0) < 50 && !c.ba && !(c.sessions && c.sessions.length) && !W.failures.some((f) => f.client === c.mac)) continue;
       const up = []; for (let i = 0; i < c.dr.length; i += Math.max(1, Math.floor(c.dr.length / 4000))) if (!c.dd[i] && c.dr[i]) up.push(c.dr[i]);
       const dmcs = []; for (let i = 0; i < c.dm.length; i += Math.max(1, Math.floor(c.dm.length / 4000))) if (c.dd[i] && c.dm[i] >= 0) dmcs.push(c.dm[i]);
       const caps = c.caps || {};
@@ -701,7 +724,7 @@ class WifiAnalyzer {
       B.text.push(cv.complete ? `All ${plural(cv.used.size, 'channel')} this client used (${[...cv.used].sort((a, b) => a - b).join(', ') || '-'}) were captured, so every roam is visible.` : `Not fully captured: ${cov2(c).join('; ')}${(c.unseen || []).length ? `; ${plural(c.unseen.length, 'roam')} happened out of sight` : ''}.`);
       W.clients.push({ mac: c.mac, vendor: vendor(c.mac) === 'locally administered' ? 'randomized MAC' : vendor(c.mac), hostname: this.ctx.hostnames.get(c.mac) || null,
         ssid: c.ssid || (aps[0] ? apSsid(aps[0]) : null), akm: caps.akm ? AKM[caps.akm] || 'AKM' + caps.akm : caps.akmLabel || '-', pmf: !!caps.pmf,
-        phy: caps.eht ? 'be' : caps.he ? 'ax' : caps.vht ? 'ac' : caps.ht ? 'n' : '-', nss: caps.he || caps.vht || caps.ht || null, k: !!caps.k, v: !!caps.v, r: !!caps.r,
+        phy: caps.uhr ? 'bn' : caps.eht ? 'be' : caps.he ? 'ax' : caps.vht ? 'ac' : caps.ht ? 'n' : '-', nss: caps.he || caps.vht || caps.ht || null, k: !!caps.k, v: !!caps.v, r: !!caps.r,
         roams: roams.length, good: roams.filter((r) => r.tone === 'good').length, warn: roams.filter((r) => r.tone === 'warn').length, bad: roams.filter((r) => r.tone === 'bad').length,
         median: outs.length ? Math.round(median(outs) * 1000) : null, worst: outs.length ? Math.round(Math.max(...outs) * 1000) : null,
         frames: c.frames, retryPct: c.frames ? +(c.retries / c.frames * 100).toFixed(1) : 0, upRssi: up.length ? Math.round(median(up)) : null, mcs: dmcs.length ? median(dmcs) : null,
@@ -716,7 +739,8 @@ class WifiAnalyzer {
     W.clients.sort((x, y) => y.roams - x.roams || y.frames - x.frames);
     for (const ch of this.channels.values()) {
       const cus = W.aps.filter((a) => a.ch === ch.ch && a.cuMed !== null).map((a) => a.cuMed);
-      W.channels.push({ dataAirPct: ch.air ? +(ch.air / 1e4 / Math.max(1, (this.ctx.lastTs - this.ctx.firstTs))).toFixed(1) : null, ch: ch.ch, band: bandOf(ch.freq), frames: ch.frames, retryPct: ch.frames ? +(ch.retries / ch.frames * 100).toFixed(1) : 0, mgmtPct: ch.frames ? +(ch.mgmt / ch.frames * 100).toFixed(1) : 0,
+      const durS = Math.max(1, this.ctx.lastTs - this.ctx.firstTs), pctAir = (us) => (us ? +(us / 1e4 / durS).toFixed(1) : 0);
+      W.channels.push({ rts: ch.rts || 0, rtsAns: ch.rtsAns || 0, ctsSelf: ch.ctsSelf || 0, ctsSelfAp: ch.ctsSelfAp || 0, mgmtAirPct: pctAir(ch.mgmtAir), bAirPct: pctAir(ch.bAir), beaconAirPct: pctAir(ch.beaconAir), bFrames: ch.bFrames || 0, dataAirPct: ch.air ? +(ch.air / 1e4 / Math.max(1, (this.ctx.lastTs - this.ctx.firstTs))).toFixed(1) : null, ch: ch.ch, band: bandOf(ch.freq), frames: ch.frames, retryPct: ch.frames ? +(ch.retries / ch.frames * 100).toFixed(1) : 0, mgmtPct: ch.frames ? +(ch.mgmt / ch.frames * 100).toFixed(1) : 0,
         dataPct: ch.frames ? +(ch.data / ch.frames * 100).toFixed(1) : 0, beacons: ch.beacons, probes: ch.probes, deauth: ch.deauth, bssids: ch.bssids.size, cuMed: cus.length ? Math.max(...cus) : null, mb: +(ch.bytes / 1e6).toFixed(2) });
     }
     W.channels.sort((a, b) => a.ch - b.ch);
@@ -744,7 +768,7 @@ class WifiAnalyzer {
     W.coverage = { monitored: [...this.monitored].sort((a, b) => a - b), steady: [...this.steady].sort((a, b) => a - b), hopping: this.hopping, needed: [...needed].sort((a, b) => a - b),
       missing: [...needed].filter((x) => !this.steady.has(x)).sort((a, b) => a - b),
       unknownAps: uniq([].concat(...Array.from(this.clients.values()).filter((c) => (c.roams || []).length || (c.unseen || []).length).map((c) => (c.cov ? [...c.cov.unknown] : []).map((b) => this.label(b))))), knownFrom: Array.from(this.known).map(([b, k]) => ({ ap: this.label(b), ch: k.ch, src: k.src })) };
-    W.series = this.perSec;
+    { const k = Math.max(1, Math.ceil(this.perSec.length / 20000)); if (k === 1) W.series = this.perSec; else { W.series = []; for (let a = 0; a < this.perSec.length; a += k) { let t = 0; for (let b = a; b < Math.min(this.perSec.length, a + k); b++) t += this.perSec[b]; W.series.push(Math.round(t / k)); } } W.seriesStep = k; }
     W.dupes = this.dupes;
     W.frames = this.frames;
     this.W = W;
@@ -881,6 +905,25 @@ class WifiAnalyzer {
           filter: `wlan.addr==${c.mac} && wlan.fc.type==2`, times: [], rank: ms });
       }
     }
+    // high MCS failing downlink only (AP transmit side: antenna gain, placement, cable loss, SWR) or both ways
+    const hiBoth = new Set();
+    for (const c of this.clients.values()) {
+      const M = c.mcsInfo; if (!M) continue;
+      const part = (L, f) => { const x = (L || []).filter(f), n = x.reduce((a, b) => a + b.n, 0), r = x.reduce((a, b) => a + b.r, 0); return { n, p: n ? r / n * 100 : null }; };
+      const dH = part(M.down, (b) => b.nss > 0 && b.mcs >= 6), uH = part(M.up, (b) => b.nss > 0 && b.mcs >= 6), dL = part(M.down, (b) => b.nss === 0 || b.mcs <= 3), uL = part(M.up, (b) => b.nss === 0 || b.mcs <= 3);
+      if (dH.n < 60 || uH.n < 60) continue;
+      const nm = cname(c.mac), ap = c.perAp && c.perAp[0] ? c.perAp[0] : null;
+      const loOk = (x) => x.p === null || x.n < 20 || x.p < 12;
+      const ev = [`Downlink at MCS 6 and above: ${dH.p.toFixed(1)}% retried of ${dH.n.toLocaleString()} frames; at MCS 0-3: ${dL.p !== null ? dL.p.toFixed(1) + '% of ' + dL.n.toLocaleString() : 'no frames'}`, `Uplink at MCS 6 and above: ${uH.p.toFixed(1)}% retried of ${uH.n.toLocaleString()} frames; at MCS 0-3: ${uL.p !== null ? uL.p.toFixed(1) + '% of ' + uL.n.toLocaleString() : 'no frames'}`].concat(ap ? [`Mostly on ${ap.ap}`] : []);
+      if (dH.p >= 25 && uH.p < 12 && dH.p - uH.p >= 15 && loOk(dL) && hiBoth.add(c.mac)) ctx.add({ sev: 'MEDIUM', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team', title: `${nm}: high MCS fails in the downlink (${dH.p.toFixed(0)}% retried) while the uplink works (${uH.p.toFixed(0)}%)`,
+        summary: 'The client receives low MCS frames fine but loses many high MCS frames from the AP, while its own high MCS frames reach the AP. High MCS needs the cleanest signal, so the AP transmit side is the first suspect.',
+        affected: [c.mac].concat(ap ? [ap.bssid] : []), evidence: ev, cause: 'Low antenna gain or wrong antennas on the AP, badly placed or correlated MIMO antennas, cable or connector loss, a poor SWR (mismatched or damaged antenna feed), or interference near the client only.',
+        fix: ['Check the AP antennas: correct model and band, all ports connected, connectors tight, cables undamaged.', 'Measure the antenna feed SWR/return loss if external antennas are used.', 'Check MIMO antenna spacing and orientation.', 'Compare with other clients on the same AP: if they show the same pattern, the AP is the cause.'], verify: ['Capture again after the fix and compare the downlink retries at MCS 6 and above.'], filter: `wlan.addr==${c.mac} && wlan.fc.type==2 && wlan.fc.retry==1`, times: [], rank: dH.n });
+      else if (dH.p >= 25 && uH.p >= 25 && loOk(dL) && loOk(uL) && hiBoth.add(c.mac)) ctx.add({ sev: 'MEDIUM', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team', title: `${nm}: high MCS fails in both directions (down ${dH.p.toFixed(0)}%, up ${uH.p.toFixed(0)}% retried) while low MCS works`,
+        summary: 'Both sides lose high MCS frames but not low MCS frames. The link margin is too small for the rates in use: a very poor antenna feed (high SWR), heavy cable loss, wrong antennas, or a link near its range limit.',
+        affected: [c.mac].concat(ap ? [ap.bssid] : []), evidence: ev, cause: 'Very poor SWR or cable loss on the AP antenna feed, wrong or damaged antennas, or the client near the edge of coverage; aggressive rate control makes it worse.',
+        fix: ['Inspect and measure the AP antenna feed (SWR/return loss, connectors, cable).', 'Check coverage at the client position.', 'Limit the highest MCS if they never succeed.'], verify: ['Capture again and compare retries at MCS 6 and above in both directions.'], filter: `wlan.addr==${c.mac} && wlan.fc.type==2`, times: [], rank: dH.n + uH.n });
+    }
     // heavy retries per client, classified by where in the MCS ladder they happen
     {
       const hits = [];
@@ -918,6 +961,7 @@ class WifiAnalyzer {
       };
       const shown = hits.slice(0, 12);
       for (const h of shown) {
+        if (h.pattern === 'high' && hiBoth.has(h.c.mac)) continue;
         const nm = cname(h.c.mac), dl = h.dir === 'down' ? 'downlink (AP to client)' : 'uplink (client to AP)';
         const worst = h.L.filter((b) => b.r > 0).sort((a, b) => b.r - a.r).slice(0, 6);
         const rn = (b) => (b.nss === 0 ? `${b.mcs} Mb/s` : b.phy === 'ht' ? `HT MCS ${(b.nss - 1) * 8 + b.mcs}` : `${b.nss}SS MCS ${b.mcs}`);
@@ -976,7 +1020,7 @@ class WifiAnalyzer {
           if (!ev.some((x) => x.startsWith(dl))) ev.push(`${dl}: ${fmtN(N)}`);
         }
       }
-      if (M.downFrames >= 300 && M.upFrames >= 300 && M.upRetry !== null && M.downRetry !== null && Math.abs(M.upRetry - M.downRetry) >= 15) {
+      if (M.downFrames >= 300 && M.upFrames >= 300 && M.upRetry !== null && M.downRetry !== null && Math.abs(M.upRetry - M.downRetry) >= 15 && !hiBoth.has(c.mac)) {
         sev = sev || 'LOW'; kinds.add('asym');
         const upWorse = M.upRetry > M.downRetry;
         why.push(upWorse ? `uplink frames are retried ${M.upRetry}% against ${M.downRetry}% downlink: the AP struggles to hear the client` : `downlink frames are retried ${M.downRetry}% against ${M.upRetry}% uplink: the client struggles to hear the AP`);
@@ -1062,6 +1106,26 @@ class WifiAnalyzer {
         fix: ['Check the channel plan: move this AP or a co-channel neighbour to a quieter channel.', 'Disable the lowest data rates to reduce airtime of management frames and slow clients.', 'Check for non-Wi-Fi interference with a spectrum analyser.'],
         verify: ['show ap dot11 5ghz load-info   (Cisco 9800)'], filter: `wlan.bssid==${a.bssid} && wlan.fc.type_subtype==0x08`, times: [], rank: a.cuMed,
       });
+    }
+    // RTS frames without a CTS, per transmitter
+    for (const [ta, T] of this.rtsBy) {
+      if (T.rts < 200) continue;
+      const miss = T.rts - T.ans, pct = miss / T.rts * 100; if (pct < 10) continue;
+      const nm = this.aps.has(ta) ? this.label(ta) : cname(ta);
+      ctx.add({ sev: pct >= 25 ? 'MEDIUM' : 'LOW', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team', title: `${pct.toFixed(0)}% of RTS frames from ${nm} get no CTS (${miss.toLocaleString()} of ${T.rts.toLocaleString()}, channel ${T.ch})`,
+        summary: 'An RTS without a CTS means the receiver did not hear the RTS or could not answer: a collision, a hidden station, a weak link or a busy receiver. Each attempt costs airtime and delays the data.',
+        affected: [ta], evidence: [`${T.rts.toLocaleString()} RTS sent, ${T.ans.toLocaleString()} answered by a CTS within 2 ms`], cause: 'Collisions with hidden stations or co-channel neighbours, interference, or the receiver being out of range.',
+        fix: ['Check co-channel neighbours and hidden stations on this channel.', 'Review the RTS threshold: RTS for every frame adds overhead when the channel is clean.'], verify: [], filter: `wlan.fc.type_subtype==0x1b && wlan.ta==${ta}`, times: [], rank: miss });
+    }
+    for (const ch of W.channels) {
+      // management overhead and 802.11b rates
+      if (ch.mgmtAirPct >= 5) ctx.add({ sev: ch.mgmtAirPct >= 15 ? 'MEDIUM' : 'LOW', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team', title: `Management frames use about ${ch.mgmtAirPct}% of the airtime on channel ${ch.ch}${ch.bAirPct ? ` (${ch.bAirPct}% at 802.11b rates)` : ''}`,
+        summary: 'Beacons, probe responses and other management frames are sent at the lowest basic rate. With many SSIDs or BSSIDs, or 802.11b rates still enabled, they take a large share of the channel before any data is sent.',
+        affected: [], evidence: [`${ch.bssids} BSSIDs on channel ${ch.ch}; beacons ${ch.beaconAirPct}% of airtime`, `${ch.bFrames.toLocaleString()} management frames at 1, 2, 5.5 or 11 Mb/s`, 'Estimate: preamble plus frame length over the rate.'],
+        cause: 'Too many SSIDs or co-channel BSSIDs, and low basic rates (802.11b) enabled.', fix: ['Disable 802.11b rates (1, 2, 5.5 and 11 Mb/s) where no 802.11b clients remain; raise the lowest basic rate.', 'Reduce the number of SSIDs, and co-channel APs on 2.4 GHz.'], verify: [], filter: `wlan.fc.type==0 && wlan_radio.channel==${ch.ch}`, times: [], rank: ch.mgmtAirPct });
+      if (ch.ctsSelfAp >= 50 && ch.ch <= 14) ctx.add({ sev: 'LOW', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team', title: `Protection active on channel ${ch.ch}: ${ch.ctsSelfAp.toLocaleString()} CTS-to-self frames from APs`,
+        summary: 'APs send CTS-to-self before their frames to keep older stations quiet, typically because an 802.11b station or neighbour was heard. Protection adds overhead to every protected frame.',
+        affected: [], evidence: [`${ch.ctsSelf.toLocaleString()} CTS without a matching RTS on channel ${ch.ch}, ${ch.ctsSelfAp.toLocaleString()} addressed to an AP (CTS-to-self)`], cause: '802.11b clients or neighbours present, or protection forced on.', fix: ['Find and retire 802.11b devices, or move them to a separate SSID/band.'], verify: [], filter: 'wlan.fc.type_subtype==0x1c', times: [], rank: ch.ctsSelfAp });
     }
     // high retries per channel
     for (const ch of W.channels) {
