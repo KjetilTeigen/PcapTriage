@@ -136,6 +136,7 @@ a{color:var(--link)}
 .tlp svg{width:100%;height:auto;display:block}
 .tll{font:600 10px var(--mono);color:var(--mut2);text-transform:uppercase;letter-spacing:.06em;text-align:right}
 @media (max-width:520px){.tlp{grid-template-columns:minmax(0,1fr)}.tll{text-align:left}}
+.pcom{max-height:420px;overflow:auto;display:flex;flex-direction:column;gap:6px;font-size:13px}.pcom>div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}@media (max-width:600px){.pcom>div{grid-template-columns:1fr;gap:2px}}
 .mcs2{display:grid;gap:14px}
 .mcs2{align-items:start}
 .mp{display:flex;flex-direction:column;min-width:0}
@@ -313,6 +314,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:var(--chip)
   <nav class="tabs" id="tabs" aria-label="Sections"></nav>
 </div>
 <div id="print"></div>
+<input type="file" id="sfile" accept=".pcap,.pcapng,.cap,.gz,.ntar,application/vnd.tcpdump.pcap,application/octet-stream" class="hide">
 <input type="file" id="file" accept=".pcap,.pcapng,.cap,.gz,.ntar,application/vnd.tcpdump.pcap,application/octet-stream" class="hide">
 <script id="preloaded" type="application/json"></script>
 <script id="engine-src" type="text/plain">
@@ -320,7 +322,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:var(--chip)
 /* PcapTriage engine: capture readers, frame decoders and shared helpers.
    Plain JavaScript, no dependencies; runs in a browser worker and in Node. */
 
-const VERSION = '2.2.0';
+const VERSION = '2.3.0';
 
 // ------------------------------------------------------------------ byte helpers
 const u16 = (b, o) => (b[o] << 8) | b[o + 1];
@@ -535,7 +537,9 @@ function readPcapng(u8, dv, st, onFrame, info, final) {
       }
       ts += itf.tsoff;
       lastTs = ts;
-      onFrame(ts, u8.subarray(off + 28, off + 28 + Math.min(cap, len - 32)), orig, itf.linktype, iface);
+      let com = null;
+      if (type === 6) opts(off + 28 + ((cap + 3) & ~3), off + len - 4, (c, p, l) => { if (c === 1 && com === null) com = optStr(p, l); });
+      onFrame(ts, u8.subarray(off + 28, off + 28 + Math.min(cap, len - 32)), orig, itf.linktype, iface, com);
     } else if (type === 3) {
       const orig = dv.getUint32(off + 8, le);
       const itf = ifs[0] || { linktype: 1 };
@@ -2149,7 +2153,7 @@ class IcmpAnalyzer {
     const ic = p.icmp;
     const ctx = this.ctx;
     if (!ic) return;
-    if (ic.type === 134 && ic.v6) {
+    if (ic.type === 134 && ic.v6 && ic.ra) {
       const k = p.src + '|' + (ic.ra.lladdr || p.smac);
       const r = getOr(this.ras, k, () => ({ ip: p.src, mac: ic.ra.lladdr || p.smac, count: 0, prefixes: new Set(), lifetime: ic.ra.lifetime, prf: ic.ra.prf, n, ts, times: [] }));
       r.count++; ic.ra.prefixes.forEach((x) => r.prefixes.add(x)); r.times.push(ts);
@@ -3371,7 +3375,7 @@ function freqToCh(f) {
 function bandOf(f) { return f >= 5925 ? '6 GHz' : f >= 5000 ? '5 GHz' : f >= 2400 ? '2.4 GHz' : '?'; }
 
 const BPS = [0.5, 1, 1.5, 2, 3, 4, 4.5, 5, 6, 6.667, 7.5, 8.333, 9, 10];
-const PHYC = { legacy: 0, ht: 1, vht: 2, he: 3, eht: 4 }, PHYN = ['legacy', 'ht', 'vht', 'he', 'eht'];
+const PHYC = { legacy: 0, ht: 1, vht: 2, he: 3, eht: 4, uhr: 5 }, PHYN = ['legacy', 'ht', 'vht', 'he', 'eht', 'uhr'];
 // rates and retries per PHY, spatial streams and MCS; key -> [frames, retried, rateSum]
 function mcsAdd(m, c, i) {
   const k = c.dm[i] >= 0 ? (c.dp[i] || 1) * 10000 + c.dn[i] * 100 + c.dm[i] : -Math.round((c.drate[i] || 0) * 10);
@@ -3395,7 +3399,7 @@ function mcsSummary(MC) {
   return MC;
 }
 function phyRate(phy, mcs, nss, bw, sgi) {
-  if (phy === 'he' || phy === 'eht') {
+  if (phy === 'he' || phy === 'eht' || phy === 'uhr') {
     const sc = { 20: 234, 40: 468, 80: 980, 160: 1960, 320: 3920 }[bw] || 234;
     return sc * (BPS[mcs] || 0) * nss / (sgi ? 13.6 : 14.4);
   }
@@ -3405,7 +3409,7 @@ function phyRate(phy, mcs, nss, bw, sgi) {
 
 function parseRadiotap(d, r) {
   const len = le16(d, 2);
-  r.len = len; r.sig = null; r.noise = null; r.rate = null; r.mcs = -1; r.nss = 1; r.bw = 20; r.phy = 'legacy'; r.freq = 0; r.fcs = false; r.sgi = false;
+  r.uhrUsers = null; r.len = len; r.sig = null; r.noise = null; r.rate = null; r.mcs = -1; r.nss = 1; r.bw = 20; r.phy = 'legacy'; r.freq = 0; r.fcs = false; r.sgi = false;
   if (len < 8 || len > d.length) return false;
   let word = le32(d, 4);
   const present = word;
@@ -3436,20 +3440,26 @@ function parseRadiotap(d, r) {
       const t = le16(d, q), l = le16(d, q + 2), v = q + 4;
       if (v + l > len) break;
       if (t === 33 && l >= 12) { const com = le32(d, v); if (com & 2) ehtBw = [20, 40, 80, 160, 320, 320][(com >> 15) & 7] || null; }
+      if (t === 38 && l >= 48) {
+        // UHR (Wi-Fi 8, IEEE P802.11bn draft): known + data words, then (RU, user) pairs; user word: STA-ID 0-10, MCS 11-14, NSS 16-19
+        const us = [];
+        for (let o = v + 40; o + 8 <= v + l; o += 8) { const ui = le32(d, o + 4); us.push([ui & 0x7ff, (ui >> 11) & 15, ((ui >> 16) & 15) || 1]); }
+        if (us.length) { r.phy = 'uhr'; r.mcs = us[0][1]; r.nss = us[0][2]; r.sgi = false; r.uhrUsers = us.length > 1 ? us : null; }
+      }
       if (t === 34 && l >= 44) {
         const ui = le32(d, v + 40);
         if (ui & 2) { r.phy = 'eht'; r.mcs = (ui >> 20) & 15; r.nss = ((ui >> 24) & 15) || 1; r.sgi = false; }
       }
       q = v + ((l + 3) & ~3);
     }
-    if (r.phy === 'eht' && ehtBw) r.bw = ehtBw;
+    if ((r.phy === 'eht' || r.phy === 'uhr') && ehtBw) r.bw = ehtBw;
   }
   if (r.mcs >= 0) r.rate = phyRate(r.phy, r.mcs, r.nss, r.bw, r.sgi);
   return true;
 }
 
 function parseIEs(b, o, end) {
-  const ie = { ssid: null, ch: 0, rsn: null, md: false, ft: false, rm: false, btm: false, cu: null, sta: null, ht: 0, vht: 0, he: 0, eht: false, name: null, width: 20, wpa: false };
+  const ie = { uhr: false, ssid: null, ch: 0, rsn: null, md: false, ft: false, rm: false, btm: false, cu: null, sta: null, ht: 0, vht: 0, he: 0, eht: false, name: null, width: 20, wpa: false };
   let p = o;
   while (p + 2 <= end) {
     const id = b[p], l = b[p + 1], v = p + 2;
@@ -3480,6 +3490,7 @@ function parseIEs(b, o, end) {
       const ext = b[v];
       if (ext === 35 && l >= 1 + 6 + 11 + 2) { const m = le16(b, v + 18); let n = 0; for (let s = 0; s < 8; s++) if (((m >> (2 * s)) & 3) !== 3) n = s + 1; ie.he = n || 1; }
       if (ext === 108) ie.eht = true;
+      if (ext === 151 || ext === 152) ie.uhr = true;
       if (ext === 107 && l >= 10 && (le16(b, v + 1) & 7) === 0) ie.mld = mac(b, v + 4);
     } else if (id === 133 && l >= 26) { const nm = ascii(b, v + 10, 16).replace(/\0.*$/, '').trim(); if (nm) ie.name = nm; }
     else if (id === 221 && l >= 4) {
@@ -3501,7 +3512,7 @@ function secLabel(ie) {
 class WifiAnalyzer {
   constructor(ctx) {
     this.ctx = ctx; this.aps = new Map(); this.clients = new Map(); this.channels = new Map(); this.deauths = []; this.ifaces = new Map();
-    this.known = new Map();
+    this.known = new Map(); this.rtsBy = new Map(); this.lastRts = null;
     this.frames = 0; this.dedup = new Map(); this.dupes = 0; this.perSec = []; this.r = {}; this.bidx = new Map(); this.blist = [];
   }
   ap(bssid) {
@@ -3549,7 +3560,7 @@ class WifiAnalyzer {
       const pr = this.dedup.get(k);
       if (pr && pr.iface !== iface && ts - pr.ts < 0.002) { this.dupes++; return; }
       this.dedup.set(k, { ts, iface });
-      if (this.dedup.size > 20000) for (const [kk, v] of this.dedup) if (ts - v.ts > 0.05) this.dedup.delete(kk);
+      if (this.dedup.size > 20000) { let k = 0; for (const kk of this.dedup.keys()) { this.dedup.delete(kk); if (++k >= 8000) break; } }
     }
     this.frames++;
     const sec = Math.floor(ts - this.ctx.firstTs);
@@ -3558,9 +3569,24 @@ class WifiAnalyzer {
     const chs = ch ? getOr(this.channels, ch, () => ({ ch, freq: r.freq, frames: 0, retries: 0, mgmt: 0, ctrl: 0, data: 0, beacons: 0, probes: 0, deauth: 0, bytes: 0, bssids: new Set() })) : null;
     if (chs) { chs.frames++; chs.bytes += w.length; if (retry) chs.retries++; if (type === 0) chs.mgmt++; else if (type === 1) chs.ctrl++; else if (type === 2) chs.data++; }
     if (type === 1 && sub === 9 && w.length >= 28) this.blockAck(w, ts);
+    if (type === 1 && chs && w.length >= 10) {
+      const ra = mac(w, 4);
+      if (sub === 11 && w.length >= 16) { const ta = mac(w, 10); chs.rts = (chs.rts || 0) + 1; const T = getOr(this.rtsBy, ta, () => ({ rts: 0, ans: 0, ch: chs.ch })); T.rts++; this.lastRts = { ta, ts, T }; }
+      else if (sub === 12) {
+        const L = this.lastRts;
+        if (L && L.ta === ra && ts - L.ts < 0.002) { L.T.ans++; chs.rtsAns = (chs.rtsAns || 0) + 1; this.lastRts = null; }
+        else { chs.ctsSelf = (chs.ctsSelf || 0) + 1; if (this.aps.has(ra)) chs.ctsSelfAp = (chs.ctsSelfAp || 0) + 1; }
+      }
+    }
     if (type === 1 || w.length < 24) return;
     const a1 = mac(w, 4), a2 = mac(w, 10), a3 = mac(w, 16);
     const sig = r.sig;
+    if ((type === 0 || type === 1) && chs && r.rate) {
+      const dsss = r.freq && r.freq < 3000 && [1, 2, 5.5, 11].includes(r.rate);
+      const us = (dsss ? 192 : 20) + w.length * 8 / r.rate;
+      chs.ovAir = (chs.ovAir || 0) + us;
+      if (type === 0) { chs.mgmtAir = (chs.mgmtAir || 0) + us; if (dsss) { chs.bAir = (chs.bAir || 0) + us; chs.bFrames = (chs.bFrames || 0) + 1; } if (sub === 8) chs.beaconAir = (chs.beaconAir || 0) + us; }
+    }
     if (type === 0) {
       const body = 24 + (order ? 4 : 0);
       if (sub === 8 || sub === 5) {
@@ -3594,9 +3620,9 @@ class WifiAnalyzer {
         const ie = parseIEs(w, body + (sub === 2 ? 10 : 4), w.length);
         if (sub === 2 && w.length >= body + 10) e.cur = mac(w, body + 4);
         e.ssid = ie.ssid; e.akm = ie.rsn && ie.rsn.akms.length ? ie.rsn.akms[0] : 0; e.pmkid = ie.rsn ? ie.rsn.pmkid : 0; e.wpa = ie.wpa; e.ft = ie.ft || [3, 4, 9, 13, 25].includes(e.akm);
-        c.caps = { mld: ie.mld || null, smps: ie.smps, k: ie.rm, v: ie.btm, r: ie.md || e.ft, ht: ie.ht, vht: ie.vht, he: ie.he, eht: ie.eht, akm: e.akm, pmf: ie.rsn ? ie.rsn.pmf : false, wpa: ie.wpa };
+        c.caps = { uhr: ie.uhr, mld: ie.mld || null, smps: ie.smps, k: ie.rm, v: ie.btm, r: ie.md || e.ft, ht: ie.ht, vht: ie.vht, he: ie.he, eht: ie.eht, akm: e.akm, pmf: ie.rsn ? ie.rsn.pmf : false, wpa: ie.wpa };
         if (ie.ssid) c.ssid = ie.ssid;
-      } else if ((sub === 1 || sub === 3) && fromAp && w.length >= body + 6) { e.k = 'assocResp'; e.re = sub === 3; e.status = le16(w, body + 2); }
+      } else if ((sub === 1 || sub === 3) && fromAp && w.length >= body + 6) { e.k = 'assocResp'; e.re = sub === 3; e.status = le16(w, body + 2); if (!e.status) c.aid = le16(w, body + 4) & 0x3fff; }
       else if (sub === 12 || sub === 10) { e.k = sub === 12 ? 'deauth' : 'disassoc'; e.reason = w.length >= body + 2 ? le16(w, body) : 0; this.deauths.push({ t: ts, n, src: a2, dst: a1, bssid, reason: e.reason, sig, dis: sub === 10, bcast: false, ch, fromAp }); if (chs) chs.deauth++; }
       else if ((sub === 13 || sub === 14) && !prot && w.length >= body + 2) {
         const cat = w[body], act = w[body + 1];
@@ -3651,7 +3677,8 @@ class WifiAnalyzer {
       return;
     }
     if (isNull) { c.nulls++; return; }
-    { const pre = r.phy === 'eht' ? 52 : r.phy === 'he' ? 48 : r.phy === 'vht' ? 40 : r.phy === 'ht' ? 36 : (r.rate && r.rate <= 11 && r.freq && r.freq < 3000 && [1, 2, 5.5, 11].includes(r.rate) ? 192 : 20); const us = pre + (r.rate ? w.length * 8 / r.rate : 0); if (!c.air) c.air = [0, 0]; c.air[fromDS ? 0 : 1] += us; if (chs) chs.air = (chs.air || 0) + us; }
+    if (r.uhrUsers && c.aid) { const u = r.uhrUsers.find((x) => x[0] === c.aid); if (u) { r.mcs = u[1]; r.nss = u[2]; r.rate = phyRate('uhr', r.mcs, r.nss, r.bw, false); } }
+    { const pre = r.phy === 'uhr' ? 56 : r.phy === 'eht' ? 52 : r.phy === 'he' ? 48 : r.phy === 'vht' ? 40 : r.phy === 'ht' ? 36 : (r.rate && r.rate <= 11 && r.freq && r.freq < 3000 && [1, 2, 5.5, 11].includes(r.rate) ? 192 : 20); const us = pre + (r.rate ? w.length * 8 / r.rate : 0); if (!c.air) c.air = [0, 0]; c.air[fromDS ? 0 : 1] += us; if (chs) chs.air = (chs.air || 0) + us; }
     c.dt.push(ts); c.db.push(this.bi(bssid)); c.dd.push(fromDS); c.dr.push(sig === null ? 0 : sig); c.drt.push(retry ? 1 : 0); c.dm.push(r.mcs); c.dn.push(r.nss); c.drate.push(r.rate || 0); c.dp.push(PHYC[r.phy] || 0);
     if (fromDS && sig !== null) { const a = this.ap(bssid); if (a.downRssi.length < 50000) a.downRssi.push(sig); }
     const a = this.aps.get(bssid); if (a) a.data++;
@@ -3961,7 +3988,7 @@ class WifiAnalyzer {
       W.aps.push({ vendor: vendor(a.bssid) === 'locally administered' ? '' : vendor(a.bssid), bssid: a.bssid, ssid: a.ssid, name: a.name, label: this.label(a.bssid), ch: a.ch, band: bandOf(a.freq), width: ie ? ie.width : 20, beacons: a.beacons,
         rssiMed: a.bv.length ? Math.round(median(a.bv)) : null, rssiMax: a.bv.length ? Math.max(...a.bv.slice(0, 50000)) : null, cuMed: a.cu.length ? median(a.cu) : null, cuMax: a.cu.length ? Math.max(...a.cu) : null,
         sta: a.sta, k: ie ? ie.rm : false, v: ie ? ie.btm : false, r: ie ? ie.md : false, security: secLabel(ie), pmf: ie && ie.rsn ? (ie.rsn.pmfReq ? 'required' : ie.rsn.pmf ? 'capable' : 'off') : '-',
-        phy: ie ? (ie.eht ? 'be' : ie.he ? 'ax' : ie.vht ? 'ac' : ie.ht ? 'n' : 'a/g') : '?', data: a.data, n: a.n,
+        phy: ie ? (ie.uhr ? 'bn' : ie.eht ? 'be' : ie.he ? 'ax' : ie.vht ? 'ac' : ie.ht ? 'n' : 'a/g') : '?', data: a.data, n: a.n,
         nss: ie ? Math.max(ie.he || 0, ie.vht || 0, ie.ht || 0) || null : null,
         ...(() => { const A = apAgg.get(a.bssid); if (!A) return { dataFrames: 0, perClient: [], mcs: null };
           const pc = Array.from(A.cl).map(([mac, v]) => ({ mac, n: v[0], retry: +(v[1] / v[0] * 100).toFixed(1) })).sort((x, y) => y.n - x.n);
@@ -3970,7 +3997,7 @@ class WifiAnalyzer {
     W.aps.sort((x, y) => (y.rssiMed || -999) - (x.rssiMed || -999));
     for (const c of this.clients.values()) {
       const roams = c.roams || [];
-      if (!roams.length && c.dt.length < 50 && !(c.sessions && c.sessions.length) && !W.failures.some((f) => f.client === c.mac)) continue;
+      if (!roams.length && c.dt.length < 50 && (c.frames || 0) < 50 && !c.ba && !(c.sessions && c.sessions.length) && !W.failures.some((f) => f.client === c.mac)) continue;
       const up = []; for (let i = 0; i < c.dr.length; i += Math.max(1, Math.floor(c.dr.length / 4000))) if (!c.dd[i] && c.dr[i]) up.push(c.dr[i]);
       const dmcs = []; for (let i = 0; i < c.dm.length; i += Math.max(1, Math.floor(c.dm.length / 4000))) if (c.dd[i] && c.dm[i] >= 0) dmcs.push(c.dm[i]);
       const caps = c.caps || {};
@@ -4044,7 +4071,7 @@ class WifiAnalyzer {
       B.text.push(cv.complete ? `All ${plural(cv.used.size, 'channel')} this client used (${[...cv.used].sort((a, b) => a - b).join(', ') || '-'}) were captured, so every roam is visible.` : `Not fully captured: ${cov2(c).join('; ')}${(c.unseen || []).length ? `; ${plural(c.unseen.length, 'roam')} happened out of sight` : ''}.`);
       W.clients.push({ mac: c.mac, vendor: vendor(c.mac) === 'locally administered' ? 'randomized MAC' : vendor(c.mac), hostname: this.ctx.hostnames.get(c.mac) || null,
         ssid: c.ssid || (aps[0] ? apSsid(aps[0]) : null), akm: caps.akm ? AKM[caps.akm] || 'AKM' + caps.akm : caps.akmLabel || '-', pmf: !!caps.pmf,
-        phy: caps.eht ? 'be' : caps.he ? 'ax' : caps.vht ? 'ac' : caps.ht ? 'n' : '-', nss: caps.he || caps.vht || caps.ht || null, k: !!caps.k, v: !!caps.v, r: !!caps.r,
+        phy: caps.uhr ? 'bn' : caps.eht ? 'be' : caps.he ? 'ax' : caps.vht ? 'ac' : caps.ht ? 'n' : '-', nss: caps.he || caps.vht || caps.ht || null, k: !!caps.k, v: !!caps.v, r: !!caps.r,
         roams: roams.length, good: roams.filter((r) => r.tone === 'good').length, warn: roams.filter((r) => r.tone === 'warn').length, bad: roams.filter((r) => r.tone === 'bad').length,
         median: outs.length ? Math.round(median(outs) * 1000) : null, worst: outs.length ? Math.round(Math.max(...outs) * 1000) : null,
         frames: c.frames, retryPct: c.frames ? +(c.retries / c.frames * 100).toFixed(1) : 0, upRssi: up.length ? Math.round(median(up)) : null, mcs: dmcs.length ? median(dmcs) : null,
@@ -4059,7 +4086,8 @@ class WifiAnalyzer {
     W.clients.sort((x, y) => y.roams - x.roams || y.frames - x.frames);
     for (const ch of this.channels.values()) {
       const cus = W.aps.filter((a) => a.ch === ch.ch && a.cuMed !== null).map((a) => a.cuMed);
-      W.channels.push({ dataAirPct: ch.air ? +(ch.air / 1e4 / Math.max(1, (this.ctx.lastTs - this.ctx.firstTs))).toFixed(1) : null, ch: ch.ch, band: bandOf(ch.freq), frames: ch.frames, retryPct: ch.frames ? +(ch.retries / ch.frames * 100).toFixed(1) : 0, mgmtPct: ch.frames ? +(ch.mgmt / ch.frames * 100).toFixed(1) : 0,
+      const durS = Math.max(1, this.ctx.lastTs - this.ctx.firstTs), pctAir = (us) => (us ? +(us / 1e4 / durS).toFixed(1) : 0);
+      W.channels.push({ rts: ch.rts || 0, rtsAns: ch.rtsAns || 0, ctsSelf: ch.ctsSelf || 0, ctsSelfAp: ch.ctsSelfAp || 0, mgmtAirPct: pctAir(ch.mgmtAir), bAirPct: pctAir(ch.bAir), beaconAirPct: pctAir(ch.beaconAir), bFrames: ch.bFrames || 0, dataAirPct: ch.air ? +(ch.air / 1e4 / Math.max(1, (this.ctx.lastTs - this.ctx.firstTs))).toFixed(1) : null, ch: ch.ch, band: bandOf(ch.freq), frames: ch.frames, retryPct: ch.frames ? +(ch.retries / ch.frames * 100).toFixed(1) : 0, mgmtPct: ch.frames ? +(ch.mgmt / ch.frames * 100).toFixed(1) : 0,
         dataPct: ch.frames ? +(ch.data / ch.frames * 100).toFixed(1) : 0, beacons: ch.beacons, probes: ch.probes, deauth: ch.deauth, bssids: ch.bssids.size, cuMed: cus.length ? Math.max(...cus) : null, mb: +(ch.bytes / 1e6).toFixed(2) });
     }
     W.channels.sort((a, b) => a.ch - b.ch);
@@ -4087,7 +4115,7 @@ class WifiAnalyzer {
     W.coverage = { monitored: [...this.monitored].sort((a, b) => a - b), steady: [...this.steady].sort((a, b) => a - b), hopping: this.hopping, needed: [...needed].sort((a, b) => a - b),
       missing: [...needed].filter((x) => !this.steady.has(x)).sort((a, b) => a - b),
       unknownAps: uniq([].concat(...Array.from(this.clients.values()).filter((c) => (c.roams || []).length || (c.unseen || []).length).map((c) => (c.cov ? [...c.cov.unknown] : []).map((b) => this.label(b))))), knownFrom: Array.from(this.known).map(([b, k]) => ({ ap: this.label(b), ch: k.ch, src: k.src })) };
-    W.series = this.perSec;
+    { const k = Math.max(1, Math.ceil(this.perSec.length / 20000)); if (k === 1) W.series = this.perSec; else { W.series = []; for (let a = 0; a < this.perSec.length; a += k) { let t = 0; for (let b = a; b < Math.min(this.perSec.length, a + k); b++) t += this.perSec[b]; W.series.push(Math.round(t / k)); } } W.seriesStep = k; }
     W.dupes = this.dupes;
     W.frames = this.frames;
     this.W = W;
@@ -4224,6 +4252,25 @@ class WifiAnalyzer {
           filter: `wlan.addr==${c.mac} && wlan.fc.type==2`, times: [], rank: ms });
       }
     }
+    // high MCS failing downlink only (AP transmit side: antenna gain, placement, cable loss, SWR) or both ways
+    const hiBoth = new Set();
+    for (const c of this.clients.values()) {
+      const M = c.mcsInfo; if (!M) continue;
+      const part = (L, f) => { const x = (L || []).filter(f), n = x.reduce((a, b) => a + b.n, 0), r = x.reduce((a, b) => a + b.r, 0); return { n, p: n ? r / n * 100 : null }; };
+      const dH = part(M.down, (b) => b.nss > 0 && b.mcs >= 6), uH = part(M.up, (b) => b.nss > 0 && b.mcs >= 6), dL = part(M.down, (b) => b.nss === 0 || b.mcs <= 3), uL = part(M.up, (b) => b.nss === 0 || b.mcs <= 3);
+      if (dH.n < 60 || uH.n < 60) continue;
+      const nm = cname(c.mac), ap = c.perAp && c.perAp[0] ? c.perAp[0] : null;
+      const loOk = (x) => x.p === null || x.n < 20 || x.p < 12;
+      const ev = [`Downlink at MCS 6 and above: ${dH.p.toFixed(1)}% retried of ${dH.n.toLocaleString()} frames; at MCS 0-3: ${dL.p !== null ? dL.p.toFixed(1) + '% of ' + dL.n.toLocaleString() : 'no frames'}`, `Uplink at MCS 6 and above: ${uH.p.toFixed(1)}% retried of ${uH.n.toLocaleString()} frames; at MCS 0-3: ${uL.p !== null ? uL.p.toFixed(1) + '% of ' + uL.n.toLocaleString() : 'no frames'}`].concat(ap ? [`Mostly on ${ap.ap}`] : []);
+      if (dH.p >= 25 && uH.p < 12 && dH.p - uH.p >= 15 && loOk(dL) && hiBoth.add(c.mac)) ctx.add({ sev: 'MEDIUM', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team', title: `${nm}: high MCS fails in the downlink (${dH.p.toFixed(0)}% retried) while the uplink works (${uH.p.toFixed(0)}%)`,
+        summary: 'The client receives low MCS frames fine but loses many high MCS frames from the AP, while its own high MCS frames reach the AP. High MCS needs the cleanest signal, so the AP transmit side is the first suspect.',
+        affected: [c.mac].concat(ap ? [ap.bssid] : []), evidence: ev, cause: 'Low antenna gain or wrong antennas on the AP, badly placed or correlated MIMO antennas, cable or connector loss, a poor SWR (mismatched or damaged antenna feed), or interference near the client only.',
+        fix: ['Check the AP antennas: correct model and band, all ports connected, connectors tight, cables undamaged.', 'Measure the antenna feed SWR/return loss if external antennas are used.', 'Check MIMO antenna spacing and orientation.', 'Compare with other clients on the same AP: if they show the same pattern, the AP is the cause.'], verify: ['Capture again after the fix and compare the downlink retries at MCS 6 and above.'], filter: `wlan.addr==${c.mac} && wlan.fc.type==2 && wlan.fc.retry==1`, times: [], rank: dH.n });
+      else if (dH.p >= 25 && uH.p >= 25 && loOk(dL) && loOk(uL) && hiBoth.add(c.mac)) ctx.add({ sev: 'MEDIUM', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team', title: `${nm}: high MCS fails in both directions (down ${dH.p.toFixed(0)}%, up ${uH.p.toFixed(0)}% retried) while low MCS works`,
+        summary: 'Both sides lose high MCS frames but not low MCS frames. The link margin is too small for the rates in use: a very poor antenna feed (high SWR), heavy cable loss, wrong antennas, or a link near its range limit.',
+        affected: [c.mac].concat(ap ? [ap.bssid] : []), evidence: ev, cause: 'Very poor SWR or cable loss on the AP antenna feed, wrong or damaged antennas, or the client near the edge of coverage; aggressive rate control makes it worse.',
+        fix: ['Inspect and measure the AP antenna feed (SWR/return loss, connectors, cable).', 'Check coverage at the client position.', 'Limit the highest MCS if they never succeed.'], verify: ['Capture again and compare retries at MCS 6 and above in both directions.'], filter: `wlan.addr==${c.mac} && wlan.fc.type==2`, times: [], rank: dH.n + uH.n });
+    }
     // heavy retries per client, classified by where in the MCS ladder they happen
     {
       const hits = [];
@@ -4261,6 +4308,7 @@ class WifiAnalyzer {
       };
       const shown = hits.slice(0, 12);
       for (const h of shown) {
+        if (h.pattern === 'high' && hiBoth.has(h.c.mac)) continue;
         const nm = cname(h.c.mac), dl = h.dir === 'down' ? 'downlink (AP to client)' : 'uplink (client to AP)';
         const worst = h.L.filter((b) => b.r > 0).sort((a, b) => b.r - a.r).slice(0, 6);
         const rn = (b) => (b.nss === 0 ? `${b.mcs} Mb/s` : b.phy === 'ht' ? `HT MCS ${(b.nss - 1) * 8 + b.mcs}` : `${b.nss}SS MCS ${b.mcs}`);
@@ -4319,7 +4367,7 @@ class WifiAnalyzer {
           if (!ev.some((x) => x.startsWith(dl))) ev.push(`${dl}: ${fmtN(N)}`);
         }
       }
-      if (M.downFrames >= 300 && M.upFrames >= 300 && M.upRetry !== null && M.downRetry !== null && Math.abs(M.upRetry - M.downRetry) >= 15) {
+      if (M.downFrames >= 300 && M.upFrames >= 300 && M.upRetry !== null && M.downRetry !== null && Math.abs(M.upRetry - M.downRetry) >= 15 && !hiBoth.has(c.mac)) {
         sev = sev || 'LOW'; kinds.add('asym');
         const upWorse = M.upRetry > M.downRetry;
         why.push(upWorse ? `uplink frames are retried ${M.upRetry}% against ${M.downRetry}% downlink: the AP struggles to hear the client` : `downlink frames are retried ${M.downRetry}% against ${M.upRetry}% uplink: the client struggles to hear the AP`);
@@ -4405,6 +4453,26 @@ class WifiAnalyzer {
         fix: ['Check the channel plan: move this AP or a co-channel neighbour to a quieter channel.', 'Disable the lowest data rates to reduce airtime of management frames and slow clients.', 'Check for non-Wi-Fi interference with a spectrum analyser.'],
         verify: ['show ap dot11 5ghz load-info   (Cisco 9800)'], filter: `wlan.bssid==${a.bssid} && wlan.fc.type_subtype==0x08`, times: [], rank: a.cuMed,
       });
+    }
+    // RTS frames without a CTS, per transmitter
+    for (const [ta, T] of this.rtsBy) {
+      if (T.rts < 200) continue;
+      const miss = T.rts - T.ans, pct = miss / T.rts * 100; if (pct < 10) continue;
+      const nm = this.aps.has(ta) ? this.label(ta) : cname(ta);
+      ctx.add({ sev: pct >= 25 ? 'MEDIUM' : 'LOW', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team', title: `${pct.toFixed(0)}% of RTS frames from ${nm} get no CTS (${miss.toLocaleString()} of ${T.rts.toLocaleString()}, channel ${T.ch})`,
+        summary: 'An RTS without a CTS means the receiver did not hear the RTS or could not answer: a collision, a hidden station, a weak link or a busy receiver. Each attempt costs airtime and delays the data.',
+        affected: [ta], evidence: [`${T.rts.toLocaleString()} RTS sent, ${T.ans.toLocaleString()} answered by a CTS within 2 ms`], cause: 'Collisions with hidden stations or co-channel neighbours, interference, or the receiver being out of range.',
+        fix: ['Check co-channel neighbours and hidden stations on this channel.', 'Review the RTS threshold: RTS for every frame adds overhead when the channel is clean.'], verify: [], filter: `wlan.fc.type_subtype==0x1b && wlan.ta==${ta}`, times: [], rank: miss });
+    }
+    for (const ch of W.channels) {
+      // management overhead and 802.11b rates
+      if (ch.mgmtAirPct >= 5) ctx.add({ sev: ch.mgmtAirPct >= 15 ? 'MEDIUM' : 'LOW', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team', title: `Management frames use about ${ch.mgmtAirPct}% of the airtime on channel ${ch.ch}${ch.bAirPct ? ` (${ch.bAirPct}% at 802.11b rates)` : ''}`,
+        summary: 'Beacons, probe responses and other management frames are sent at the lowest basic rate. With many SSIDs or BSSIDs, or 802.11b rates still enabled, they take a large share of the channel before any data is sent.',
+        affected: [], evidence: [`${ch.bssids} BSSIDs on channel ${ch.ch}; beacons ${ch.beaconAirPct}% of airtime`, `${ch.bFrames.toLocaleString()} management frames at 1, 2, 5.5 or 11 Mb/s`, 'Estimate: preamble plus frame length over the rate.'],
+        cause: 'Too many SSIDs or co-channel BSSIDs, and low basic rates (802.11b) enabled.', fix: ['Disable 802.11b rates (1, 2, 5.5 and 11 Mb/s) where no 802.11b clients remain; raise the lowest basic rate.', 'Reduce the number of SSIDs, and co-channel APs on 2.4 GHz.'], verify: [], filter: `wlan.fc.type==0 && wlan_radio.channel==${ch.ch}`, times: [], rank: ch.mgmtAirPct });
+      if (ch.ctsSelfAp >= 50 && ch.ch <= 14) ctx.add({ sev: 'LOW', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team', title: `Protection active on channel ${ch.ch}: ${ch.ctsSelfAp.toLocaleString()} CTS-to-self frames from APs`,
+        summary: 'APs send CTS-to-self before their frames to keep older stations quiet, typically because an 802.11b station or neighbour was heard. Protection adds overhead to every protected frame.',
+        affected: [], evidence: [`${ch.ctsSelf.toLocaleString()} CTS without a matching RTS on channel ${ch.ch}, ${ch.ctsSelfAp.toLocaleString()} addressed to an AP (CTS-to-self)`], cause: '802.11b clients or neighbours present, or protection forced on.', fix: ['Find and retire 802.11b devices, or move them to a separate SSID/band.'], verify: [], filter: 'wlan.fc.type_subtype==0x1c', times: [], rank: ch.ctsSelfAp });
     }
     // high retries per channel
     for (const ch of W.channels) {
@@ -4521,8 +4589,14 @@ function analyzer(opts, progress, total) {
   let lastProg = 0;
 
   let reader = null;
-  const onFrame = (ts, d, orig, lt, iface) => {
+  const pcom = [];
+  let malformed = 0, malformedFirst = null;
+  const onFrame = (ts, d, orig, lt, iface, com) => {
+    try { frame(ts, d, orig, lt, iface, com); } catch (e) { malformed++; if (malformedFirst === null) malformedFirst = { n, msg: String(e && e.message || e) }; }
+  };
+  const frame = (ts, d, orig, lt, iface, com) => {
     n++;
+    if (com && pcom.length < 3000) pcom.push({ n, t: ts, text: com.slice(0, 600) });
     if (ctx.firstTs === null) ctx.firstTs = ts;
     if (ts < ctx.firstTs) ctx.firstTs = ts;
     if (ctx.lastTs === null || ts > ctx.lastTs) ctx.lastTs = ts;
@@ -4535,7 +4609,8 @@ function analyzer(opts, progress, total) {
     const prev = dupMap.get(h);
     if (prev && ts - prev.ts < 0.002 && prev.len === d.length && prev.h2 === h2) { dups++; if (dups <= 100000) inc(dupBySrc, '?'); prev.dupCount++; return; }
     dupMap.set(h, { ts, len: d.length, h2, dupCount: 0 });
-    if (dupMap.size > 60000) { for (const [k, v] of dupMap) if (ts - v.ts > 0.01) dupMap.delete(k); }
+    // oldest-first eviction (Map keeps insertion order): constant cost even when timestamps do not advance
+    if (dupMap.size > 60000) { let k = 0; for (const key of dupMap.keys()) { dupMap.delete(key); if (++k >= 20000) break; } }
     if (d.length < orig) truncated++;
     p.len = orig;
     {
@@ -4684,6 +4759,13 @@ function analyzer(opts, progress, total) {
   // Within a severity, problems that hit the whole segment come first, then per-service ones.
   const PRIO = ['dhcp', 'dns', 'wifi', 'roam', 'tcploss', 'lan', 'ipv6', 'mtu', 'routing', 'redund', 'auth', 'tls', 'http', 'window', 'app', 'voip', 'air', 'vpn', 'tcpconn', 'latency', 'icmp', 'security', 'misc', 'capture'];
   ctx.findings.sort((a, b) => SEV_ORDER[a.sev] - SEV_ORDER[b.sev] || PRIO.indexOf(a.area) - PRIO.indexOf(b.area) || b.rank - a.rank);
+  // keep the report usable on captures that mix thousands of unrelated tests: at most 150 findings per area
+  {
+    const per = new Map(), kept = [], dropped = new Map();
+    for (const f of ctx.findings) { const c = (per.get(f.area) || 0) + 1; per.set(f.area, c); if (c <= 150) kept.push(f); else inc(dropped, f.area); }
+    for (const [a, k] of dropped) kept.push({ sev: 'INFO', area: a, domain: 'Report', owner: 'Nobody', title: `${k} more findings in area "${a}" not listed`, summary: 'The capture produced more than 150 findings in this area; only the most severe 150 are listed. Filter the capture (for example by host, VLAN or time) and analyse the parts separately for the full list.', affected: [], evidence: [], cause: '-', fix: [], verify: [], filter: '', times: [], rank: 0 });
+    ctx.findings.length = 0; ctx.findings.push(...kept);
+  }
   ctx.findings.forEach((f, i) => {
     f.id = 'F' + (i + 1);
     f.times = (f.times || []).filter((x) => typeof x === 'number').sort((a, b) => a - b);
@@ -4722,7 +4804,7 @@ function analyzer(opts, progress, total) {
     routing: S.ctrl ? [S.ctrl.ospf && plural(S.ctrl.ospf, 'OSPF router'), S.ctrl.eigrp && plural(S.ctrl.eigrp, 'EIGRP router'), S.ctrl.bgp && plural(S.ctrl.bgp, 'BGP session'), S.ctrl.bfd && plural(S.ctrl.bfd, 'BFD session')].filter(Boolean).join(', ') || (S.ctrl.routing ? plural(S.ctrl.routing, 'routing protocol packet') : '') : '',
     redund: S.ctrl ? [S.ctrl.fhrp && plural(S.ctrl.fhrp, 'HSRP/VRRP group'), S.ctrl.stp && plural(S.ctrl.stp, 'spanning tree instance')].filter(Boolean).join(', ') : '',
     auth: S.ctrl ? [S.ctrl.eap && plural(S.ctrl.eap, '802.1X supplicant'), S.ctrl.radius && plural(S.ctrl.radius, 'RADIUS server')].filter(Boolean).join(', ') || (S.ctrl.auth ? plural(S.ctrl.auth, 'authentication message') : '') : '',
-    security: '', misc: '', capture: `${dups} duplicate frames, ${truncated} truncated, ${tcpMissed} TCP segments missed by the capture`,
+    security: '', misc: '', capture: `${dups} duplicate frames, ${truncated} truncated, ${tcpMissed} TCP segments missed by the capture${malformed ? `, ${malformed} malformed frames skipped` : ''}`,
   };
   const health = AREAS.map(([k, label]) => {
     const fs = ctx.findings.filter((f) => f.area === k && f.sev !== 'INFO');
@@ -4747,7 +4829,10 @@ function analyzer(opts, progress, total) {
     if (all.length > k) { const rest = all.slice(k); top.push({ other: rest.length, bytes: rest.reduce((a, x) => a + x[1][0], 0), pkts: rest.reduce((a, x) => a + x[1][1], 0) }); }
     return top;
   };
-  const hosts = Array.from(ctx.hosts.values()).filter((h) => h.txPkts + h.rxPkts > 0).map((h) => {
+  // full detail for the 2,000 busiest hosts; the rest is counted (keeps results small enough for the browser)
+  const hostsAll = Array.from(ctx.hosts.values()).filter((h) => h.txPkts + h.rxPkts > 0).sort((a, b) => b.txBytes + b.rxBytes - a.txBytes - a.rxBytes);
+  const hostsMore = Math.max(0, hostsAll.length - 2000);
+  const hosts = hostsAll.slice(0, 2000).map((h) => {
     const m = h.macs.size ? mode(h.macs) : null;
     const local = ctx.localIps ? ctx.localIps.has(h.ip) : isPrivate4(h.ip);
     return { ip: h.ip, name: ctx.nameOf(h.ip), mac: local && m !== ctx.gwMac || h.ip === ctx.gwIp ? m : null, vendor: local ? vendor(m) : '', role: h.ip === ctx.gwIp ? 'gateway' : local ? 'local' : isMulticastIP(h.ip) || h.ip === '255.255.255.255' ? 'multicast/broadcast' : 'remote',
@@ -4765,13 +4850,14 @@ function analyzer(opts, progress, total) {
   return {
     tool: 'PcapTriage', version: VERSION, generated: new Date().toISOString(),
     file: { name: opts.name || '', size: reader.fed, format: info.format, interfaces: (info.interfaces || []).map((i) => ({ ...i, linktypeName: LT_NAMES[i.linktype] || 'linktype ' + i.linktype })),
+      packetComments: pcom.map((x) => ({ n: x.n, t: +(x.t - ctx.firstTs).toFixed(6), text: x.text })),
       comments: info.comments || [], application: info.application || '', hardware: info.hardware || '', os: info.os || '', truncatedFile: !!info.truncatedFile },
     summary: { frames: n, bytes, start: ctx.firstTs, end: ctx.lastTs, duration: ctx.lastTs - ctx.firstTs, hosts: hosts.length, undecoded,
       protocols: Object.fromEntries(Array.from(protoCount).sort((a, b) => b[1] - a[1])), gateway: ctx.gwIp ? { ip: ctx.gwIp, mac: ctx.gwMac } : ctx.gwMac ? { ip: null, mac: ctx.gwMac } : null,
       lan: ctx.lanPrefix ? ctx.lanPrefix + '/' + ctx.lanLen : null, capturePoint: ctx.capturePoint },
     wifi: wifi.W || null,
     verdict, score, counts: cnt, owners: Object.fromEntries(owners), findings: ctx.findings, health, hosts, conversations: convs, rtpStreams: ctx.rtpStreams || [],
-    series: series.map((x) => x[1]), bytesPerSec: series.map((x) => x[0]), stats: { ...ctx.stats, tcp: S.tcp ? { ...S.tcp, rtts: undefined } : undefined },
+    hostsMore, ...(() => { const k = Math.max(1, Math.ceil(series.length / 20000)); const ds = (i) => { const o = []; for (let a = 0; a < series.length; a += k) { let t = 0; for (let b = a; b < Math.min(series.length, a + k); b++) t += series[b][i]; o.push(Math.round(t / k)); } return o; }; return { series: ds(1), bytesPerSec: ds(0), seriesStep: k }; })(), stats: { ...ctx.stats, tcp: S.tcp ? { ...S.tcp, rtts: undefined } : undefined },
   };
   };
   return { push, finish };
@@ -4801,8 +4887,384 @@ async function analyzeStream(read, total, opts, progress) {
   return A.finish();
 }
 
-const PcapTriage = { analyze, analyzeStream, VERSION, ouiReady, vendor };
+const PcapTriage = { analyze, analyzeStream, sanitizeStream, VERSION, ouiReady, vendor };
 if (typeof module !== 'undefined' && module.exports) module.exports = PcapTriage;
+
+// Capture sanitizer: rewrites identifiers so a capture can be shown or shared in a demo.
+// MACs, IPv4/IPv6 addresses, SSIDs, DHCP host names, DNS names and TLS server names (SNI) are
+// replaced consistently (same input, same output within one run) with a secret random key.
+// Lengths never change, checksums and the 802.11 FCS are recomputed, capture metadata is dropped.
+
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b, s, e) { let c = 0xffffffff; for (let i = s; i < e; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+function csum16(b, s, e, init) { let sum = init || 0; for (let i = s; i + 1 < e; i += 2) sum += (b[i] << 8) | b[i + 1]; if ((e - s) & 1) sum += b[e - 1] << 8; while (sum >> 16) sum = (sum & 0xffff) + (sum >> 16); return sum; }
+
+function sanitizer(opts) {
+  opts = opts || {};
+  const keepOui = !!opts.keepOui, doNames = opts.names !== false, strip = !!opts.stripPayload, keepComments = !!opts.keepComments;
+  let key = opts.seed ? Array.from(String(opts.seed)).reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 0x811c9dc5) : 0;
+  const k32 = new Uint32Array(4);
+  if (opts.seed) { for (let i = 0; i < 4; i++) { key = Math.imul(key ^ (key >>> 15), 0x2c1b3c6d) >>> 0; k32[i] = key; } }
+  else if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(k32);
+  else for (let i = 0; i < 4; i++) k32[i] = (Math.random() * 4294967296) >>> 0;
+  // keyed mixing of a byte string into n pseudo-random bytes
+  const mix = (bytes, n, tag) => {
+    const out = new Uint8Array(n);
+    for (let blk = 0; blk * 4 < n; blk++) {
+      let h = (k32[blk & 3] ^ Math.imul(tag + 1, 0x9e3779b1) ^ blk) >>> 0;
+      for (let i = 0; i < bytes.length; i++) { h = Math.imul(h ^ bytes[i], 0x01000193) >>> 0; h ^= h >>> 13; }
+      h = Math.imul(h ^ k32[(blk + 1) & 3], 0x85ebca6b) >>> 0; h ^= h >>> 16; h = Math.imul(h, 0xc2b2ae35) >>> 0; h ^= h >>> 15;
+      for (let j = 0; j < 4 && blk * 4 + j < n; j++) out[blk * 4 + j] = (h >>> (8 * j)) & 255;
+    }
+    return out;
+  };
+  const maps = { mac: new Map(), ip: new Map(), name: new Map() };
+  const hex = (b, s, n, sep) => Array.from(b.subarray(s, s + n)).map((x) => x.toString(16).padStart(2, '0')).join(sep);
+  const isZero = (b, s, n) => { for (let i = 0; i < n; i++) if (b[s + i]) return false; return true; };
+  // ---- MAC: keep group addresses; keep OUI if asked, otherwise a locally administered address
+  function mapMac(b, o) {
+    if (o + 6 > b.length || (b[o] & 1) || isZero(b, o, 6)) return;
+    const k = hex(b, o, 6, ':');
+    let v = maps.mac.get(k);
+    if (!v) {
+      const h = mix(b.subarray(o, o + 6), 6, 1);
+      v = keepOui && !(b[o] & 2) ? [b[o], b[o + 1], b[o + 2], h[3], h[4], h[5]] : [((h[0] & 0xfc) | 0x02), h[1], h[2], h[3], h[4], h[5]];
+      maps.mac.set(k, v);
+    }
+    for (let i = 0; i < 6; i++) b[o + i] = v[i];
+  }
+  // ---- IPv4: keep special ranges, keep the last octet, map each /24 consistently
+  function mapIp4(b, o) {
+    if (o + 4 > b.length) return;
+    const a = b[o], c = b[o + 1];
+    if (a === 0 || a === 127 || a >= 224) return;
+    const k = b[o] + '.' + b[o + 1] + '.' + b[o + 2];
+    let v = maps.ip.get(k);
+    if (!v) {
+      const priv = a === 10 || (a === 172 && c >= 16 && c <= 31) || (a === 192 && c === 168) || (a === 100 && c >= 64 && c <= 127) || (a === 169 && c === 254);
+      const h = mix(b.subarray(o, o + 3), 3, 2);
+      v = a === 169 && c === 254 ? [169, 254, h[2]] : priv ? [10, h[0], h[1]] : [198, 18 + (h[0] & 1), h[1]];
+      maps.ip.set(k, v);
+    }
+    b[o] = v[0]; b[o + 1] = v[1]; b[o + 2] = v[2];
+  }
+  // ---- IPv6: keep multicast and unspecified/loopback; link-local keeps fe80::/64; others get a ULA prefix
+  function mapIp6(b, o) {
+    if (o + 16 > b.length || b[o] === 0xff || isZero(b, o, 15)) return;
+    const k = hex(b, o, 16, '');
+    let v = maps.ip.get(k);
+    if (!v) {
+      const ll = b[o] === 0xfe && (b[o + 1] & 0xc0) === 0x80;
+      const p = ll ? [0xfe, 0x80, 0, 0, 0, 0, 0, 0] : [0xfd, ...mix(b.subarray(o, o + 8), 7, 3)];
+      v = [...p, ...mix(b.subarray(o, o + 16), 8, 4)];
+      maps.ip.set(k, v);
+    }
+    for (let i = 0; i < 16; i++) b[o + i] = v[i];
+  }
+  // ---- names: same length, letters and digits only, consistent per original
+  const AL = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  function mapName(b, o, n, kind) {
+    if (!doNames || n <= 0 || o + n > b.length || isZero(b, o, n)) return;
+    const orig = b.subarray(o, o + n), k = kind + ':' + ascii(b, o, n);
+    let v = maps.name.get(k);
+    if (!v) {
+      const h = mix(orig, Math.max(n, 4), 5 + kind.length);
+      const prefix = kind === 'ssid' ? 'SSID' : kind === 'host' ? 'host' : '';
+      const s = (prefix && n >= prefix.length + 3 ? prefix + '-' : '') + Array.from(h).map((x) => AL[x % 36]).join('');
+      v = Array.from(s.slice(0, n)).map((ch) => ch.charCodeAt(0));
+      maps.name.set(k, v);
+    }
+    for (let i = 0; i < n; i++) b[o + i] = v[i];
+  }
+  const fullNames = new Map();   // original dotted name -> sanitized (same length), for HTTP Host, certificates, SIP
+  function mapDnsName(b, o, end, base) {
+    const start = o, origLabels = [];
+    const res = mapDnsNameInner(b, o, end, base, origLabels);
+    if (origLabels.length >= 2 && fullNames.size < 400) {
+      const orig = origLabels.map((x) => x[0]).join('.'), now = origLabels.map((x) => ascii(b, x[1], x[2])).join('.');
+      if (orig !== now && orig.length >= 6) {
+        fullNames.set(orig.toLowerCase(), now);
+        // parent domains too (corp.example from portal.corp.example), so certificates and Host headers match
+        for (let i = 1; i < origLabels.length - 1; i++) { const o2 = origLabels.slice(i).map((x) => x[0]).join('.').toLowerCase(), n2 = now.split('.').slice(i).join('.'); if (o2.length >= 6 && !fullNames.has(o2) && fullNames.size < 400) fullNames.set(o2, n2); }
+      }
+    }
+    return res;
+  }
+  function mapDnsNameInner(b, o, end, base, labels) {
+    for (let g = 0; o < end && g < 128; g++) {
+      const l = b[o];
+      if (l === 0) return o + 1;
+      if ((l & 0xc0) === 0xc0) return o + 2;
+      if (o + 1 + l > end) return end;
+      // keep the top-level label and in-addr.arpa / ip6.arpa so the name stays recognisable as a name
+      const isLast = b[o + 1 + l] === 0;
+      const lab = ascii(b, o + 1, l).toLowerCase();
+      labels.push([ascii(b, o + 1, l), o + 1, l]);
+      if (!isLast && lab !== 'in-addr' && lab !== 'ip6' && lab !== 'arpa' && lab !== '_tcp' && lab !== '_udp' && lab !== 'local') mapName(b, o + 1, l, 'dns');
+      o += 1 + l;
+    }
+    return o;
+  }
+  function dns(b, o, end) {
+    if (o + 12 > end) return;
+    const qd = u16(b, o + 4), an = u16(b, o + 6) + u16(b, o + 8) + u16(b, o + 10);
+    let q = o + 12;
+    for (let i = 0; i < qd && q < end; i++) { q = mapDnsName(b, q, end, o); q += 4; }
+    for (let i = 0; i < an && q < end; i++) {
+      q = mapDnsName(b, q, end, o);
+      if (q + 10 > end) return;
+      const type = u16(b, q), rdl = u16(b, q + 8), rd = q + 10;
+      if (type === 1 && rdl === 4) mapIp4(b, rd);
+      else if (type === 28 && rdl === 16) mapIp6(b, rd);
+      else if (type === 5 || type === 2 || type === 12) mapDnsName(b, rd, Math.min(end, rd + rdl), o);
+      q = rd + rdl;
+    }
+  }
+  function mapDotted(b, s, n) {
+    // a dotted name as text (DHCP domain, certificates): same label mapping as DNS, top-level label kept
+    let start = s;
+    const labels = [];
+    for (let i = s; i <= s + n; i++) if (i === s + n || b[i] === 0x2e) { labels.push([start, i - start]); start = i + 1; }
+    labels.slice(0, -1).forEach(([o, l]) => { const lab = ascii(b, o, l).toLowerCase(); if (l && lab !== 'local') mapName(b, o, l, 'dns'); });
+  }
+  function dhcp(b, o, end) {
+    if (o + 240 > end) return;
+    for (const off of [12, 16, 20, 24]) mapIp4(b, o + off);
+    if (b[o + 1] === 1 && b[o + 2] === 6) mapMac(b, o + 28);
+    for (let q = o + 240; q + 2 <= end;) {
+      const t = b[q]; if (t === 255) break; if (t === 0) { q++; continue; }
+      const l = b[q + 1], v = q + 2;
+      if (t === 50 || t === 54 || t === 28) mapIp4(b, v);
+      else if (t === 3 || t === 6 || t === 42 || t === 44) for (let i = 0; i + 4 <= l; i += 4) mapIp4(b, v + i);
+      else if (t === 12) mapName(b, v, l, 'host');
+      else if (t === 15) mapDotted(b, v, l);
+      else if (t === 81 && l > 3) mapName(b, v + 3, l - 3, 'host');
+      else if (t === 61 && l === 7 && b[v] === 1) mapMac(b, v + 1);
+      q = v + l;
+    }
+  }
+  function tlsSni(b, o, end) {
+    // ClientHello: record header 5, handshake 4, version 2, random 32, session id, cipher suites, compression, extensions
+    if (o + 43 > end || b[o] !== 0x16 || b[o + 5] !== 1) return;
+    let q = o + 43; q += 1 + b[q]; if (q + 2 > end) return; q += 2 + u16(b, q); if (q + 1 > end) return; q += 1 + b[q]; if (q + 2 > end) return;
+    const ee = Math.min(end, q + 2 + u16(b, q)); q += 2;
+    while (q + 4 <= ee) {
+      const t = u16(b, q), l = u16(b, q + 2);
+      if (t === 0 && q + 9 <= ee) { const nl = Math.min(u16(b, q + 7), ee - q - 9), o0 = ascii(b, q + 9, nl); const known = fullNames.get(o0.toLowerCase()); if (known) for (let i = 0; i < nl; i++) b[q + 9 + i] = known.charCodeAt(i); else { mapName(b, q + 9, nl, 'dns'); if (fullNames.size < 400) fullNames.set(o0.toLowerCase(), ascii(b, q + 9, nl)); } }
+      q += 4 + l;
+    }
+  }
+  function payloadNames(b, s, e) {
+    if (!doNames || !fullNames.size || e <= s) return;
+    const n = Math.min(e, s + 16384), txt = ascii(b, s, n - s).toLowerCase();
+    for (const [o, v] of fullNames) { let i = txt.indexOf(o); while (i >= 0) { for (let j = 0; j < v.length; j++) b[s + i + j] = v.charCodeAt(j); i = txt.indexOf(o, i + o.length); } }
+  }
+  function macsAnywhere(b, s, e) {
+    // any byte run equal to an already mapped MAC (ND options, client IDs, vendor fields)
+    if (!maps.mac.size || maps.mac.size > 20000) return;
+    for (let i = s; i + 6 <= e; i++) {
+      if (b[i] & 1) continue;
+      const k = hex(b, i, 6, ':'), v = maps.mac.get(k);
+      if (v) { for (let j = 0; j < 6; j++) b[i + j] = v[j]; i += 5; }
+    }
+  }
+  const RX4 = /(^|[^0-9.])((?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3})(?![0-9.])/g;
+  function sipText(b, s, e) {
+    // returns a new payload with dotted IPv4 addresses mapped (lengths may change) and Content-Length fixed, or null
+    const txt = ascii(b, s, e - s);
+    const isSip = /^(INVITE|ACK|BYE|CANCEL|OPTIONS|REGISTER|PRACK|UPDATE|INFO|NOTIFY|SUBSCRIBE|REFER|MESSAGE|SIP\/2\.0) /.test(txt);
+    if (!isSip) { let pr = 0; for (let i = 0; i < txt.length; i++) { const c = txt.charCodeAt(i); if ((c >= 32 && c < 127) || c === 9 || c === 10 || c === 13) pr++; } if (txt.length < 8 || pr / txt.length < 0.9 || !RX4.test(txt)) { RX4.lastIndex = 0; return null; } RX4.lastIndex = 0; }
+    const conv = (str) => str.replace(RX4, (m, pre, ip) => { const a = ip.split('.').map(Number), t = new Uint8Array(a); mapIp4(t, 0); return pre + Array.from(t).join('.'); });
+    const cut = txt.indexOf('\r\n\r\n');
+    let head = cut >= 0 ? txt.slice(0, cut) : txt, body = cut >= 0 ? txt.slice(cut + 4) : '';
+    head = conv(head); body = conv(body);
+    if (cut >= 0 && isSip) head = head.replace(/^(Content-Length|l)\s*:\s*\d+/im, (m) => m.replace(/\d+$/, String(body.length)));
+    const out = cut >= 0 ? head + '\r\n\r\n' + body : head;
+    return Uint8Array.from(out, (c) => c.charCodeAt(0) & 255);
+  }
+  // ---- per-frame rewrite; returns the number of bytes to keep (payload stripping shortens the frame)
+  const P = {};
+  function ipLayer(b, base, lt) {
+    // b is a copy of the frame; decodeFrame fills offsets relative to P.d (a view on b)
+    if (!decodeFrame(b, lt, P)) return -1;
+    const d = P.d, rel = d.byteOffset - b.byteOffset;
+    if (P.arp) { const a = P.l2off; mapMac(d, a + 8); mapIp4(d, a + 14); mapMac(d, a + 18); mapIp4(d, a + 24); return -1; }
+    if (!P.ipv) return -1;
+    const ip = P.ipOff;
+    // remember whether the original checksums were valid: invalid ones (offload artefacts) stay invalid
+    const ipBad = P.ipv === 4 && csum16(d, ip, ip + (d[ip] & 15) * 4) !== 0xffff;
+    let l4Bad = false, l4Orig = -1;
+    if ((P.proto === 6 || P.proto === 17) && !P.frag && P.l4end <= d.length) {
+      const co = P.l4 + (P.proto === 6 ? 16 : 6); l4Orig = u16(d, co);
+      if (!(P.proto === 17 && P.ipv === 4 && l4Orig === 0)) {
+        let ps = P.ipv === 4 ? csum16(d, ip + 12, ip + 20, 0) : csum16(d, ip + 8, ip + 40, 0); ps += P.proto + (P.l4end - P.l4); while (ps >> 16) ps = (ps & 0xffff) + (ps >> 16);
+        l4Bad = csum16(d, P.l4, P.l4end, ps) !== 0xffff;
+      }
+    }
+    if (P.ipv === 4) { mapIp4(d, ip + 12); mapIp4(d, ip + 16); } else { mapIp6(d, ip + 8); mapIp6(d, ip + 24); }
+    if (P.proto === 58 && P.l4 + 8 <= d.length) {
+      const t = d[P.l4], end6 = Math.min(d.length, P.l4end || d.length);
+      if (t === 135 || t === 136) mapIp6(d, P.l4 + 8);
+      const o0 = t === 133 ? 8 : t === 134 ? 16 : t === 135 || t === 136 ? 24 : t === 137 ? 40 : -1;
+      for (let q = P.l4 + o0; o0 >= 0 && q + 8 <= end6;) { const ot = d[q], ol = d[q + 1] * 8; if (!ol) break; if ((ot === 1 || ot === 2) && ol >= 8) mapMac(d, q + 2); if (ot === 3 && ol >= 32) mapIp6(d, q + 16); q += ol; }
+    }
+    let keep = -1;
+    if (P.pl > 0 && !P.frag) {
+      const end = Math.min(d.length, P.l4end || d.length);
+      const ports = [P.sport, P.dport];
+      if (P.proto === 17 && (ports.includes(53) || ports.includes(5353) || ports.includes(5355))) dns(d, P.pl, end);
+      else if (P.proto === 17 && (ports.includes(67) || ports.includes(68))) dhcp(d, P.pl, end);
+      else if (P.proto === 6 && P.plen > 0) { tlsSni(d, P.pl, end); payloadNames(d, P.pl, end); macsAnywhere(d, P.pl, end); if (strip) keep = rel + P.pl; }
+      else if (P.proto === 17 && !strip && P.plen > 0) { payloadNames(d, P.pl, end); macsAnywhere(d, P.pl, end); }
+      else if (P.proto === 17 && strip && P.plen > 0) keep = rel + P.pl;
+    }
+    // checksums (only when the whole datagram is present and not stripped)
+    if (P.ipv === 4 && !ipBad) { d[ip + 10] = 0; d[ip + 11] = 0; const c = (~csum16(d, ip, ip + (d[ip] & 15) * 4)) & 0xffff; d[ip + 10] = c >> 8; d[ip + 11] = c & 255; }
+    if ((P.proto === 6 || P.proto === 17) && !P.frag && P.l4end <= d.length && keep < 0 && !l4Bad) {
+      const co = P.l4 + (P.proto === 6 ? 16 : 6), l4len = P.l4end - P.l4;
+      if (!(P.proto === 17 && P.ipv === 4 && u16(d, co) === 0)) {
+        d[co] = 0; d[co + 1] = 0;
+        let ps = 0;
+        if (P.ipv === 4) ps = csum16(d, ip + 12, ip + 20, 0); else ps = csum16(d, ip + 8, ip + 40, 0);
+        ps += P.proto + l4len; while (ps >> 16) ps = (ps & 0xffff) + (ps >> 16);
+        let c = (~csum16(d, P.l4, P.l4end, ps)) & 0xffff; if (P.proto === 17 && c === 0) c = 0xffff;
+        d[co] = c >> 8; d[co + 1] = c & 255;
+      }
+    }
+    return keep;
+  }
+  function wlan(b, lt) {
+    let rl = 0, fcs = false, fcsAt = -1;
+    if (lt === 127) {
+      if (b.length < 8) return b.length;
+      rl = b[2] | (b[3] << 8);
+      const present = (b[4] | (b[5] << 8) | (b[6] << 16) | (b[7] << 24)) >>> 0;
+      if (present & 2) { let fo = 8, pr = present, q = 4; while (pr & 0x80000000) { pr = (b[q + 4] | (b[q + 5] << 8) | (b[q + 6] << 16) | (b[q + 7] << 24)) >>> 0; q += 4; fo += 4; } if (present & 1) { fo = (fo + 7) & ~7; fo += 8; } if (fo < rl && (b[fo] & 0x10)) { fcs = true; fcsAt = fo; } }
+    }
+    const end = fcs ? b.length - 4 : b.length, w = rl;
+    if (end - w < 10) return b.length;
+    const fc0 = b[w], fc1 = b[w + 1], type = (fc0 >> 2) & 3, sub = fc0 >> 4;
+    mapMac(b, w + 4);
+    if (type === 1) { if (end - w >= 16 && sub !== 12 && sub !== 13) mapMac(b, w + 10); }
+    else if (end - w >= 24) {
+      mapMac(b, w + 10); mapMac(b, w + 16);
+      if (type === 2 && (fc1 & 3) === 3 && end - w >= 30) mapMac(b, w + 24);
+      if (type === 0 && !(fc1 & 0x40)) {
+        const body = w + 24 + ((fc1 & 0x80) ? 4 : 0);
+        const ies = sub === 8 || sub === 5 ? body + 12 : sub === 4 ? body : sub === 0 ? body + 4 : sub === 2 ? body + 10 : sub === 1 || sub === 3 ? body + 6 : -1;
+        for (let q = ies; ies >= 0 && q + 2 <= end;) {
+          const id = b[q], l = b[q + 1]; if (q + 2 + l > end) break;
+          if (id === 0) mapName(b, q + 2, l, 'ssid');
+          else if (id === 52) for (let r = q + 2; r + 13 <= q + 2 + l;) { mapMac(b, r + 2); r += 2 + b[r + 1]; }
+          else if (id === 133 && l >= 26) mapName(b, q + 12, 15, 'host');
+          q += 2 + l;
+        }
+        if (sub === 2 && body + 10 <= end) mapMac(b, body + 4);
+      }
+    }
+    let keep = b.length;
+    if (type === 2 && !(fc1 & 0x40)) { const k = ipLayer(b, 0, lt); if (k >= 0) keep = k; }
+    if (fcs && keep < b.length) b[fcsAt] &= ~0x10;
+    if (fcs && keep === b.length) { const c = crc32(b, rl, end); b[end] = c & 255; b[end + 1] = (c >>> 8) & 255; b[end + 2] = (c >>> 16) & 255; b[end + 3] = c >>> 24; }
+    return keep;
+  }
+  const P2 = {};
+  function sumsValid(buf, lt) {
+    if (!decodeFrame(buf, lt, P2) || !P2.ipv) return { ip: true, l4: true };
+    const d = P2.d, ip = P2.ipOff, r = { ip: P2.ipv !== 4 || csum16(d, ip, ip + (d[ip] & 15) * 4) === 0xffff, l4: true };
+    if ((P2.proto === 6 || P2.proto === 17) && !P2.frag && P2.l4end <= d.length) {
+      const co = P2.l4 + (P2.proto === 6 ? 16 : 6);
+      if (!(P2.proto === 17 && P2.ipv === 4 && u16(d, co) === 0)) { let ps = P2.ipv === 4 ? csum16(d, ip + 12, ip + 20, 0) : csum16(d, ip + 8, ip + 40, 0); ps += P2.proto + (P2.l4end - P2.l4); while (ps >> 16) ps = (ps & 0xffff) + (ps >> 16); r.l4 = csum16(d, P2.l4, P2.l4end, ps) === 0xffff; }
+    }
+    return r;
+  }
+  function fixSums(buf, lt, want) {
+    if (!decodeFrame(buf, lt, P2) || !P2.ipv) return;
+    const d = P2.d, ip = P2.ipOff;
+    if (P2.ipv === 4 && want.ip) { d[ip + 10] = 0; d[ip + 11] = 0; const c = (~csum16(d, ip, ip + (d[ip] & 15) * 4)) & 0xffff; d[ip + 10] = c >> 8; d[ip + 11] = c & 255; }
+    if ((P2.proto === 6 || P2.proto === 17) && want.l4 && P2.l4end <= d.length) {
+      const co = P2.l4 + (P2.proto === 6 ? 16 : 6);
+      d[co] = 0; d[co + 1] = 0; let ps = P2.ipv === 4 ? csum16(d, ip + 12, ip + 20, 0) : csum16(d, ip + 8, ip + 40, 0); ps += P2.proto + (P2.l4end - P2.l4); while (ps >> 16) ps = (ps & 0xffff) + (ps >> 16);
+      let c = (~csum16(d, P2.l4, P2.l4end, ps)) & 0xffff; if (P2.proto === 17 && c === 0) c = 0xffff; d[co] = c >> 8; d[co + 1] = c & 255;
+    }
+  }
+  function sipRebuild(b, lt) {
+    if (lt === 127 || lt === 105 || !decodeFrame(b, lt, P) || P.proto !== 17 || P.frag || !P.ipv || P.pl < 0 || P.d !== b) return null;
+    if ([53, 5353, 5355, 67, 68, 123, 161, 162, 500, 4500, 1812, 1813].some((x) => x === P.sport || x === P.dport) || P.plen <= 0) return null;
+    const end = Math.min(b.length, P.l4end || b.length), np = sipText(b, P.pl, end);
+    if (!np) return null;
+    const out = new Uint8Array(P.pl + np.length + (b.length - end)); out.set(b.subarray(0, P.pl)); out.set(np, P.pl); out.set(b.subarray(end), P.pl + np.length);
+    const ip = P.ipOff, ul = 8 + np.length;
+    out[P.l4 + 4] = ul >> 8; out[P.l4 + 5] = ul & 255;
+    if (P.ipv === 4) { const tl = (out[ip] & 15) * 4 + ul; out[ip + 2] = tl >> 8; out[ip + 3] = tl & 255; } else { out[ip + 4] = ul >> 8; out[ip + 5] = ul & 255; }
+    fixSums(out, lt, sumsValid(b, lt));
+    return out;
+  }
+  let rebuilt = false;
+  function rewrite(d, lt) {
+    let b = d.slice();
+    rebuilt = false;
+    { const r = sipRebuild(b, lt); if (r) { b = r; rebuilt = true; } }
+    let keep = b.length;
+    try {
+      if (lt === 127 || lt === 105) keep = wlan(b, lt);
+      else {
+        if (lt === 1 && b.length >= 14) { mapMac(b, 0); mapMac(b, 6); }
+        else if (lt === 113 && b.length >= 16 && u16(b, 4) === 6) mapMac(b, 6);
+        else if (lt === 276 && b.length >= 20 && b[11] === 6) mapMac(b, 12);
+        const k = ipLayer(b, 0, lt); if (k >= 0) keep = k;
+      }
+    } catch (e) { /* leave the frame as rewritten so far */ }
+    return keep < b.length ? b.subarray(0, keep) : b;
+  }
+  // ---- pcapng writer
+  const out = [], ifs = new Map();
+  const blk = (type, body) => { const len = 12 + body.length; const a = new Uint8Array(len), v = new DataView(a.buffer); v.setUint32(0, type, true); v.setUint32(4, len, true); a.set(body, 8); v.setUint32(len - 4, len, true); return a; };
+  const optB = (code, bytes) => { const l = bytes.length, pad = (4 - (l % 4)) % 4, a = new Uint8Array(4 + l + pad), v = new DataView(a.buffer); v.setUint16(0, code, true); v.setUint16(2, l, true); a.set(bytes, 4); return a; };
+  const cat = (arr) => { const n = arr.reduce((s, x) => s + x.length, 0), a = new Uint8Array(n); let o = 0; for (const x of arr) { a.set(x, o); o += x.length; } return a; };
+  { const h = new Uint8Array(16), v = new DataView(h.buffer); v.setUint32(0, 0x1a2b3c4d, true); v.setUint16(4, 1, true); v.setUint16(6, 0, true); v.setInt32(8, -1, true); v.setInt32(12, -1, true);
+    out.push(blk(0x0a0d0d0a, cat([h, optB(4, new TextEncoder().encode('PcapTriage sanitizer')), new Uint8Array(4)]))); }
+  let frames = 0, bytes = 0;
+  const onFrame = (ts, d, orig, lt, iface, com) => {
+    let id = ifs.get(iface + ':' + lt);
+    if (id === undefined) {
+      id = ifs.size; ifs.set(iface + ':' + lt, id);
+      const h = new Uint8Array(8), v = new DataView(h.buffer); v.setUint16(0, lt, true); v.setUint32(4, 262144, true);
+      out.push(blk(1, cat([h, optB(9, new Uint8Array([9])), new Uint8Array(4)])));
+    }
+    const pkt = rewrite(d, lt);
+    // a text rewrite changed the frame length: the original length follows it (stripping keeps the original length)
+    if (rebuilt && orig === d.length) orig = pkt.length; else if (rebuilt) orig += pkt.length - d.length;
+    const ns = BigInt(Math.round(ts * 1e6)) * 1000n;
+    const h = new Uint8Array(20), v = new DataView(h.buffer);
+    v.setUint32(0, id, true); v.setUint32(4, Number(ns >> 32n), true); v.setUint32(8, Number(ns & 0xffffffffn), true); v.setUint32(12, pkt.length, true); v.setUint32(16, orig, true);
+    const pad = new Uint8Array((4 - (pkt.length % 4)) % 4);
+    const parts = [h, pkt, pad];
+    if (keepComments && com) parts.push(optB(1, new TextEncoder().encode(com)), new Uint8Array(4));
+    out.push(blk(6, cat(parts)));
+    frames++; bytes += pkt.length;
+  };
+  const info = {};
+  const reader = new CaptureStream(onFrame, info);
+  return {
+    push: (chunk, final) => reader.push(chunk, final),
+    finish: () => ({
+      parts: out, frames, bytes,
+      mapping: { note: 'Original to sanitized values. Keep this file private: it reverses the sanitizing.', mac: Object.fromEntries(Array.from(maps.mac).map(([k, v]) => [k, v.map((x) => x.toString(16).padStart(2, '0')).join(':')])),
+        ipv4_24: Object.fromEntries(Array.from(maps.ip).filter(([k]) => k.includes('.')).map(([k, v]) => [k + '.x', v.join('.') + '.x'])), names: Object.fromEntries(Array.from(maps.name).map(([k, v]) => [k, String.fromCharCode(...v)])) },
+    }),
+  };
+}
+
+async function sanitizeStream(read, opts, progress, total) {
+  const S = sanitizer(opts);
+  let fed = 0;
+  let parts = [], size = 0;
+  const flush = (final) => { const m = new Uint8Array(size); let o = 0; for (const x of parts) { m.set(x, o); o += x.length; } parts = []; size = 0; S.push(m, final); };
+  for (;;) { const { done, value } = await read(); if (done) break; parts.push(value); size += value.length; fed += value.length; if (size >= 16 << 20) { flush(false); if (progress && total) progress(Math.min(0.99, fed / total)); } }
+  flush(true);
+  return S.finish();
+}
 
 </script>
 <script>
@@ -4885,6 +5347,25 @@ function runEngine(file, name) {
     w.onerror = (e) => { w.terminate(); reject(new Error(e.message || 'worker error')); };
     w.postMessage({ file, name });
   });
+}
+function sanitizeFile(file) {
+  const o = { keepOui: $('#skeepoui').checked, names: $('#snames').checked, stripPayload: $('#sstrip').checked, keepComments: $('#scomments').checked };
+  const wantMap = $('#smap').checked, msg = $('#sanmsg');
+  msg.textContent = 'Sanitizing ' + file.name + ' ...';
+  const src = ENGINE + "\nself.onmessage=async(e)=>{try{const f=e.data.file;const h=new Uint8Array(await f.slice(0,2).arrayBuffer());let st=f.stream();if(h[0]===0x1f&&h[1]===0x8b)st=st.pipeThrough(new DecompressionStream('gzip'));const rd=st.getReader();const r=await PcapTriage.sanitizeStream(()=>rd.read(),e.data.o,(x)=>self.postMessage({progress:x}),f.size);self.postMessage({done:{blob:new Blob(r.parts,{type:'application/octet-stream'}),frames:r.frames,mapping:r.mapping}});}catch(err){self.postMessage({error:String(err&&err.message||err)});}};";
+  let w;
+  try { w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); } catch (e) { msg.textContent = 'This browser cannot run the sanitizer in the background.'; return; }
+  w.onmessage = (e) => {
+    if (e.data.progress != null) msg.textContent = 'Sanitizing ' + file.name + ': ' + Math.round(e.data.progress * 100) + '%';
+    else if (e.data.done) {
+      w.terminate();
+      const base = file.name.replace(/\.gz$/i, '').replace(/\.(pcapng|pcap|cap|ntar)$/i, '');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(e.data.done.blob); a.download = base + '_sanitized.pcapng'; document.body.appendChild(a); a.click(); a.remove();
+      if (wantMap) setTimeout(() => download(base + '_sanitize_mapping.json', JSON.stringify(e.data.done.mapping, null, 1), 'application/json'), 400);
+      msg.textContent = `Done: ${e.data.done.frames.toLocaleString()} frames written to ${base}_sanitized.pcapng.`;
+    } else if (e.data.error) { w.terminate(); msg.textContent = 'Could not sanitize: ' + e.data.error; }
+  };
+  w.postMessage({ file, o });
 }
 function setProg(f) { const p = $('#prog div'); if (p) p.style.width = Math.round(f * 100) + '%'; }
 async function openFile(f) {
@@ -5004,6 +5485,7 @@ function act(a, t) {
   else if (a === 'json') download(base() + '_report.json', JSON.stringify(S.R, null, 1), 'application/json');
   else if (a === 'html') download(base() + '_report.html', htmlReport(), 'text/html');
   else if (a === 'rdoc') download(base() + '_report_document.html', reportDoc(), 'text/html');
+  else if (a === 'sanitize') { const f = $('#sfile'); f.value = ''; f.onchange = () => { if (f.files[0]) sanitizeFile(f.files[0]); }; f.click(); }
   else if (a === 'csvmenu') {
     const m = $('.menu'); if (!m) return;
     m.innerHTML = Object.entries(CSV_TABLES).map(([k, [lbl]]) => `<button data-csv="${k}">${ic('doc', 18)}${esc(lbl)}</button>`).join('');
@@ -5040,6 +5522,13 @@ async function renderStart(err) {
     <div class="drop">or drop a file anywhere on this page</div>
     <div class="prog hide" id="prog"><div></div></div>
     ${err ? `<div class="err">${esc(err)}</div>` : ''}
+  </div>
+  <div class="card"><h2>Sanitize a capture <span class="lbl">for demos and sharing, on this device</span></h2>
+    <div class="mut" style="font-size:13px;margin-bottom:10px">Replaces MAC and IP addresses, SSIDs, host names, DNS names and TLS server names with consistent pseudonyms, recomputes checksums and the 802.11 FCS, and drops capture metadata (hardware, OS, interface names). The result analyses the same way as the original.</div>
+    <div class="opts">${[['skeepoui', 'Keep the vendor part of MAC addresses (first 3 bytes)', false], ['snames', 'Replace SSIDs, host names, DNS and TLS names', true], ['sstrip', 'Remove TCP and UDP payloads (keeps headers, DNS and DHCP)', false], ['scomments', 'Keep packet comments', false], ['smap', 'Also download the mapping file (original to sanitized; keep it private)', false]].map(([id, l, on]) => `<label class="ck"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}>${l}</label>`).join('')}</div>
+    <div class="btnrow" style="margin-top:10px"><button class="pri" data-act="sanitize">${ic('open', 18)}Choose a capture to sanitize</button></div>
+    <div class="mut2" style="font-size:11.5px;margin-top:8px">Timing, sizes and traffic patterns stay as they were, and payloads are kept unless removed. Review a sanitized capture before publishing it.</div>
+    <div id="sanmsg" class="mut" style="font-size:13px;margin-top:8px"></div>
   </div>
   ${samples ? `<div class="card"><h2>Try a sample <span class="lbl">synthetic, no real traffic</span></h2><div class="chips"><button class="chip" data-sample="samples/office-network-sample.pcapng.gz">Office network faults</button><button class="chip" data-sample="samples/wifi-roaming-sample.pcapng.gz">Wi-Fi roaming</button></div></div>` : ''}
   ${rec.length ? `<div class="card"><h2>Recent <button class="chip" style="min-height:28px;padding:2px 10px" data-act="clearRecent">Clear</button></h2>
@@ -5101,7 +5590,8 @@ function vOverview() {
     <div><span>Link types</span><span>${esc(uniqS(R.file.interfaces.map((i) => i.linktypeName)).join(', '))}</span></div><div><span>Interfaces</span><span>${R.file.interfaces.length}${W && W.ifaces.length ? ' (' + W.ifaces.map((i) => 'ch ' + i.ch).join(', ') + ')' : ''}</span></div>
     <div><span>Local subnet</span><span>${esc(s.lan || '-')}</span></div><div><span>Gateway</span><span>${esc(s.gateway ? (s.gateway.ip || '?') : '-')}</span></div>
     <div><span>Capture point</span><span>${esc({ client: 'near clients', server: 'near servers', middle: 'mid-path', unknown: '-' }[s.capturePoint])}</span></div><div><span>Hosts</span><span>${s.hosts}</span></div>
-  </div>${R.file.comments.length ? `<div class="mut2" style="font-size:12px;margin-top:8px">${esc(R.file.comments.join(' | '))}</div>` : ''}</div>`;
+  </div>${R.file.comments.length ? `<div class="mut2" style="font-size:12px;margin-top:8px">${esc(R.file.comments.join(' | '))}</div>` : ''}</div>
+  ${R.file.packetComments && R.file.packetComments.length ? `<div class="card"><h2>Comments in the capture <span class="lbl">${R.file.packetComments.length} packet comments written by whoever made the capture</span></h2><div class="pcom">${R.file.packetComments.map((c) => `<div><span class="mono mut2">#${c.n} - ${c.t.toFixed(3)} s</span><span>${esc(c.text)}</span></div>`).join('')}</div></div>` : ''}`;
 }
 const uniqS = (a) => Array.from(new Set(a));
 function timeline() {
@@ -5473,7 +5963,7 @@ function mcsPanel(list, title, tot, retried, retry, nss, rows = 1) {
       bars += `<g><title>${rateName(b)}${b.rate ? ' (' + b.rate + ' Mb/s)' : ''}: ${b.n.toLocaleString()} frames, ${b.r.toLocaleString()} retried (${b.retry}%)</title>
         ${h - hr > 0.4 ? `<rect x="${x.toFixed(1)}" y="${(y + Math.min(h, hr)).toFixed(1)}" width="${bw.toFixed(1)}" height="${(h - Math.min(h, hr)).toFixed(1)}" rx="1.5" fill="var(--c1)"/>` : ''}
         ${hr ? `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.min(h, hr).toFixed(1)}" rx="1.5" fill="var(--bad)"/>` : ''}
-        ${bw >= 10 ? `<text x="${cx}" y="${(y - 3).toFixed(1)}" font-size="8.5" text-anchor="middle" fill="var(--mut)" font-family="var(--mono)">${Math.round(b.retry)}</text>` : ''}</g>`;
+        ${bw >= 9 ? `<text x="${cx}" y="${(y - 3).toFixed(1)}" font-size="${bw >= 15 ? 8.5 : 7.5}" text-anchor="middle" fill="${b.retry >= 25 ? 'var(--bad2)' : b.retry >= 10 ? 'var(--warn)' : 'var(--mut)'}" font-family="var(--mono)">${Math.round(b.retry)}${bw >= 12 ? '%' : ''}</text>` : ''}</g>`;
     }
     if (bw >= 11 || (bw >= 4.5 && lab % 2 === 0)) bars += `<text x="${cx}" y="${H - 10}" font-size="8" text-anchor="middle" fill="var(--mut2)" font-family="var(--mono)">${lab}</text>`;
     x += bw + gap;
@@ -5482,7 +5972,7 @@ function mcsPanel(list, title, tot, retried, retry, nss, rows = 1) {
   return `<div class="mp"><div class="lbl ell">${title}</div><div class="mono mut mps">${tot.toLocaleString()} frames - ${(retried || 0).toLocaleString()} retried (<span style="color:${retry >= 25 ? 'var(--bad2)' : retry >= 10 ? 'var(--warn)' : 'inherit'}">${retry ?? '-'}%</span>)</div>
     ${ents.length ? `<div class="nssbar">${ents.map(([k, v]) => `<div style="width:${v.share}%;background:${NSSC[Math.min(+k, 4)]}" title="${k} stream(s): ${v.share}% of frames, ${v.retry}% retries">${v.share >= 14 ? k + 'SS ' + Math.round(v.share) + '%' : ''}</div>`).join('')}</div>` : '<div class="nssbar" style="background:var(--panel2)" title="legacy rates only"></div>'}
     <div class="mpn mono mut" ${nl}>${ents.map(([k, v]) => `<div><span style="color:${NSSC[Math.min(+k, 4)]}">${k}SS</span> ${v.share}% - retry <span style="color:${v.retry >= 25 ? 'var(--bad2)' : v.retry >= 10 ? 'var(--warn)' : 'var(--good)'}">${v.retry}%</span> - median MCS ${v.mcsMed}</div>`).join('')}</div>
-    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:6px" role="img" aria-label="${title}: frames and retries per MCS">${bars}${groups}</svg></div>`;
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:6px" role="img" aria-label="${title}: frames and retries per MCS"><text x="0" y="8" font-size="8" fill="var(--mut2)" font-family="var(--mono)">tallest bar ${mx.toLocaleString()} frames</text>${bars}${groups}</svg></div>`;
 }
 function mcsTable(M, dn, up) {
   const rows = new Map(), key = (b) => b.phy + '|' + b.nss + '|' + b.mcs;
@@ -5501,9 +5991,9 @@ function mcsCard(c, o = {}) {
   const lbl = ap ? `AP streams ${M.apNss || '?'}` : `streams: client ${M.capNss || '?'}, AP ${M.apNss || '?'}${M.smps ? ' - SM power save ' + esc(M.smps) : ''}`;
   return `<div class="card"><h2>Rates and retries per MCS <span class="lbl">${lbl}</span></h2>
     ${(() => { const rows = Math.max(1, Object.keys(M.downNss || {}).length, Object.keys(M.upNss || {}).length); return `<div class="mcs2">${mcsPanel(M.down, dn, M.downFrames, M.downRetried, M.downRetry, M.downNss, rows)}${mcsPanel(M.up, up, M.upFrames, M.upRetried, M.upRetry, M.upNss, rows)}</div>`; })()}
-    <div class="mcsleg mono mut2"><span><i style="background:var(--c1)"></i>first try</span><span><i style="background:var(--bad)"></i>retried</span><span><i style="background:var(--line2);height:2px"></i>MCS not used</span><span>number above bar: retry %</span><span>HT rates use the HT index (MCS 0-7 one stream, 8-15 two streams, ...)</span></div>
+    <div class="mcsleg mono mut2"><span><i style="background:var(--c1)"></i>first try</span><span><i style="background:var(--bad)"></i>retried</span><span><i style="background:var(--line2);height:2px"></i>MCS not used</span><span>above each bar: retry % at that MCS; bar height: number of frames</span><span>HT rates use the HT index (MCS 0-7 one stream, 8-15 two streams, ...)</span></div>
     <details class="mcsd"${o.open ? ' open' : ''}><summary>Frames per MCS</summary><div class="tw" style="border:0;margin-top:6px">${mcsTable(M, ap ? 'down' : 'down', 'up')}</div></details>
-    <div class="mut2" style="font-size:11.5px;margin-top:10px">A healthy multi-stream link carries most frames at its full stream count. Most frames on one stream at a high MCS, or multi-stream frames with many retries, point at a weak antenna chain (antenna, cable, connector). Much higher retries in one direction point at the receiver on that side.</div></div>`;
+    <div class="mut2" style="font-size:11.5px;margin-top:10px">A healthy multi-stream link carries most frames at its full stream count. Most frames on one stream at a high MCS, or multi-stream frames with many retries, point at a weak antenna chain (antenna, cable, connector). High MCS failing in the downlink while the uplink works points at the AP's transmit side: low antenna gain, badly placed MIMO antennas, cable or connector loss, or a poor SWR on the antenna feed. If even the uplink fails at high MCS while low MCS works, the antenna feed is usually very poor (high SWR) or the link is near its limit.</div></div>`;
 }
 
 // ---------------------------------------------------------------- retries over time and per AP (per client)
@@ -5709,7 +6199,7 @@ function nSummary(R) {
   const hi = R.hosts.filter((h) => h.role !== 'multicast/broadcast').map((h) => ({ label: h.ip, n: h.txBytes + h.rxBytes, attr: `data-nsel="h:${esc(h.ip)}"`, html: `<span class="mono">${esc(h.ip)}</span>${h.name ? ` <span class="mut2">${esc(h.name)}</span>` : ''}` })).sort((a, b) => b.n - a.n);
   const pr = Object.entries(R.summary.protocols || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, n: v }));
   return `<div class="cols c2">${pieCard('Traffic per host', 'bytes sent and received', hi, { unit: 'bytes', fmt: fmtB })}${pieCard('Packets per protocol', pr.length + ' protocols', pr, { unit: 'packets' })}</div>
-  <div class="card"><h2>Hosts <span class="lbl">${R.hosts.length} - tap a row</span></h2><div class="tw" style="border:0"><table class="t"><thead><tr><th>IP</th><th>Name</th><th>Role</th><th>MAC</th><th>Vendor</th><th>DHCP name</th><th class="n">TTL</th><th class="n">Sent</th><th class="n">Received</th></tr></thead><tbody>
+  <div class="card"><h2>Hosts <span class="lbl">${R.hosts.length}${R.hostsMore ? ` busiest of ${(R.hosts.length + R.hostsMore).toLocaleString()}` : ""} - tap a row</span></h2><div class="tw" style="border:0"><table class="t"><thead><tr><th>IP</th><th>Name</th><th>Role</th><th>MAC</th><th>Vendor</th><th>DHCP name</th><th class="n">TTL</th><th class="n">Sent</th><th class="n">Received</th></tr></thead><tbody>
     ${R.hosts.slice(0, 1000).map((h) => `<tr class="click" data-nsel="h:${esc(h.ip)}"><td class="m">${esc(h.ip)}</td><td>${esc(h.name || '')}</td><td>${esc(h.role)}</td><td class="m">${esc(h.mac || '')}</td><td>${esc(h.vendor || '')}</td><td>${esc(h.hostname || '')}</td><td class="n">${h.ttl ?? ''}</td><td class="n" data-v="${h.txBytes}">${fmtB(h.txBytes)}</td><td class="n" data-v="${h.rxBytes}">${fmtB(h.rxBytes)}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
 function nHost(R, h) {

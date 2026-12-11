@@ -253,7 +253,7 @@ class IcmpAnalyzer {
     const ic = p.icmp;
     const ctx = this.ctx;
     if (!ic) return;
-    if (ic.type === 134 && ic.v6) {
+    if (ic.type === 134 && ic.v6 && ic.ra) {
       const k = p.src + '|' + (ic.ra.lladdr || p.smac);
       const r = getOr(this.ras, k, () => ({ ip: p.src, mac: ic.ra.lladdr || p.smac, count: 0, prefixes: new Set(), lifetime: ic.ra.lifetime, prf: ic.ra.prf, n, ts, times: [] }));
       r.count++; ic.ra.prefixes.forEach((x) => r.prefixes.add(x)); r.times.push(ts);

@@ -2,6 +2,23 @@
 
 All notable changes to PcapTriage. Versions follow semantic versioning.
 
+## 2.3.0
+
+### Added
+- **Sanitizer** for demos and sharing (start page and `--sanitize` in the CLI): consistent pseudonyms for MAC and IP addresses, SSIDs, host, DNS and TLS names (also in HTTP headers, certificates, SIP/SDP and syslog text), recomputed checksums and FCS, metadata removed, optional payload removal and mapping file.
+- **Wi-Fi 8 (IEEE P802.11bn draft)**: UHR rates from radiotap (single and multi-user, matched by AID), UHR Capabilities and Operation elements, Wi-Fi 8 shown as "bn".
+- **Control frame and overhead analysis**: RTS without CTS per transmitter, CTS-to-self protection, management airtime and 802.11b rates per channel.
+- **High MCS by direction**: findings for high MCS failing in the downlink only (antenna gain, MIMO antenna placement, cable loss, SWR) or both ways.
+- Retry percentage printed above every MCS bar, with the tallest bar's frame count.
+- Packet comments from pcapng files listed on the Overview.
+- Power-save clients (mostly null frames) and Block Ack-only clients kept in the client list.
+- Contributions section in the README listing the free captures and projects used for testing.
+
+### Fixed
+- A truncated IPv6 router advertisement stopped the analysis; malformed frames are now skipped and counted.
+- Duplicate-frame caches evicted entries in quadratic time on captures whose timestamps do not advance (867 MB test capture: from over 4 minutes to 16 s).
+- Very large mixed captures keep results small: at most 150 findings per area, full detail for the 2,000 busiest hosts, downsampled time series.
+
 ## 2.2.0
 
 ### Added

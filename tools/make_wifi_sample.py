@@ -577,14 +577,16 @@ I.mld = "02:3c:a4:00:01:00"
 J = Client("J", "02:3c:a4:00:00:13", "ExampleIoT", 2, "he", False, True, True, pos=12, akm=2)
 K = Client("K", "02:3c:a4:00:00:14", "ExampleIoT", 2, "he", False, True, True, pos=60, akm=2)
 L = Client("L", "02:3c:a4:00:00:15", "ExampleIoT", 1, "legacy", False, False, False, pos=95, akm=2)
+M = Client("M", "02:3c:a4:00:00:16", "ExampleIoT", 2, "he", False, True, True, pos=78, akm=2)
+note(9.0, "Client M (02:3c:a4:00:00:16, 802.11ax 2SS) on AP-1D: POOR ANTENNA FEED ON THE AP (SWR): downlink frames at MCS 6-9 are retried ~40%, uplink at the same MCS only ~5%, low MCS clean both ways")
 note(5.0, "Client I (02:3c:a4:00:00:12, Wi-Fi 7 / 802.11be 2SS, MLD address 02:3c:a4:00:01:00): healthy EHT client on AP-1A, MCS 9-13 at 80 MHz, multi-link element in the association request")
 note(6.0, "Client J (02:3c:a4:00:00:13, 802.11ax 2SS): AGGREGATE LOSS: Block Acks from the client show ~22% of the downlink A-MPDU subframes missing, while the retry flag rate is low (~6%)")
 note(7.0, "Client K (02:3c:a4:00:00:14, 802.11ax 2SS): AGGRESSIVE RATE CONTROL: ~45% retries at MCS 8-11, ~3% at MCS 0-5")
 note(8.0, "Client L (02:3c:a4:00:00:15, legacy 2.4 GHz): SLOW CLIENT HOGS AIRTIME: 1-2 Mb/s DSSS frames of ~1400 bytes on AP-2A channel 6, about 10% of the airtime")
-for cl, apn, t0 in ((I, "AP-1A", 5.0), (J, "AP-1A", 6.0), (K, "AP-1C", 7.0), (L, "AP-2A", 8.0)):
+for cl, apn, t0 in ((I, "AP-1A", 5.0), (J, "AP-1A", 6.0), (K, "AP-1C", 7.0), (L, "AP-2A", 8.0), (M, "AP-1D", 9.0)):
     tt = connect(t0, cl, APN[apn])
     cl.segments.append([tt, DUR, APN[apn]])
-for cl in (I, J, K, L):
+for cl in (I, J, K, L, M):
     for (t0, t1, ap) in cl.segments:
         b = ap.bssid[cl.ssid]
         t, agg = t0, []
@@ -596,6 +598,8 @@ for cl in (I, J, K, L):
                 mcs = random.choice([9, 10, 11, 12, 13]); retry = random.random() < 0.05; rt["eht"] = (mcs, 2, 80)
             elif cl is J:
                 mcs = random.choice([7, 8, 9, 10]); retry = random.random() < 0.06; rt["he"] = (mcs, 2)
+            elif cl is M:
+                mcs = random.choice([1, 2, 3, 6, 7, 8, 9, 9]); retry = random.random() < (0.40 if (down and mcs >= 6) else 0.05); rt["he"] = (mcs, 2)
             elif cl is K:
                 mcs = random.choice([3, 4, 5, 8, 9, 10, 11, 11]); retry = random.random() < (0.45 if mcs >= 8 else 0.03); rt["he"] = (mcs, 2)
             else:

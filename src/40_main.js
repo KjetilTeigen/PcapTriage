@@ -48,8 +48,14 @@ function analyzer(opts, progress, total) {
   let lastProg = 0;
 
   let reader = null;
-  const onFrame = (ts, d, orig, lt, iface) => {
+  const pcom = [];
+  let malformed = 0, malformedFirst = null;
+  const onFrame = (ts, d, orig, lt, iface, com) => {
+    try { frame(ts, d, orig, lt, iface, com); } catch (e) { malformed++; if (malformedFirst === null) malformedFirst = { n, msg: String(e && e.message || e) }; }
+  };
+  const frame = (ts, d, orig, lt, iface, com) => {
     n++;
+    if (com && pcom.length < 3000) pcom.push({ n, t: ts, text: com.slice(0, 600) });
     if (ctx.firstTs === null) ctx.firstTs = ts;
     if (ts < ctx.firstTs) ctx.firstTs = ts;
     if (ctx.lastTs === null || ts > ctx.lastTs) ctx.lastTs = ts;
@@ -62,7 +68,8 @@ function analyzer(opts, progress, total) {
     const prev = dupMap.get(h);
     if (prev && ts - prev.ts < 0.002 && prev.len === d.length && prev.h2 === h2) { dups++; if (dups <= 100000) inc(dupBySrc, '?'); prev.dupCount++; return; }
     dupMap.set(h, { ts, len: d.length, h2, dupCount: 0 });
-    if (dupMap.size > 60000) { for (const [k, v] of dupMap) if (ts - v.ts > 0.01) dupMap.delete(k); }
+    // oldest-first eviction (Map keeps insertion order): constant cost even when timestamps do not advance
+    if (dupMap.size > 60000) { let k = 0; for (const key of dupMap.keys()) { dupMap.delete(key); if (++k >= 20000) break; } }
     if (d.length < orig) truncated++;
     p.len = orig;
     {
@@ -211,6 +218,13 @@ function analyzer(opts, progress, total) {
   // Within a severity, problems that hit the whole segment come first, then per-service ones.
   const PRIO = ['dhcp', 'dns', 'wifi', 'roam', 'tcploss', 'lan', 'ipv6', 'mtu', 'routing', 'redund', 'auth', 'tls', 'http', 'window', 'app', 'voip', 'air', 'vpn', 'tcpconn', 'latency', 'icmp', 'security', 'misc', 'capture'];
   ctx.findings.sort((a, b) => SEV_ORDER[a.sev] - SEV_ORDER[b.sev] || PRIO.indexOf(a.area) - PRIO.indexOf(b.area) || b.rank - a.rank);
+  // keep the report usable on captures that mix thousands of unrelated tests: at most 150 findings per area
+  {
+    const per = new Map(), kept = [], dropped = new Map();
+    for (const f of ctx.findings) { const c = (per.get(f.area) || 0) + 1; per.set(f.area, c); if (c <= 150) kept.push(f); else inc(dropped, f.area); }
+    for (const [a, k] of dropped) kept.push({ sev: 'INFO', area: a, domain: 'Report', owner: 'Nobody', title: `${k} more findings in area "${a}" not listed`, summary: 'The capture produced more than 150 findings in this area; only the most severe 150 are listed. Filter the capture (for example by host, VLAN or time) and analyse the parts separately for the full list.', affected: [], evidence: [], cause: '-', fix: [], verify: [], filter: '', times: [], rank: 0 });
+    ctx.findings.length = 0; ctx.findings.push(...kept);
+  }
   ctx.findings.forEach((f, i) => {
     f.id = 'F' + (i + 1);
     f.times = (f.times || []).filter((x) => typeof x === 'number').sort((a, b) => a - b);
@@ -249,7 +263,7 @@ function analyzer(opts, progress, total) {
     routing: S.ctrl ? [S.ctrl.ospf && plural(S.ctrl.ospf, 'OSPF router'), S.ctrl.eigrp && plural(S.ctrl.eigrp, 'EIGRP router'), S.ctrl.bgp && plural(S.ctrl.bgp, 'BGP session'), S.ctrl.bfd && plural(S.ctrl.bfd, 'BFD session')].filter(Boolean).join(', ') || (S.ctrl.routing ? plural(S.ctrl.routing, 'routing protocol packet') : '') : '',
     redund: S.ctrl ? [S.ctrl.fhrp && plural(S.ctrl.fhrp, 'HSRP/VRRP group'), S.ctrl.stp && plural(S.ctrl.stp, 'spanning tree instance')].filter(Boolean).join(', ') : '',
     auth: S.ctrl ? [S.ctrl.eap && plural(S.ctrl.eap, '802.1X supplicant'), S.ctrl.radius && plural(S.ctrl.radius, 'RADIUS server')].filter(Boolean).join(', ') || (S.ctrl.auth ? plural(S.ctrl.auth, 'authentication message') : '') : '',
-    security: '', misc: '', capture: `${dups} duplicate frames, ${truncated} truncated, ${tcpMissed} TCP segments missed by the capture`,
+    security: '', misc: '', capture: `${dups} duplicate frames, ${truncated} truncated, ${tcpMissed} TCP segments missed by the capture${malformed ? `, ${malformed} malformed frames skipped` : ''}`,
   };
   const health = AREAS.map(([k, label]) => {
     const fs = ctx.findings.filter((f) => f.area === k && f.sev !== 'INFO');
@@ -274,7 +288,10 @@ function analyzer(opts, progress, total) {
     if (all.length > k) { const rest = all.slice(k); top.push({ other: rest.length, bytes: rest.reduce((a, x) => a + x[1][0], 0), pkts: rest.reduce((a, x) => a + x[1][1], 0) }); }
     return top;
   };
-  const hosts = Array.from(ctx.hosts.values()).filter((h) => h.txPkts + h.rxPkts > 0).map((h) => {
+  // full detail for the 2,000 busiest hosts; the rest is counted (keeps results small enough for the browser)
+  const hostsAll = Array.from(ctx.hosts.values()).filter((h) => h.txPkts + h.rxPkts > 0).sort((a, b) => b.txBytes + b.rxBytes - a.txBytes - a.rxBytes);
+  const hostsMore = Math.max(0, hostsAll.length - 2000);
+  const hosts = hostsAll.slice(0, 2000).map((h) => {
     const m = h.macs.size ? mode(h.macs) : null;
     const local = ctx.localIps ? ctx.localIps.has(h.ip) : isPrivate4(h.ip);
     return { ip: h.ip, name: ctx.nameOf(h.ip), mac: local && m !== ctx.gwMac || h.ip === ctx.gwIp ? m : null, vendor: local ? vendor(m) : '', role: h.ip === ctx.gwIp ? 'gateway' : local ? 'local' : isMulticastIP(h.ip) || h.ip === '255.255.255.255' ? 'multicast/broadcast' : 'remote',
@@ -292,13 +309,14 @@ function analyzer(opts, progress, total) {
   return {
     tool: 'PcapTriage', version: VERSION, generated: new Date().toISOString(),
     file: { name: opts.name || '', size: reader.fed, format: info.format, interfaces: (info.interfaces || []).map((i) => ({ ...i, linktypeName: LT_NAMES[i.linktype] || 'linktype ' + i.linktype })),
+      packetComments: pcom.map((x) => ({ n: x.n, t: +(x.t - ctx.firstTs).toFixed(6), text: x.text })),
       comments: info.comments || [], application: info.application || '', hardware: info.hardware || '', os: info.os || '', truncatedFile: !!info.truncatedFile },
     summary: { frames: n, bytes, start: ctx.firstTs, end: ctx.lastTs, duration: ctx.lastTs - ctx.firstTs, hosts: hosts.length, undecoded,
       protocols: Object.fromEntries(Array.from(protoCount).sort((a, b) => b[1] - a[1])), gateway: ctx.gwIp ? { ip: ctx.gwIp, mac: ctx.gwMac } : ctx.gwMac ? { ip: null, mac: ctx.gwMac } : null,
       lan: ctx.lanPrefix ? ctx.lanPrefix + '/' + ctx.lanLen : null, capturePoint: ctx.capturePoint },
     wifi: wifi.W || null,
     verdict, score, counts: cnt, owners: Object.fromEntries(owners), findings: ctx.findings, health, hosts, conversations: convs, rtpStreams: ctx.rtpStreams || [],
-    series: series.map((x) => x[1]), bytesPerSec: series.map((x) => x[0]), stats: { ...ctx.stats, tcp: S.tcp ? { ...S.tcp, rtts: undefined } : undefined },
+    hostsMore, ...(() => { const k = Math.max(1, Math.ceil(series.length / 20000)); const ds = (i) => { const o = []; for (let a = 0; a < series.length; a += k) { let t = 0; for (let b = a; b < Math.min(series.length, a + k); b++) t += series[b][i]; o.push(Math.round(t / k)); } return o; }; return { series: ds(1), bytesPerSec: ds(0), seriesStep: k }; })(), stats: { ...ctx.stats, tcp: S.tcp ? { ...S.tcp, rtts: undefined } : undefined },
   };
   };
   return { push, finish };
@@ -328,5 +346,5 @@ async function analyzeStream(read, total, opts, progress) {
   return A.finish();
 }
 
-const PcapTriage = { analyze, analyzeStream, VERSION, ouiReady, vendor };
+const PcapTriage = { analyze, analyzeStream, sanitizeStream, VERSION, ouiReady, vendor };
 if (typeof module !== 'undefined' && module.exports) module.exports = PcapTriage;
