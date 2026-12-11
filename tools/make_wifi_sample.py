@@ -373,6 +373,7 @@ D = Client("D", "02:3c:a4:00:00:0d", "ExampleIoT", 1, "ht", False, False, False,
 E = Client("E", "02:3c:a4:00:00:0e", "ExampleIoT", 2, "vht", False, True, True, pos=15, akm=2)
 Fc = Client("F", "02:3c:a4:00:00:0f", "ExampleCorp", 2, "vht", False, True, True, pos=42, akm=1)
 G = Client("G", "02:3c:a4:00:00:10", "ExampleIoT", 1, "ht", False, False, False, pos=12, akm=2)
+H = Client("H", "02:3c:a4:00:00:11", "ExampleIoT", 2, "vht", False, True, True, pos=38, akm=2)
 
 
 def connect(t, cl, ap, eapful=False):
@@ -467,6 +468,11 @@ t = connect(2.0, D, APN["AP-1C"])
 D.segments.append([t, DUR, APN["AP-1C"]])
 note(2.0, "Client D (02:3c:a4:00:00:0d, 802.11n 1SS): STICKY on AP-1C at about -82 dBm for the whole capture, MCS 0-1, ~35% retries, never roams although AP-1B is much closer")
 
+# ---- H: 2x2 device with a faulty antenna chain, close to its AP
+t = connect(3.0, H, APN["AP-1B"])
+H.segments.append([t, DUR, APN["AP-1B"]])
+note(3.0, "Client H (02:3c:a4:00:00:11, 802.11ac 2SS): FAULTY ANTENNA CHAIN: strong signal, but 85% of downlink frames fall back to 1 stream, 2-stream frames are retried ~45% vs ~7%, uplink is 1 stream with ~24% retries")
+
 # ---- E: association rejected (AP full) then joins another AP
 note(30.0, "Client E (02:3c:a4:00:00:0e): association REJECTED by AP-1B with status 17 (AP cannot handle more stations) twice, then joins AP-1A")
 for k in range(2):
@@ -512,7 +518,7 @@ def retry_p(lvl):
     return 0.04 if lvl > -65 else 0.10 if lvl > -71 else 0.24 if lvl > -77 else 0.38
 
 
-for cl in (A, B, C, D, E):
+for cl in (A, B, C, D, E, H):
     for (t0, t1, ap) in cl.segments:
         b = ap.bssid[cl.ssid]
         t = t0
@@ -526,6 +532,14 @@ for cl in (A, B, C, D, E):
             if cl is A and 51.0 < t < 52.6:
                 retry = random.random() < 0.38
                 mcs = random.choice([1, 2, 2, 3])
+            nss = cl.nss
+            if cl is H:
+                if down and random.random() < 0.85:
+                    nss, mcs, retry = 1, random.choice([6, 7, 7, 8, 9]), random.random() < 0.07
+                elif down:
+                    nss, mcs, retry = 2, random.choice([3, 4, 5, 6]), random.random() < 0.45
+                else:
+                    nss, mcs, retry = 1, random.choice([4, 5, 6, 7]), random.random() < 0.24
             payload = b"\x00\x00\x00\x20\x00\x00\x00\x00" + rb(random.randint(60, 420)) + rb(8)
             if down:
                 h = hdr(2, 8, cl.mac, b, b, flags=0x02 | 0x40 | (0x08 if retry else 0), qos=True)
@@ -537,7 +551,7 @@ for cl in (A, B, C, D, E):
             if ap.ch <= 14 or cl.phy == "ht":
                 rt["ht"] = (min(mcs, 7) + 8 * (cl.nss - 1),)
             elif cl.phy == "vht":
-                rt["vht"] = (min(mcs, 9), cl.nss)
+                rt["vht"] = (min(mcs, 9), nss)
             else:
                 rt["he"] = (mcs, cl.nss)
             emit(t, ap.ch, sig, h + payload, **rt)

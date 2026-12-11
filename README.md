@@ -29,6 +29,7 @@ All three use the same engine.
 - **Issues**: every finding with severity, filter by severity, area or text, expandable root cause, evidence, fix, verify commands and Wireshark filter, each with a copy button.
 - **Roams**: per client, a timeline of all roams and a detail card for the selected roam: from and to AP, verdict, outage split into scan, authentication, reassociation, key handshake (including 802.1X) and resume phases, late-by time, retries around the roam, trigger (client, 802.11v BTM, deauthentication), roam type (FT, PMK cache / OKC, full 802.1X, PSK, SAE), AP levels and retry rate from 2 s before to 2 s after, link quality one second before and after, and the key frames with frame numbers.
 - **Client behaviour**: for each Wi-Fi client, how it roams in this capture: the AP level at which it roams and how much stronger the new AP is, whether it scans actively or uses neighbor lists, 802.11k and 802.11v use and how it answers BSS transition requests, roam methods (FT, PMK cache, full 802.1X), typical outage, time between roams, power save, and whether every channel it used was captured.
+- **Rates and retries per MCS**: for each Wi-Fi client, downlink (AP to client) and uplink (client to AP) data frames split by spatial streams and MCS, with the share of frames and the retry rate of each bucket. Shown in the Roams view for every client, also those that did not roam, and in the report.
 - **Wi-Fi**: client list with capabilities (PHY, spatial streams, AKM, 802.11k/v/r), roam statistics and retries; AP list with SSID, channel, width, level, channel utilisation, station count, security and PMF; per-channel airtime view; channel coverage view (see below).
 - **Network**: hosts (with names learned from DNS, SNI, HTTP Host and DHCP), TCP conversations, RTP streams with jitter, loss and estimated MOS, protocol counts.
 - **Report generator**: builds a report document from the analysis with a title, author, organisation and free-text notes, a choice of sections (executive summary, health, Wi-Fi roaming per client with behaviour profiles and roam detail cards, capture coverage, findings, Wi-Fi and network tables, method and limitations), a minimum finding severity and full or one-line finding detail. The preview updates live; output as PDF (print dialog), a standalone HTML document or Markdown.
@@ -72,6 +73,7 @@ All three use the same engine.
 | Roaming | Failed roams (EAPOL M1 without M2, rejected keys, deauthentication during the handshake) with the reconnect time, slow roams (with full 802.1X on every roam called out), late roams (stronger AP available for more than 1 s), ping-pong between two APs, sticky clients (long time at low MCS with high retries) |
 | Association and security | Association rejections by status code, authentication rejections (including SAE), 802.1X failures, wrong passphrase pattern (M1/M2 repeat, no M3), deauthentication and disassociation floods with spoof detection by signal level |
 | Airtime and RF | Busy channels from the QBSS load element, retry rate per channel, management overhead |
+| MIMO and antenna chains | Per client and direction: share of frames and retry rate per spatial-stream count and MCS. Flags a client that is capable of two or more streams (on an AP with two or more) but sends or receives most frames on one stream at a high MCS, which points at a weak or broken antenna chain rather than low signal; multi-stream frames that fail far more often than single-stream frames; and uplink retries much higher than downlink, or the reverse, which points at the receiver on one side. A client in static SM power save is not flagged for single-stream use. |
 | Capabilities | Client support for 802.11k, 802.11v and 802.11r, and SSIDs that advertise them |
 
 ### Channel coverage and roams out of sight
@@ -86,6 +88,15 @@ A monitor-mode capture only contains the channels its adapters were tuned to. A 
 - **Capture plan**: the report lists the channels needed to see every roam of the roaming clients (their channels, the channels of the APs of their SSIDs, and channels learned from the network) and which of them are missing.
 
 With one fixed adapter on every channel the clients use, every roam is measured end to end; the Coverage view and the client behaviour profile confirm this per client.
+
+### Reading the MCS view
+
+Rates come from the radiotap HT, VHT and HE fields of each data frame; legacy rates are grouped separately. A frame is counted as a retry when its retry flag is set, so the retry rate per bucket is the share of transmissions that were repeated at that rate.
+
+- A healthy multi-stream link carries most frames at its full stream count, with retries rising only at the highest MCS values.
+- Mostly single-stream frames at a high MCS mean the signal is good but the second chain is not contributing: check antennas, pigtails, connectors and, on external-antenna APs, which ports are populated.
+- Multi-stream frames with many retries while single-stream frames succeed point the same way, often at a chain with a much lower level than the other.
+- Retries much higher in one direction point at the receiver on that side: uplink problems at the AP's receive chain or a client with a low transmit power, downlink problems at the client.
 
 Signal levels in monitor captures are measured at the capture adapter. Late-roam detection compares the levels of the serving and target AP at the adapter, which represents the client when the capture rig moves with it; the report states this next to each such finding.
 
@@ -117,9 +128,9 @@ The browser's install button (or "Add to Home screen" on mobile) installs it. Af
 
 ## Validation
 
-- Two synthetic captures with answer keys (`tests/`): an office network with 29 planted fault scenarios and two benign artefacts, and a four-channel Wi-Fi roaming capture with 16 scenarios. `node tests/run.js` checks that every expected finding is reported.
+- Two synthetic captures with answer keys (`tests/`): an office network with 29 planted fault scenarios and two benign artefacts, and a four-channel Wi-Fi roaming capture with 17 scenarios, including a client with a faulty antenna chain. `node tests/run.js` checks that every expected finding is reported.
 - The Wi-Fi generator can leave a channel out (`--drop-ch 44`) or simulate a single hopping adapter (`--hop`); with either, roams through the missing channel are reported as not captured or partly captured, and no false slow roams or handshake failures appear.
-- 2,499 captures from the Wireshark test suite run without parser failures, including the WPA, WPA2, WPA3 (SAE, H2E, Suite B), FT and MLO samples.
+- 2,600 captures from the Wireshark test suite run without parser failures, including the WPA, WPA2, WPA3 (SAE, H2E, Suite B), FT and MLO samples.
 - The public sample captures of *Practical Packet Analysis* are diagnosed as expected, including the slow download, client, server and wire latency, refused connection, dead peer, zero window, unreachable DNS server, SYN scan, ARP poisoning and WPA wrong-passphrase scenarios.
 
 ## Development

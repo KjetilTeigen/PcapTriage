@@ -91,7 +91,7 @@ function parseIEs(b, o, end) {
     else if (id === 55) ie.ft = true;
     else if (id === 70 && l >= 1) ie.rm = (b[v] & 0x02) !== 0;
     else if (id === 127 && l >= 3) ie.btm = (b[v + 2] & 0x08) !== 0;
-    else if (id === 45 && l >= 7) { let n = 0; for (let i = 0; i < 4; i++) if (b[v + 3 + i]) n++; ie.ht = n; }
+    else if (id === 45 && l >= 7) { let n = 0; for (let i = 0; i < 4; i++) if (b[v + 3 + i]) n++; ie.ht = n; ie.smps = (le16(b, v) >> 2) & 3; }
     else if (id === 61 && l >= 2) { const so = b[v + 1] & 3; if (so === 1 || so === 3) ie.width = 40; }
     else if (id === 191 && l >= 6) { const m = le16(b, v + 4); let n = 0; for (let s = 0; s < 8; s++) if (((m >> (2 * s)) & 3) !== 3) n = s + 1; ie.vht = n; }
     else if (id === 192 && l >= 1) { if (b[v] >= 1) ie.width = Math.max(ie.width, 80); }
@@ -194,7 +194,7 @@ class WifiAnalyzer {
         const ie = parseIEs(w, body + (sub === 2 ? 10 : 4), w.length);
         if (sub === 2 && w.length >= body + 10) e.cur = mac(w, body + 4);
         e.ssid = ie.ssid; e.akm = ie.rsn && ie.rsn.akms.length ? ie.rsn.akms[0] : 0; e.pmkid = ie.rsn ? ie.rsn.pmkid : 0; e.wpa = ie.wpa; e.ft = ie.ft || [3, 4, 9, 13, 25].includes(e.akm);
-        c.caps = { k: ie.rm, v: ie.btm, r: ie.md || e.ft, ht: ie.ht, vht: ie.vht, he: ie.he, eht: ie.eht, akm: e.akm, pmf: ie.rsn ? ie.rsn.pmf : false, wpa: ie.wpa };
+        c.caps = { smps: ie.smps, k: ie.rm, v: ie.btm, r: ie.md || e.ft, ht: ie.ht, vht: ie.vht, he: ie.he, eht: ie.eht, akm: e.akm, pmf: ie.rsn ? ie.rsn.pmf : false, wpa: ie.wpa };
         if (ie.ssid) c.ssid = ie.ssid;
       } else if ((sub === 1 || sub === 3) && fromAp && w.length >= body + 6) { e.k = 'assocResp'; e.re = sub === 3; e.status = le16(w, body + 2); }
       else if (sub === 12 || sub === 10) { e.k = sub === 12 ? 'deauth' : 'disassoc'; e.reason = w.length >= body + 2 ? le16(w, body) : 0; this.deauths.push({ t: ts, n, src: a2, dst: a1, bssid, reason: e.reason, sig, dis: sub === 10, bcast: false, ch, fromAp }); if (chs) chs.deauth++; }
@@ -564,6 +564,30 @@ class WifiAnalyzer {
       const act = new Array(nb).fill(0);
       for (let i = 0; i < c.dt.length; i++) act[Math.min(nb - 1, Math.floor((c.dt[i] - ctx.firstTs) / dur * nb))]++;
       if (caps.wpa && !caps.akm) caps.akmLabel = 'WPA1';
+      // ---- rates and retries per MCS and spatial streams, per direction
+      const mx = { up: new Map(), down: new Map() };
+      for (let i = 0; i < c.dt.length; i++) {
+        const k = c.dm[i] >= 0 ? c.dn[i] * 100 + c.dm[i] : -Math.round((c.drate[i] || 0) * 10);
+        const m = c.dd[i] ? mx.down : mx.up;
+        const e = getOr(m, k, () => [0, 0]); e[0]++; e[1] += c.drt[i];
+      }
+      const toList = (m) => Array.from(m).map(([k, [n, r]]) => (k >= 0 ? { nss: Math.floor(k / 100), mcs: k % 100, n, retry: +(r / n * 100).toFixed(1) } : { nss: 0, mcs: -k / 10, n, retry: +(r / n * 100).toFixed(1) })).sort((a, b) => a.nss - b.nss || a.mcs - b.mcs);
+      const servAp = aps.length ? this.aps.get(aps[0]) : null;
+      const apNss = servAp && servAp.ie ? Math.max(servAp.ie.he || 0, servAp.ie.vht || 0, servAp.ie.ht || 0) : 0;
+      const capNss = (c.caps && (c.caps.he || c.caps.vht || c.caps.ht)) || 0;
+      const MC = { down: toList(mx.down), up: toList(mx.up), capNss, apNss, expected: capNss && apNss ? Math.min(capNss, apNss) : capNss || apNss || 0,
+        smps: c.caps && c.caps.smps !== undefined ? ['static', 'dynamic', 'reserved', 'disabled'][c.caps.smps] : null };
+      for (const dir of ['down', 'up']) {
+        const L = MC[dir].filter((x) => x.nss > 0), tot = L.reduce((a, x) => a + x.n, 0);
+        const byN = {};
+        for (const x of L) { const b = byN[x.nss] || (byN[x.nss] = { n: 0, r: 0, mcs: [] }); b.n += x.n; b.r += x.n * x.retry / 100; for (let j = 0; j < Math.min(x.n, 500); j++) b.mcs.push(x.mcs); }
+        MC[dir + 'Nss'] = Object.fromEntries(Object.entries(byN).map(([k, b]) => [k, { share: tot ? +(b.n / tot * 100).toFixed(1) : 0, retry: +(b.r / b.n * 100).toFixed(1), n: b.n, mcsMed: median(b.mcs) }]));
+        MC[dir + 'Total'] = tot;
+        const all = MC[dir].reduce((a, x) => a + x.n, 0), rr = MC[dir].reduce((a, x) => a + x.n * x.retry / 100, 0);
+        MC[dir + 'Retry'] = all ? +(rr / all * 100).toFixed(1) : null;
+        MC[dir + 'Frames'] = all;
+      }
+      c.mcsInfo = MC;
       // ---- how this client roams
       const seenR = roams.filter((r) => !r.partial && !r.forced && !r.failed);
       const lvs = seenR.map((r) => r.servingAtRoam).filter((x) => x !== null);
@@ -596,7 +620,7 @@ class WifiAnalyzer {
         frames: c.frames, retryPct: c.frames ? +(c.retries / c.frames * 100).toFixed(1) : 0, upRssi: up.length ? Math.round(median(up)) : null, mcs: dmcs.length ? median(dmcs) : null,
         aps: aps.map((b) => this.label(b)), probes: c.probes, first: c.first !== null ? +(c.first - ctx.firstTs).toFixed(2) : null, last: c.last ? +(c.last - ctx.firstTs).toFixed(2) : null, band: aps[0] && this.aps.get(aps[0]) ? bandOf(this.aps.get(aps[0]).freq) : null,
         ch: aps[0] && this.aps.get(aps[0]) ? this.aps.get(aps[0]).ch : null, activity: act, behaviour: B,
-        cov: { used: [...cv.used].sort((a, b) => a - b), unmon: [...cv.unmon].sort((a, b) => a - b), hopOnly: [...cv.hopOnly], unknown: [...cv.unknown].map((b) => this.label(b)), complete: cv.complete },
+        mcs: c.mcsInfo, cov: { used: [...cv.used].sort((a, b) => a - b), unmon: [...cv.unmon].sort((a, b) => a - b), hopOnly: [...cv.hopOnly], unknown: [...cv.unknown].map((b) => this.label(b)), complete: cv.complete },
         unseen: (c.unseen || []).length, gaps: (c.gaps || []).map((g) => ({ t0: +(g.t0 - ctx.firstTs).toFixed(2), t1: +(g.t1 - ctx.firstTs).toFixed(2), ap: this.label(g.b) })) });
     }
     W.clients.sort((x, y) => y.roams - x.roams || y.frames - x.frames);
@@ -736,6 +760,51 @@ class WifiAnalyzer {
           verify: [], filter: `wlan.addr==${m}`, times: [s.resp.t], rank: retry * 100,
         });
       }
+    }
+    // MIMO / antenna / cable diagnostics from rates and retries per MCS
+    for (const c of this.clients.values()) {
+      const M = c.mcsInfo;
+      if (!M) continue;
+      const nm = cname(c.mac);
+      const ev = [], why = [], kinds = new Set();
+      let sev = null;
+      const fmtN = (o) => Object.entries(o || {}).map(([k, v]) => `${k}SS ${v.share}% of frames (retries ${v.retry}%, median MCS ${v.mcsMed})`).join(', ');
+      for (const dir of ['down', 'up']) {
+        const N = M[dir + 'Nss'] || {}, tot = M[dir + 'Total'];
+        if (tot < 300 || M.expected < 2) continue;
+        const one = N[1];
+        const dl = dir === 'down' ? 'downlink (AP to client)' : 'uplink (client to AP)';
+        if (one && one.share >= 80 && one.mcsMed >= 5 && M.smps !== 'static') {
+          sev = 'MEDIUM'; kinds.add('fallback');
+          why.push(`${one.share}% of ${dl} frames use a single spatial stream at a high MCS (median ${one.mcsMed}), although both sides support ${M.expected} streams: the signal is strong enough, so the second stream fails for another reason`);
+          ev.push(`${dl}: ${fmtN(N)}`);
+        }
+        const multi = Object.entries(N).filter(([k]) => +k >= 2);
+        const mN = multi.reduce((a, [, v]) => a + v.n, 0), mR = multi.reduce((a, [, v]) => a + v.n * v.retry / 100, 0);
+        if (one && one.n >= 50 && mN >= 50 && mR / mN * 100 - one.retry >= 15) {
+          sev = 'MEDIUM'; kinds.add('multi');
+          why.push(`multi-stream ${dl} frames are retried ${(mR / mN * 100).toFixed(0)}% of the time against ${one.retry}% for single-stream frames`);
+          if (!ev.some((x) => x.startsWith(dl))) ev.push(`${dl}: ${fmtN(N)}`);
+        }
+      }
+      if (M.downFrames >= 300 && M.upFrames >= 300 && M.upRetry !== null && M.downRetry !== null && Math.abs(M.upRetry - M.downRetry) >= 15) {
+        sev = sev || 'LOW'; kinds.add('asym');
+        const upWorse = M.upRetry > M.downRetry;
+        why.push(upWorse ? `uplink frames are retried ${M.upRetry}% against ${M.downRetry}% downlink: the AP struggles to hear the client` : `downlink frames are retried ${M.downRetry}% against ${M.upRetry}% uplink: the client struggles to hear the AP`);
+        ev.push(`Retries: uplink ${M.upRetry}% of ${M.upFrames} frames, downlink ${M.downRetry}% of ${M.downFrames} frames`);
+      }
+      if (!sev) continue;
+      ev.push(`Spatial streams: client supports ${M.capNss || '?'}, AP supports ${M.apNss || '?'}${M.smps ? `, client SM power save ${M.smps}` : ''}`);
+      ctx.add({
+        sev, area: 'air', domain: 'Wi-Fi RF / hardware', owner: 'Wi-Fi team / endpoint team',
+        title: kinds.has('fallback') ? `${nm}: falls back to 1 spatial stream despite a strong signal, suspect an antenna chain (antenna, cable, connector)` : kinds.has('multi') ? `${nm}: multi-stream frames fail far more often than single-stream frames, suspect an antenna chain` : `${nm}: ${M.upRetry > M.downRetry ? 'uplink' : 'downlink'} retries much higher than ${M.upRetry > M.downRetry ? 'downlink' : 'uplink'} (${Math.max(M.upRetry, M.downRetry)}% vs ${Math.min(M.upRetry, M.downRetry)}%)`,
+        summary: why.map((x) => x.replace(/^./, (y) => y.toUpperCase())).join('. ') + '.',
+        affected: [c.mac], evidence: ev.concat(['See the per-MCS chart for this client in the Roams view.']),
+        cause: 'MIMO needs every antenna chain to work. When one chain is weak (broken or loose antenna, damaged or wrong-length cable, bad connector, antenna blocked by metal, or antennas with the wrong polarisation or spacing), rate adaptation falls back to one stream even with a strong signal, and multi-stream frames fail more often. A one-sided retry problem points at the side that receives badly: high uplink retries mean the AP hears the client poorly (client transmit power, client antenna or cable, or interference at the AP); high downlink retries mean the client hears the AP poorly.',
+        fix: ['Inspect the client antennas, pigtails, cables and connectors on every chain; swap antennas between chains to see if the problem follows.', 'Measure the antennas and cables (VSWR / return loss) if a VNA is available.', 'Check the AP antenna configuration (external antennas connected to the right ports, correct antenna gain set).', 'Compare with an identical client at the same spot.'],
+        verify: ['Capture again after the fix and check that multi-stream MCS appear and retries fall in the per-MCS chart.'], filter: `wlan.addr==${c.mac} && wlan.fc.type==2`,
+        times: c.dt.length ? [c.dt[0]] : [], rank: 50,
+      });
     }
     // join failures (not roams)
     const fail = new Map();

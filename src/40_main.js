@@ -284,7 +284,7 @@ function analyze(u8, opts, progress) {
       lan: ctx.lanPrefix ? ctx.lanPrefix + '/' + ctx.lanLen : null, capturePoint: ctx.capturePoint },
     wifi: wifi.W || null,
     verdict, score, counts: cnt, owners: Object.fromEntries(owners), findings: ctx.findings, health, hosts, conversations: convs, rtpStreams: ctx.rtpStreams || [],
-    series: series.map((x) => x[0]), stats: { ...ctx.stats, tcp: S.tcp ? { ...S.tcp, rtts: undefined } : undefined },
+    series: series.map((x) => x[1]), bytesPerSec: series.map((x) => x[0]), stats: { ...ctx.stats, tcp: S.tcp ? { ...S.tcp, rtts: undefined } : undefined },
   };
 }
 
