@@ -2,6 +2,11 @@
 
 All notable changes to PcapTriage. Versions follow semantic versioning.
 
+## 2.3.1
+
+### Fixed
+- High MCS failing in the downlink only is now attributed to the client receive chain (missing or loose antenna, MIMO antenna placement, per-chain SNR imbalance, cable loss, SWR) instead of the AP transmit side; the AP is named as a suspect only when many clients on the same AP show the pattern.
+
 ## 2.3.0
 
 ### Added
