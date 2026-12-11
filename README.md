@@ -1,5 +1,9 @@
 # 🚧 UNDER CONSTRUCTION 🚧
 
+> **Vibe-coded example.** PcapTriage was vibe coded with Claude (Anthropic's AI assistant) in about 30 minutes of prompting. The code was written by Claude and has not been reviewed line by line. Treat it as an example and a starting point, not as a validated troubleshooting tool, and check its findings against the capture in Wireshark before acting on them.
+>
+> The app itself contains no AI: every analysis is done by fixed rules running locally in the browser or in Node.
+
 PcapTriage is in active development. Features, rules and report formats can still change between versions.
 
 # PcapTriage
