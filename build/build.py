@@ -74,7 +74,10 @@ manifest = {
 }
 write(os.path.join(appdir, "manifest.webmanifest"), json.dumps(manifest, indent=1))
 shell = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png"]
-sw = read(os.path.join(SRC, "sw.js")).replace("__VERSION__", version).replace("__SHELL__", json.dumps(shell))
+import hashlib
+# the cache name carries a hash of the app shell, so every deploy with changed files installs a new service worker
+build_id = hashlib.sha256(read(os.path.join(appdir, "index.html")).encode() + read(os.path.join(appdir, "manifest.webmanifest")).encode()).hexdigest()[:10]
+sw = read(os.path.join(SRC, "sw.js")).replace("__VERSION__", version + "-" + build_id).replace("__SHELL__", json.dumps(shell))
 write(os.path.join(appdir, "sw.js"), sw)
 write(os.path.join(appdir, ".nojekyll"), "")
 

@@ -118,6 +118,8 @@ a{color:var(--link)}
 @media (min-width:960px){.md{grid-template-columns:280px minmax(0,1fr)}.mmenu{position:sticky;top:12px;max-height:calc(100vh - 110px);overflow:auto}}
 @media (min-width:1800px){.md{grid-template-columns:320px minmax(0,1fr)}}
 @media (min-width:1500px){#view{max-width:none!important;padding-left:32px;padding-right:32px}}
+.upd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--safe-b));z-index:60;border:1px solid var(--line2);background:var(--sel);color:var(--ink);font:inherit;font-size:13px;padding:10px 16px;border-radius:10px;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+@media (min-width:960px){.upd{bottom:24px}}
 .mcs2{display:grid;gap:14px}
 .mcs2{align-items:start}
 .mp{display:flex;flex-direction:column;min-width:0}
@@ -4497,7 +4499,7 @@ function mcsPanel(list, title, tot, retried, retry, nss, rows = 1) {
     else {
       const h = Math.max(3, b.n / mx * (H - 38)), hr = b.r ? Math.max(1.5, b.r / mx * (H - 38)) : 0, y = H - 20 - h;
       bars += `<g><title>${rateName(b)}${b.rate ? ' (' + b.rate + ' Mb/s)' : ''}: ${b.n.toLocaleString()} frames, ${b.r.toLocaleString()} retried (${b.retry}%)</title>
-        <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${(h - hr).toFixed(1)}" rx="1.5" fill="var(--c1)"/>
+        ${h - hr > 0.4 ? `<rect x="${x.toFixed(1)}" y="${(y + Math.min(h, hr)).toFixed(1)}" width="${bw.toFixed(1)}" height="${(h - Math.min(h, hr)).toFixed(1)}" rx="1.5" fill="var(--c1)"/>` : ''}
         ${hr ? `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.min(h, hr).toFixed(1)}" rx="1.5" fill="var(--bad)"/>` : ''}
         ${bw >= 10 ? `<text x="${cx}" y="${(y - 3).toFixed(1)}" font-size="8.5" text-anchor="middle" fill="var(--mut)" font-family="var(--mono)">${Math.round(b.retry)}</text>` : ''}</g>`;
     }
@@ -4883,6 +4885,15 @@ async function doInstall() { if (!deferredPrompt) return; deferredPrompt.prompt(
 if ('launchQueue' in window) window.launchQueue.setConsumer(async (p) => { if (p.files && p.files.length) openFile(await p.files[0].getFile()); });
 if (location.protocol.startsWith('http') && 'serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) {
   navigator.serviceWorker.register('sw.js').catch(() => { /* offline support unavailable */ });
+  // a new build took over: reload at once when nothing is open, otherwise offer it
+  let hadCtl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadCtl) { hadCtl = true; return; }
+    if (!S.R) { location.reload(); return; }
+    if ($('.upd')) return;
+    const b = document.createElement('button'); b.className = 'upd'; b.textContent = 'New version available - reload';
+    b.onclick = () => location.reload(); document.body.appendChild(b);
+  });
 }
 async function sharedFile() {
   if (!/[?&]shared=1/.test(location.search) || !('caches' in window)) return false;
