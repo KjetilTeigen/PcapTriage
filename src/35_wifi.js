@@ -905,8 +905,17 @@ class WifiAnalyzer {
           filter: `wlan.addr==${c.mac} && wlan.fc.type==2`, times: [], rank: ms });
       }
     }
-    // high MCS failing downlink only (AP transmit side: antenna gain, placement, cable loss, SWR) or both ways
+    // high MCS failing downlink only (the client cannot demodulate: client antennas, MIMO placement, cable loss, SWR) or both ways
     const hiBoth = new Set();
+    const hiStat = (c) => { const M = c.mcsInfo; if (!M) return null;
+      const part = (L, f) => { const x = (L || []).filter(f), n = x.reduce((a, b) => a + b.n, 0), r = x.reduce((a, b) => a + b.r, 0); return { n, p: n ? r / n * 100 : null }; };
+      return { dH: part(M.down, (b) => b.nss > 0 && b.mcs >= 6), uH: part(M.up, (b) => b.nss > 0 && b.mcs >= 6) }; };
+    const apHi = new Map();   // AP -> [eligible clients, clients failing downlink high MCS]
+    for (const c of this.clients.values()) {
+      const st = hiStat(c), ap = c.perAp && c.perAp[0] ? c.perAp[0].bssid : null;
+      if (!st || !ap || st.dH.n < 60) continue;
+      const a = apHi.get(ap) || [0, 0]; a[0]++; if (st.dH.p >= 25) a[1]++; apHi.set(ap, a);
+    }
     for (const c of this.clients.values()) {
       const M = c.mcsInfo; if (!M) continue;
       const part = (L, f) => { const x = (L || []).filter(f), n = x.reduce((a, b) => a + b.n, 0), r = x.reduce((a, b) => a + b.r, 0); return { n, p: n ? r / n * 100 : null }; };
@@ -915,14 +924,18 @@ class WifiAnalyzer {
       const nm = cname(c.mac), ap = c.perAp && c.perAp[0] ? c.perAp[0] : null;
       const loOk = (x) => x.p === null || x.n < 20 || x.p < 12;
       const ev = [`Downlink at MCS 6 and above: ${dH.p.toFixed(1)}% retried of ${dH.n.toLocaleString()} frames; at MCS 0-3: ${dL.p !== null ? dL.p.toFixed(1) + '% of ' + dL.n.toLocaleString() : 'no frames'}`, `Uplink at MCS 6 and above: ${uH.p.toFixed(1)}% retried of ${uH.n.toLocaleString()} frames; at MCS 0-3: ${uL.p !== null ? uL.p.toFixed(1) + '% of ' + uL.n.toLocaleString() : 'no frames'}`].concat(ap ? [`Mostly on ${ap.ap}`] : []);
+      const peers = ap && apHi.get(ap.bssid), apWide = !!(peers && peers[0] >= 3 && peers[1] - 1 >= 2 && peers[1] / peers[0] >= 0.5);
+      if (peers && peers[0] > 1) ev.push(`Clients on this AP with the same downlink pattern: ${peers[1]} of ${peers[0]}`);
       if (dH.p >= 25 && uH.p < 12 && dH.p - uH.p >= 15 && loOk(dL) && hiBoth.add(c.mac)) ctx.add({ sev: 'MEDIUM', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team', title: `${nm}: high MCS fails in the downlink (${dH.p.toFixed(0)}% retried) while the uplink works (${uH.p.toFixed(0)}%)`,
-        summary: 'The client receives low MCS frames fine but loses many high MCS frames from the AP, while its own high MCS frames reach the AP. High MCS needs the cleanest signal, so the AP transmit side is the first suspect.',
-        affected: [c.mac].concat(ap ? [ap.bssid] : []), evidence: ev, cause: 'Low antenna gain or wrong antennas on the AP, badly placed or correlated MIMO antennas, cable or connector loss, a poor SWR (mismatched or damaged antenna feed), or interference near the client only.',
-        fix: ['Check the AP antennas: correct model and band, all ports connected, connectors tight, cables undamaged.', 'Measure the antenna feed SWR/return loss if external antennas are used.', 'Check MIMO antenna spacing and orientation.', 'Compare with other clients on the same AP: if they show the same pattern, the AP is the cause.'], verify: ['Capture again after the fix and compare the downlink retries at MCS 6 and above.'], filter: `wlan.addr==${c.mac} && wlan.fc.type==2 && wlan.fc.retry==1`, times: [], rank: dH.n });
+        summary: apWide
+          ? 'The client receives low MCS frames fine but cannot demodulate many high MCS frames from the AP, while its own high MCS frames reach the AP. Several clients on the same AP show the same pattern, so the AP transmit side (antennas, cabling, feed) is also a suspect.'
+          : 'The client receives low MCS frames fine but cannot demodulate many high MCS frames from the AP, while its own high MCS frames reach the AP. The client is the receiver in the downlink, so its receive chain is the first suspect: the AP usually has more antennas and better receive sensitivity, which is why the uplink still works.',
+        affected: [c.mac].concat(ap ? [ap.bssid] : []), evidence: ev, cause: 'A missing, loose or wrong antenna on the client, MIMO antennas mounted too far apart, shadowed or badly oriented so the chains see very different SNR, cable or connector loss, a poor SWR on the client antenna feed, or interference near the client only.' + (apWide ? ' With several clients affected on one AP, also check the AP antennas and cabling.' : ''),
+        fix: ['Check the client antennas: all ports connected, correct model and band, connectors tight, pigtails and cables undamaged.', 'Check MIMO antenna placement on the client (spacing, orientation, metal nearby) and compare signal per chain if the client shows it.', 'Measure the client antenna feed (SWR/return loss) if external antennas are used.', 'Compare with other clients on the same AP: if many show the same pattern, check the AP antennas and cabling.'], verify: ['Capture again after the fix and compare the downlink retries at MCS 6 and above.'], filter: `wlan.addr==${c.mac} && wlan.fc.type==2 && wlan.fc.retry==1`, times: [], rank: dH.n });
       else if (dH.p >= 25 && uH.p >= 25 && loOk(dL) && loOk(uL) && hiBoth.add(c.mac)) ctx.add({ sev: 'MEDIUM', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team', title: `${nm}: high MCS fails in both directions (down ${dH.p.toFixed(0)}%, up ${uH.p.toFixed(0)}% retried) while low MCS works`,
-        summary: 'Both sides lose high MCS frames but not low MCS frames. The link margin is too small for the rates in use: a very poor antenna feed (high SWR), heavy cable loss, wrong antennas, or a link near its range limit.',
-        affected: [c.mac].concat(ap ? [ap.bssid] : []), evidence: ev, cause: 'Very poor SWR or cable loss on the AP antenna feed, wrong or damaged antennas, or the client near the edge of coverage; aggressive rate control makes it worse.',
-        fix: ['Inspect and measure the AP antenna feed (SWR/return loss, connectors, cable).', 'Check coverage at the client position.', 'Limit the highest MCS if they never succeed.'], verify: ['Capture again and compare retries at MCS 6 and above in both directions.'], filter: `wlan.addr==${c.mac} && wlan.fc.type==2`, times: [], rank: dH.n + uH.n });
+        summary: 'Both sides lose high MCS frames but not low MCS frames. The link margin is too small for the rates in use: the client antenna chain is badly degraded (very poor SWR, a missing antenna, heavy cable loss) so even the AP cannot decode its high MCS frames, or the link is near its range limit.',
+        affected: [c.mac].concat(ap ? [ap.bssid] : []), evidence: ev, cause: 'Very poor SWR or heavy cable loss on the client antenna feed, missing or damaged client antennas, or the client near the edge of coverage; aggressive rate control makes it worse.' + (apWide ? ' Several clients on this AP fail high MCS downlink too, so check the AP antennas and cabling as well.' : ''),
+        fix: ['Inspect and measure the client antenna feed (antennas, SWR/return loss, connectors, cable).', 'Check coverage at the client position.', 'Compare with other clients on the same AP to rule out the AP side.', 'Limit the highest MCS if they never succeed.'], verify: ['Capture again and compare retries at MCS 6 and above in both directions.'], filter: `wlan.addr==${c.mac} && wlan.fc.type==2`, times: [], rank: dH.n + uH.n });
     }
     // heavy retries per client, classified by where in the MCS ladder they happen
     {

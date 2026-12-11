@@ -578,7 +578,7 @@ J = Client("J", "02:3c:a4:00:00:13", "ExampleIoT", 2, "he", False, True, True, p
 K = Client("K", "02:3c:a4:00:00:14", "ExampleIoT", 2, "he", False, True, True, pos=60, akm=2)
 L = Client("L", "02:3c:a4:00:00:15", "ExampleIoT", 1, "legacy", False, False, False, pos=95, akm=2)
 M = Client("M", "02:3c:a4:00:00:16", "ExampleIoT", 2, "he", False, True, True, pos=78, akm=2)
-note(9.0, "Client M (02:3c:a4:00:00:16, 802.11ax 2SS) on AP-1D: POOR ANTENNA FEED ON THE AP (SWR): downlink frames at MCS 6-9 are retried ~40%, uplink at the same MCS only ~5%, low MCS clean both ways")
+note(9.0, "Client M (02:3c:a4:00:00:16, 802.11ax 2SS) on AP-1D: WEAK CLIENT ANTENNA CHAIN (missing antenna / MIMO antennas badly placed): downlink frames at MCS 6-9 are retried ~40%, uplink at the same MCS only ~5%, low MCS clean both ways")
 note(5.0, "Client I (02:3c:a4:00:00:12, Wi-Fi 7 / 802.11be 2SS, MLD address 02:3c:a4:00:01:00): healthy EHT client on AP-1A, MCS 9-13 at 80 MHz, multi-link element in the association request")
 note(6.0, "Client J (02:3c:a4:00:00:13, 802.11ax 2SS): AGGREGATE LOSS: Block Acks from the client show ~22% of the downlink A-MPDU subframes missing, while the retry flag rate is low (~6%)")
 note(7.0, "Client K (02:3c:a4:00:00:14, 802.11ax 2SS): AGGRESSIVE RATE CONTROL: ~45% retries at MCS 8-11, ~3% at MCS 0-5")
