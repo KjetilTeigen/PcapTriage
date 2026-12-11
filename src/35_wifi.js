@@ -1,0 +1,871 @@
+// ------------------------------------------------------------------ 802.11: radiotap, management, roaming
+const RT_FIELDS = [[8, 8], [1, 1], [1, 1], [4, 2], [2, 1], [1, 1], [1, 1], [2, 2], [2, 2], [2, 2], [1, 1], [1, 1], [1, 1], [1, 1], [2, 2], [2, 2], [1, 1], [1, 1],
+  [8, 4], [3, 1], [8, 4], [12, 2], [12, 8], [12, 2], [12, 2], [6, 2], [1, 1], [4, 2]];
+const le16 = (b, o) => b[o] | (b[o + 1] << 8);
+const le32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
+const s8 = (x) => (x > 127 ? x - 256 : x);
+
+const DEAUTH_REASON = { 1: 'unspecified', 2: 'previous authentication no longer valid', 3: 'station is leaving', 4: 'inactivity', 5: 'AP cannot handle all associated stations',
+  6: 'class 2 frame from non-authenticated station', 7: 'class 3 frame from non-associated station', 8: 'station left the BSS', 9: 'station not authenticated',
+  10: 'power capability unacceptable', 11: 'supported channels unacceptable', 13: 'invalid element', 14: 'MIC failure', 15: '4-way handshake timeout', 16: 'group key handshake timeout',
+  17: 'element in 4-way handshake differs', 18: 'invalid group cipher', 19: 'invalid pairwise cipher', 20: 'invalid AKMP', 23: 'IEEE 802.1X authentication failed',
+  24: 'cipher suite rejected by policy', 34: 'too many lost frames / poor channel', 39: 'requested by peer (timeout)', 45: 'peer unreachable' };
+const ASSOC_STATUS = { 0: 'success', 1: 'unspecified failure', 10: 'capabilities not supported', 11: 'reassociation denied', 12: 'denied for another reason', 13: 'unsupported authentication algorithm', 76: 'anti-clogging token required (SAE)', 77: 'finite cyclic group not supported (SAE)', 126: 'SAE hash-to-element (success)',
+  14: 'authentication sequence error', 15: 'challenge failure', 16: 'authentication timeout', 17: 'AP cannot handle more associated stations', 18: 'basic rates not supported',
+  30: 'rejected temporarily, try again later (PMF SA query)', 31: 'robust management frame policy violation', 40: 'invalid element', 41: 'invalid group cipher', 42: 'invalid pairwise cipher',
+  43: 'invalid AKMP', 45: 'cipher suite rejected by policy', 53: 'invalid PMKID', 54: 'invalid MDE', 55: 'invalid FTE', 72: 'invalid RSNE capabilities', 82: 'rejected with suggested BSS transition',
+  93: 'denied, AP is busy (too many stations)' };
+const AKM = { 1: '802.1X', 2: 'PSK', 3: 'FT-802.1X', 4: 'FT-PSK', 5: '802.1X-SHA256', 6: 'PSK-SHA256', 8: 'SAE', 9: 'FT-SAE', 11: '802.1X-SuiteB', 12: '802.1X-SuiteB-192', 13: 'FT-802.1X-SHA384',
+  18: 'OWE', 24: 'SAE-EXT', 25: 'FT-SAE-EXT' };
+
+function freqToCh(f) {
+  if (f === 2484) return 14;
+  if (f >= 2412 && f < 2484) return (f - 2407) / 5;
+  if (f >= 5955 && f <= 7115) return (f - 5950) / 5;
+  if (f >= 5000 && f < 5950) return (f - 5000) / 5;
+  return 0;
+}
+function bandOf(f) { return f >= 5925 ? '6 GHz' : f >= 5000 ? '5 GHz' : f >= 2400 ? '2.4 GHz' : '?'; }
+
+const BPS = [0.5, 1, 1.5, 2, 3, 4, 4.5, 5, 6, 6.667, 7.5, 8.333, 9, 10];
+function phyRate(phy, mcs, nss, bw, sgi) {
+  if (phy === 'he' || phy === 'eht') {
+    const sc = { 20: 234, 40: 468, 80: 980, 160: 1960, 320: 3920 }[bw] || 234;
+    return sc * (BPS[mcs] || 0) * nss / (sgi ? 13.6 : 14.4);
+  }
+  const sc = { 20: 52, 40: 108, 80: 234, 160: 468 }[bw] || 52;
+  return sc * (BPS[mcs] || 0) * nss / (sgi ? 3.6 : 4.0);
+}
+
+function parseRadiotap(d, r) {
+  const len = le16(d, 2);
+  r.len = len; r.sig = null; r.noise = null; r.rate = null; r.mcs = -1; r.nss = 1; r.bw = 20; r.phy = 'legacy'; r.freq = 0; r.fcs = false; r.sgi = false;
+  if (len < 8 || len > d.length) return false;
+  let word = le32(d, 4);
+  const present = word;
+  let p = 8;
+  while (word & 0x80000000) { if (p + 4 > len) return false; word = le32(d, p); p += 4; }
+  for (let bit = 0; bit < 28; bit++) {
+    if (!(present & (1 << bit))) continue;
+    const [sz, al] = RT_FIELDS[bit];
+    p = (p + al - 1) & ~(al - 1);
+    if (p + sz > len) break;
+    switch (bit) {
+      case 1: r.fcs = (d[p] & 0x10) !== 0; if (d[p] & 0x40) r.badFcs = true; break;
+      case 2: r.rate = d[p] / 2; break;
+      case 3: r.freq = le16(d, p); break;
+      case 5: r.sig = s8(d[p]); break;
+      case 6: r.noise = s8(d[p]); break;
+      case 19: { const fl = d[p + 1]; r.mcs = d[p + 2] & 7; r.nss = (d[p + 2] >> 3) + 1; r.bw = (fl & 3) === 1 ? 40 : 20; r.sgi = (fl & 4) !== 0; r.phy = 'ht'; break; }
+      case 21: { const bwc = d[p + 3]; const mn = d[p + 4]; r.mcs = mn >> 4; r.nss = (mn & 15) || 1; r.bw = bwc === 0 ? 20 : bwc <= 3 ? 40 : bwc <= 10 ? 80 : 160; r.sgi = (d[p + 2] & 4) !== 0; r.phy = 'vht'; break; }
+      case 23: { const d3 = le16(d, p + 4), d5 = le16(d, p + 8), d6 = le16(d, p + 10); r.mcs = (d3 >> 8) & 15; r.nss = (d6 & 15) || 1; r.bw = [20, 40, 80, 160][d5 & 15] || 20; r.phy = 'he'; break; }
+      default: break;
+    }
+    p += sz;
+  }
+  if (r.mcs >= 0) r.rate = phyRate(r.phy, r.mcs, r.nss, r.bw, r.sgi);
+  return true;
+}
+
+function parseIEs(b, o, end) {
+  const ie = { ssid: null, ch: 0, rsn: null, md: false, ft: false, rm: false, btm: false, cu: null, sta: null, ht: 0, vht: 0, he: 0, eht: false, name: null, width: 20, wpa: false };
+  let p = o;
+  while (p + 2 <= end) {
+    const id = b[p], l = b[p + 1], v = p + 2;
+    if (v + l > end) break;
+    if (id === 0) ie.ssid = l && b[v] ? new TextDecoder().decode(b.subarray(v, v + l)).replace(/\0+$/, '') : (l ? '' : '');
+    else if (id === 3 && l >= 1) ie.ch = b[v];
+    else if (id === 11 && l >= 5) { ie.sta = le16(b, v); ie.cu = Math.round(b[v + 2] * 100 / 255); }
+    else if (id === 48 && l >= 2) {
+      const r = { akms: [], pmkid: 0, pmf: false };
+      try {
+        let q = v + 2 + 4;
+        const pc = le16(b, q); q += 2 + 4 * pc;
+        const ac = le16(b, q); q += 2;
+        for (let i = 0; i < ac && q + 4 <= v + l; i++, q += 4) r.akms.push(b[q + 3]);
+        if (q + 2 <= v + l) { r.pmf = (le16(b, q) & 0x80) !== 0; r.pmfReq = (le16(b, q) & 0x40) !== 0; q += 2; }
+        if (q + 2 <= v + l) r.pmkid = le16(b, q);
+      } catch (e) { /* truncated */ }
+      ie.rsn = r;
+    } else if (id === 54) ie.md = true;
+    else if (id === 55) ie.ft = true;
+    else if (id === 70 && l >= 1) ie.rm = (b[v] & 0x02) !== 0;
+    else if (id === 127 && l >= 3) ie.btm = (b[v + 2] & 0x08) !== 0;
+    else if (id === 45 && l >= 7) { let n = 0; for (let i = 0; i < 4; i++) if (b[v + 3 + i]) n++; ie.ht = n; }
+    else if (id === 61 && l >= 2) { const so = b[v + 1] & 3; if (so === 1 || so === 3) ie.width = 40; }
+    else if (id === 191 && l >= 6) { const m = le16(b, v + 4); let n = 0; for (let s = 0; s < 8; s++) if (((m >> (2 * s)) & 3) !== 3) n = s + 1; ie.vht = n; }
+    else if (id === 192 && l >= 1) { if (b[v] >= 1) ie.width = Math.max(ie.width, 80); }
+    else if (id === 255 && l >= 1) {
+      const ext = b[v];
+      if (ext === 35 && l >= 1 + 6 + 11 + 2) { const m = le16(b, v + 18); let n = 0; for (let s = 0; s < 8; s++) if (((m >> (2 * s)) & 3) !== 3) n = s + 1; ie.he = n || 1; }
+      if (ext === 108) ie.eht = true;
+    } else if (id === 133 && l >= 26) { const nm = ascii(b, v + 10, 16).replace(/\0.*$/, '').trim(); if (nm) ie.name = nm; }
+    else if (id === 221 && l >= 4) {
+      if (b[v] === 0x00 && b[v + 1] === 0x0b && b[v + 2] === 0x86 && b[v + 3] === 1 && l > 6 && b[v + 4] === 3) { const nm = ascii(b, v + 6, l - 6).replace(/\0.*$/, '').trim(); if (nm) ie.name = nm; }
+      if (b[v] === 0x00 && b[v + 1] === 0x50 && b[v + 2] === 0xf2 && b[v + 3] === 1) ie.wpa = true;
+    }
+    p = v + l;
+  }
+  return ie;
+}
+
+function secLabel(ie) {
+  if (!ie) return '?';
+  if (ie.rsn && ie.rsn.akms.length) return ie.rsn.akms.map((a) => AKM[a] || 'AKM' + a).join('/');
+  if (ie.wpa) return 'WPA1';
+  return 'Open';
+}
+
+class WifiAnalyzer {
+  constructor(ctx) {
+    this.ctx = ctx; this.aps = new Map(); this.clients = new Map(); this.channels = new Map(); this.deauths = []; this.ifaces = new Map();
+    this.known = new Map();
+    this.frames = 0; this.dedup = new Map(); this.dupes = 0; this.perSec = []; this.r = {}; this.bidx = new Map(); this.blist = [];
+  }
+  ap(bssid) {
+    return getOr(this.aps, bssid, () => ({ bssid, ssid: null, ch: 0, freq: 0, name: null, beacons: 0, bt: [], bv: [], cu: [], sta: null, ie: null, n: 0, data: 0, downRssi: [] }));
+  }
+  cl(mac) {
+    return getOr(this.clients, mac, () => ({ mac, ev: [], dt: [], db: [], dd: [], dr: [], drt: [], dm: [], dn: [], drate: [], probes: 0, caps: null, ssid: null, frames: 0, retries: 0, first: null, last: 0, nulls: 0 }));
+  }
+  learnCh(b, ch, src) { if (ch && ch < 200 && !this.known.has(b)) this.known.set(b, { ch, src }); }
+  chOf(b) { const a = this.aps.get(b); if (a && a.ch) return a.ch; const k = this.known.get(b); return k ? k.ch : 0; }
+  bi(b) { let i = this.bidx.get(b); if (i === undefined) { i = this.blist.length; this.blist.push(b); this.bidx.set(b, i); } return i; }
+
+  process(d, lt, ts, n, iface) {
+    const r = this.r;
+    let w, off = 0;
+    if (lt === 127) { if (!parseRadiotap(d, r)) return; off = r.len; }
+    else { r.sig = null; r.noise = null; r.rate = null; r.mcs = -1; r.freq = 0; r.fcs = false; r.phy = 'legacy'; r.nss = 1; r.bw = 20; }
+    w = d.subarray(off, r.fcs ? d.length - 4 : d.length);
+    if (w.length < 10 || r.badFcs) { r.badFcs = false; return; }
+    const fc0 = w[0], fc1 = w[1], type = (fc0 >> 2) & 3, sub = fc0 >> 4;
+    const retry = (fc1 & 8) !== 0, prot = (fc1 & 0x40) !== 0, order = (fc1 & 0x80) !== 0;
+    const ch = r.freq ? freqToCh(r.freq) : 0;
+    const itf = getOr(this.ifaces, iface, () => ({ id: iface, chs: new Map(), frames: 0 }));
+    itf.frames++; if (ch) inc(itf.chs, ch);
+    // same frame heard by two adapters
+    if (w.length >= 24 && type !== 1) {
+      const k = fc0 + '|' + fc1 + '|' + mac(w, 10) + '|' + le16(w, 22) + '|' + w.length;
+      const pr = this.dedup.get(k);
+      if (pr && pr.iface !== iface && ts - pr.ts < 0.002) { this.dupes++; return; }
+      this.dedup.set(k, { ts, iface });
+      if (this.dedup.size > 20000) for (const [kk, v] of this.dedup) if (ts - v.ts > 0.05) this.dedup.delete(kk);
+    }
+    this.frames++;
+    const sec = Math.floor(ts - this.ctx.firstTs);
+    while (this.perSec.length <= sec && this.perSec.length < 200000) this.perSec.push(0);
+    if (sec < this.perSec.length) this.perSec[sec]++;
+    const chs = ch ? getOr(this.channels, ch, () => ({ ch, freq: r.freq, frames: 0, retries: 0, mgmt: 0, ctrl: 0, data: 0, beacons: 0, probes: 0, deauth: 0, bytes: 0, bssids: new Set() })) : null;
+    if (chs) { chs.frames++; chs.bytes += w.length; if (retry) chs.retries++; if (type === 0) chs.mgmt++; else if (type === 1) chs.ctrl++; else if (type === 2) chs.data++; }
+    if (type === 1 || w.length < 24) return;
+    const a1 = mac(w, 4), a2 = mac(w, 10), a3 = mac(w, 16);
+    const sig = r.sig;
+    if (type === 0) {
+      const body = 24 + (order ? 4 : 0);
+      if (sub === 8 || sub === 5) {
+        const a = this.ap(a2);
+        if (!a.n) a.n = n;
+        const ie = parseIEs(w, body + 12, w.length);
+        if (ie.ssid !== null && (a.ssid === null || ie.ssid)) a.ssid = ie.ssid;
+        a.ch = ie.ch || ch || a.ch; a.freq = r.freq || a.freq;
+        if (ie.name) a.name = ie.name;
+        if (!a.ie || sub === 8) a.ie = ie;
+        if (sub === 8) a.beacons++;
+        if (sig !== null && a.bt.length < 60000) { a.bt.push(ts); a.bv.push(sig); }
+        if (ie.cu !== null) { a.cu.push(ie.cu); a.sta = ie.sta; if (a.cu.length > 20000) a.cu.shift(); }
+        if (chs) { if (sub === 8) chs.beacons++; chs.bssids.add(a2); }
+        if (sub === 5) { const c = this.cl(a1); c.ev.push({ t: ts, n, k: 'probeResp', b: a2, sig }); }
+        return;
+      }
+      if (sub === 4) { if (chs) chs.probes++; if (!(parseInt(a2.slice(0, 2), 16) & 1)) { const c = this.cl(a2); c.probes++; c.ev.push({ t: ts, n, k: 'probe', sig }); } return; }
+      const bssid = a3;
+      const fromAp = a2 === bssid;
+      const sta = fromAp ? a1 : a2;
+      if (parseInt(sta.slice(0, 2), 16) & 1) {
+        if (sub === 12 || sub === 10) { this.deauths.push({ t: ts, n, src: a2, dst: a1, bssid, reason: w.length >= body + 2 ? le16(w, body) : 0, sig, dis: sub === 10, bcast: true, ch }); if (chs) chs.deauth++; }
+        return;
+      }
+      const c = this.cl(sta);
+      const e = { t: ts, n, b: bssid, sig, rate: r.rate, fromAp };
+      if (sub === 11 && w.length >= body + 6) { e.k = fromAp ? 'authResp' : 'authReq'; e.algo = le16(w, body); e.seq = le16(w, body + 2); e.status = le16(w, body + 4); }
+      else if ((sub === 0 || sub === 2) && !fromAp) {
+        e.k = 'assocReq'; e.re = sub === 2;
+        const ie = parseIEs(w, body + (sub === 2 ? 10 : 4), w.length);
+        if (sub === 2 && w.length >= body + 10) e.cur = mac(w, body + 4);
+        e.ssid = ie.ssid; e.akm = ie.rsn && ie.rsn.akms.length ? ie.rsn.akms[0] : 0; e.pmkid = ie.rsn ? ie.rsn.pmkid : 0; e.wpa = ie.wpa; e.ft = ie.ft || [3, 4, 9, 13, 25].includes(e.akm);
+        c.caps = { k: ie.rm, v: ie.btm, r: ie.md || e.ft, ht: ie.ht, vht: ie.vht, he: ie.he, eht: ie.eht, akm: e.akm, pmf: ie.rsn ? ie.rsn.pmf : false, wpa: ie.wpa };
+        if (ie.ssid) c.ssid = ie.ssid;
+      } else if ((sub === 1 || sub === 3) && fromAp && w.length >= body + 6) { e.k = 'assocResp'; e.re = sub === 3; e.status = le16(w, body + 2); }
+      else if (sub === 12 || sub === 10) { e.k = sub === 12 ? 'deauth' : 'disassoc'; e.reason = w.length >= body + 2 ? le16(w, body) : 0; this.deauths.push({ t: ts, n, src: a2, dst: a1, bssid, reason: e.reason, sig, dis: sub === 10, bcast: false, ch, fromAp }); if (chs) chs.deauth++; }
+      else if ((sub === 13 || sub === 14) && !prot && w.length >= body + 2) {
+        const cat = w[body], act = w[body + 1];
+        if (cat === 10 && act === 7) {
+          e.k = 'btmReq'; e.mode = w[body + 3]; e.targets = [];
+          let q = body + 7 + ((e.mode & 0x04) ? 12 : 0) + ((e.mode & 0x08) ? 0 : 0);
+          for (let p2 = body + 7; p2 + 2 <= w.length;) { const id = w[p2], l = w[p2 + 1]; if (id === 52 && l >= 13) { e.targets.push(mac(w, p2 + 2)); this.learnCh(mac(w, p2 + 2), w[p2 + 13], 'BTM candidate list'); } p2 += 2 + l; if (!l) break; }
+          void q;
+        } else if (cat === 10 && act === 8) { e.k = 'btmResp'; e.status = w[body + 3]; e.target = w.length >= body + 11 ? mac(w, body + 5) : null; }
+        else if (cat === 5 && act === 4) e.k = 'nrReq';
+        else if (cat === 5 && act === 5) {
+          e.k = 'nrResp'; e.targets = [];
+          for (let p2 = body + 3; p2 + 2 <= w.length;) { const id = w[p2], l = w[p2 + 1]; if (id === 52 && l >= 13) { e.targets.push(mac(w, p2 + 2)); this.learnCh(mac(w, p2 + 2), w[p2 + 13], '802.11k neighbor report'); } p2 += 2 + l; if (!l) break; }
+        }
+        else return;
+      } else return;
+      c.ev.push(e);
+      if (sig !== null && fromAp) { const a = this.ap(bssid); a.downRssi.push(sig); }
+      return;
+    }
+    // data frames
+    const toDS = fc1 & 1, fromDS = (fc1 & 2) >> 1;
+    if (toDS && fromDS) return;
+    if (!toDS && !fromDS) return;
+    const bssid = toDS ? a1 : a2, sta = toDS ? a2 : a1;
+    if (parseInt(sta.slice(0, 2), 16) & 1) return;
+    const c = this.cl(sta);
+    c.frames++; if (retry) c.retries++;
+    if (c.first === null) c.first = ts;
+    c.last = ts;
+    const isNull = (sub & 4) !== 0;
+    let hl = 24 + ((sub & 8) ? 2 : 0) + ((sub & 8) && order ? 4 : 0);
+    if (!prot && !isNull && w.length >= hl + 8 && w[hl] === 0xaa && w[hl + 1] === 0xaa && w[hl + 6] === 0x88 && w[hl + 7] === 0x8e) {
+      const q = hl + 8;
+      const et = w[q + 1];
+      const e = { t: ts, n, b: bssid, sig, rate: r.rate, fromAp: !!fromDS };
+      if (et === 3 && w.length >= q + 4 + 95) {
+        const ki = u16(w, q + 5);
+        const pairwise = (ki & 0x08) !== 0, ack = (ki & 0x80) !== 0, mic = (ki & 0x100) !== 0, secure = (ki & 0x200) !== 0, install = (ki & 0x40) !== 0;
+        const kdl = u16(w, q + 4 + 93);
+        let m = 0;
+        let zeroNonce = true;
+        for (let i = q + 17; i < q + 49; i++) if (w[i]) { zeroNonce = false; break; }
+        if (pairwise) m = ack && !mic ? 1 : ack && mic && install ? 3 : !ack && mic ? (zeroNonce || (secure && kdl === 0) ? 4 : 2) : !ack ? 2 : 0;
+        else m = ack ? 5 : 6;
+        e.k = 'eapol'; e.m = m;
+        e.replay = u32(w, q + 4 + 5 + 4);
+      } else if (et === 0 && w.length >= q + 8) { e.k = 'eap'; e.code = w[q + 4]; e.etype = w.length > q + 8 ? w[q + 8] : 0; }
+      else if (et === 1) e.k = 'eapolStart';
+      else return;
+      c.ev.push(e);
+      return;
+    }
+    if (isNull) { c.nulls++; return; }
+    c.dt.push(ts); c.db.push(this.bi(bssid)); c.dd.push(fromDS); c.dr.push(sig === null ? 0 : sig); c.drt.push(retry ? 1 : 0); c.dm.push(r.mcs); c.dn.push(r.nss); c.drate.push(r.rate || 0);
+    if (fromDS && sig !== null) { const a = this.ap(bssid); if (a.downRssi.length < 50000) a.downRssi.push(sig); }
+    const a = this.aps.get(bssid); if (a) a.data++;
+  }
+
+  // ---------------------------------------------------------------- helpers
+  apLevel(bssid, t0, t1) {
+    const a = this.aps.get(bssid);
+    if (!a || !a.bt.length) return null;
+    let s = 0, k = 0;
+    let i = lowerBound(a.bt, t0);
+    for (; i < a.bt.length && a.bt[i] <= t1; i++) { s += a.bv[i]; k++; }
+    return k ? s / k : null;
+  }
+  apSeries(bssid, t0, t1, ref) {
+    const a = this.aps.get(bssid);
+    if (!a) return [];
+    const out = [];
+    for (let i = lowerBound(a.bt, t0); i < a.bt.length && a.bt[i] <= t1; i++) out.push([+((a.bt[i] - ref) * 1000).toFixed(0), a.bv[i]]);
+    return out;
+  }
+  label(bssid) {
+    const a = this.aps.get(bssid);
+    if (!a) return bssid;
+    return a.name || ((a.ssid || 'hidden') + ' ' + bssid);
+  }
+  dataIdx(c, t0, t1) { return [lowerBound(c.dt, t0), lowerBound(c.dt, t1)]; }
+
+  finish() {
+    const ctx = this.ctx;
+    if (!this.frames) return;
+    this.ctx.wifiActive = true;
+    const W = { aps: [], clients: [], roams: [], channels: [], failures: [], deauthSummary: [] };
+    // interfaces
+    const monitored = new Set(), steady = new Set(), hopping = [];
+    W.ifaces = Array.from(this.ifaces.values()).map((i) => {
+      const tot = i.frames || 1;
+      const chs = Array.from(i.chs).filter(([, k]) => k / tot >= 0.05).map(([x]) => x).sort((a, b) => a - b);
+      const hop = chs.length >= 2;
+      chs.forEach((x) => { monitored.add(x); if (!hop) steady.add(x); });
+      if (hop) hopping.push({ id: i.id, chs });
+      return { id: i.id, ch: i.chs.size ? mode(i.chs) : 0, chs, frames: i.frames, hopping: hop };
+    });
+    this.monitored = monitored; this.steady = steady; this.hopping = hopping;
+    // ---------- sessions and roams per client
+    let roamId = 0;
+    const apSsid = (b) => (this.aps.get(b) || {}).ssid;
+    for (const c of this.clients.values()) {
+      if (!c.ev.length && c.dt.length < 20) continue;
+      const steady = this.steady;
+      const sessions = [];
+      let cur = null, lastAuth = new Map(), lastReq = new Map();
+      for (const e of c.ev) {
+        if (e.k === 'authReq') lastAuth.set(e.b, e);
+        if (e.k === 'assocReq') lastReq.set(e.b, e);
+        if (e.k === 'assocResp') {
+          if (e.status !== 0) { W.failures.push({ t: e.t, n: e.n, client: c.mac, bssid: e.b, kind: 'assocReject', status: e.status }); continue; }
+          const req = lastReq.get(e.b), au = lastAuth.get(e.b);
+          cur = { b: e.b, resp: e, req: req && e.t - req.t < 2 ? req : null, auth: au && e.t - au.t < 3 ? au : null, m: [0, 0, 0, 0, 0], mt: [null, null, null, null, null], eap: [], eapFail: null, end: null, endReason: null };
+          sessions.push(cur);
+          continue;
+        }
+        if (e.k === 'authResp' && ![0, 76, 126, 127].includes(e.status) && e.algo !== 2) W.failures.push({ t: e.t, n: e.n, client: c.mac, bssid: e.b, kind: 'authReject', status: e.status, algo: e.algo });
+        if (!cur || e.b !== cur.b) {
+          if ((e.k === 'deauth' || e.k === 'disassoc') && cur && !cur.end) { /* from other bssid: ignore */ }
+          continue;
+        }
+        if (e.k === 'eapol' && e.m >= 1 && e.m <= 4) { cur.m[e.m]++; if (!cur.mt[e.m]) cur.mt[e.m] = e; if (e.m === 4) cur.mt[4] = e; }
+        if (e.k === 'eap') { cur.eap.push(e); if (e.code === 4) cur.eapFail = e; }
+        if ((e.k === 'deauth' || e.k === 'disassoc') && !cur.end) { cur.end = e.t; cur.endReason = e; cur.endEv = e; }
+      }
+      // classify sessions
+      for (const s of sessions) {
+        const akm = s.req ? s.req.akm : (c.caps ? c.caps.akm : 0);
+        s.ft = (s.auth && s.auth.algo === 2) || (s.req && s.req.ft && s.req.re && [3, 4, 9, 13, 25].includes(akm));
+        s.sae = s.auth && s.auth.algo === 3;
+        s.needKeys = (akm !== 0 || (s.req && s.req.wpa) || s.m[1] > 0) && !s.ft;
+        s.keysAt = s.ft ? s.resp.t : s.mt[4] ? s.mt[4].t : null;
+        s.ok = !s.needKeys || !!s.mt[4];
+        s.type = s.ft ? 'FT (802.11r)' : s.sae ? 'SAE' : s.eap.length ? 'Full 802.1X' : s.req && s.req.pmkid && [1, 3, 5].includes(akm) ? 'PMK cache / OKC' : akm ? (AKM[akm] || 'RSN') : s.req && s.req.wpa ? 'WPA1' : s.m[1] ? 'WPA/RSN' : 'Open';
+        const [i0] = this.dataIdx(c, (s.keysAt || s.resp.t), Infinity);
+        s.firstData = null;
+        for (let i = i0; i < c.dt.length && c.dt[i] < (s.end || Infinity) + 0.001; i++) if (this.blist[c.db[i]] === s.b) { s.firstData = c.dt[i]; s.firstDataI = i; break; }
+        if (!s.ok) {
+          let nextT = Infinity;
+          for (const o of sessions) if (o.resp.t > s.resp.t) { nextT = o.resp.t; break; }
+          const lim = Math.min(s.end || Infinity, nextT);
+          for (let i = lowerBound(c.dt, s.resp.t); i < c.dt.length && c.dt[i] < lim; i++) if (this.blist[c.db[i]] === s.b) { s.ok = true; s.keysInferred = true; s.keysAt = c.dt[i]; s.firstData = c.dt[i]; s.firstDataI = i; break; }
+        }
+        s.unconfirmed = !s.ok && !this.steady.has(this.chOf(s.b)) && !(s.endReason && [2, 15, 16, 23].includes(s.endReason.reason));
+        if (!s.ok) {
+          const kind = s.eapFail ? 'eapFail' : s.m[1] >= 1 && s.m[2] >= 1 && !s.m[3] ? 'wrongPsk' : s.m[1] >= 1 && !s.m[2] ? 'noM2' : s.m[3] && !s.m[4] ? 'noM4' : 'noKeys';
+          s.failKind = kind;
+        }
+      }
+      // channel coverage for this client: which channels did it use, and were they captured?
+      const usedB = new Set(sessions.filter((s) => s.ok).map((s) => s.b));
+      for (const e of c.ev) if (e.k === 'assocReq' && e.re && e.cur) usedB.add(e.cur);
+      for (const i of new Set(c.db)) usedB.add(this.blist[i]);
+      const cov = { used: new Set(), unmon: new Set(), unknown: new Set(), hopOnly: new Set() };
+      for (const b of usedB) {
+        const ch = this.chOf(b);
+        if (!ch) cov.unknown.add(b);
+        else { cov.used.add(ch); if (!monitored.has(ch)) cov.unmon.add(ch); else if (!steady.has(ch)) cov.hopOnly.add(ch); }
+      }
+      cov.complete = !cov.unmon.size && !cov.unknown.size && !cov.hopOnly.size;
+      c.cov = cov; c.unseen = []; c.gaps = [];
+      // roams: transitions between consecutive sessions
+      const okS = sessions.filter((s) => s.ok);
+      const roams = [];
+      let prevOk = null, pending = [];
+      for (const s of sessions) {
+        if (!s.ok) { if (prevOk) pending.push(s); else W.failures.push({ t: s.resp.t, n: s.resp.n, client: c.mac, bssid: s.b, kind: s.failKind, m: s.m, end: s.endReason, unconfirmed: s.unconfirmed }); continue; }
+        if (prevOk && s.b === prevOk.b && !pending.length && !(s.req && s.req.re && s.req.cur && s.req.cur !== prevOk.b)) { prevOk = s; continue; } // reconnect to the same AP is not a roam
+        if (prevOk) {
+          const failed = pending.length > 0;
+          const attempt = failed ? pending[0] : s;
+          const tStart = attempt.auth ? attempt.auth.t : attempt.req ? attempt.req.t : attempt.resp.t;
+          // last data frame with the old AP before the attempt
+          let lastOld = null, lastOldI = -1;
+          for (let i = lowerBound(c.dt, tStart) - 1; i >= 0 && c.dt[i] > tStart - 30; i--) if (this.blist[c.db[i]] === prevOk.b) { lastOld = c.dt[i]; lastOldI = i; break; }
+          if (lastOld === null) lastOld = prevOk.end && prevOk.end < tStart ? prevOk.end : tStart;
+          const forced = prevOk.endEv && prevOk.end <= tStart + 0.01 && !failed;
+          // the reassociation names the AP the client is coming from; if that is not the AP we saw, it roamed through an AP we did not capture
+          const curAp = attempt.req && attempt.req.re ? attempt.req.cur : null;
+          const via = curAp && curAp !== prevOk.b && (curAp !== attempt.b || s.b === prevOk.b) ? curAp : null;
+          if (via) { c.unseen.push({ from: prevOk.b, to: via, t0: lastOld, t1: tStart, kind: 'current AP in reassociation' }); lastOld = tStart; lastOldI = -1; }
+          const firstNew = s.firstData;
+          let outage = firstNew !== null ? firstNew - lastOld : null;
+          if (via) outage = null;
+          const uncertain = !via && !failed && outage !== null && outage > 3 && !cov.complete;
+          const ref = attempt.req ? attempt.req.t : attempt.resp.t;
+          const R = { id: 'R' + (++roamId), client: c.mac, from: via || prevOk.b, viaFrom: via ? prevOk.b : null, partial: !!via, uncertain, to: s.b, attemptTo: attempt.b, t: ref, lastOld, firstNew, outage, failed, type: s.type, ft: s.ft, forced: !!forced,
+            lastOldI, reconnect: failed || (forced && !(s.req && s.req.re)), failKind: failed ? attempt.failKind : null, failEnd: failed ? attempt.endReason : null, attempt, sess: s, prevSess: prevOk };
+          roams.push(R);
+        }
+        prevOk = s; pending = [];
+      }
+      if (pending.length && prevOk) {
+        const at = pending[0];
+        W.failures.push({ t: at.resp.t, n: at.resp.n, client: c.mac, bssid: at.b, kind: at.failKind, m: at.m, end: at.endReason, roamFrom: prevOk.b, unrecovered: true });
+      }
+      c.sessions = sessions; c.roams = roams;
+      {
+        const runs = [];
+        for (let i = 0; i < c.dt.length; i++) {
+          const b = this.blist[c.db[i]], r = runs[runs.length - 1];
+          if (r && r.b === b) { r.t1 = c.dt[i]; r.k++; } else runs.push({ b, t0: c.dt[i], t1: c.dt[i], k: 1 });
+        }
+        const solid = [];
+        for (const r of runs) { if (r.k < 3) continue; const l = solid[solid.length - 1]; if (l && l.b === r.b) { l.t1 = r.t1; l.k += r.k; } else solid.push({ ...r }); }
+        for (let k = 1; k < solid.length; k++) {
+          const A = solid[k - 1], B = solid[k];
+          if (A.b === B.b) continue;
+          const seen = sessions.some((s) => s.b === B.b && s.resp.t >= A.t1 - 1.5 && s.resp.t <= B.t0 + 0.5) || c.unseen.some((u) => u.to === B.b && Math.abs(u.t1 - B.t0) < 5);
+          if (!seen) c.unseen.push({ from: A.b, to: B.b, t0: A.t1, t1: B.t0, kind: 'data moved to another AP without a visible reassociation' });
+        }
+        for (let i = 1; i < c.dt.length; i++) {
+          const gap = c.dt[i] - c.dt[i - 1];
+          if (gap < 3 || c.db[i] !== c.db[i - 1]) continue;
+          const [j0] = this.dataIdx(c, c.dt[i - 1] - 2, c.dt[i - 1]);
+          if (i - j0 < 4) continue;
+          if (sessions.some((s) => s.resp.t > c.dt[i - 1] && s.resp.t < c.dt[i])) continue;
+          c.gaps.push({ t0: c.dt[i - 1], t1: c.dt[i], b: this.blist[c.db[i]] });
+        }
+      }
+      // per-roam detail
+      roams.forEach((R, idx) => {
+        const att = R.attempt, s = R.sess;
+        const tA = att.auth ? att.auth.t : att.req ? att.req.t : att.resp.t;
+        const probesBefore = c.ev.filter((e) => e.k === 'probe' && e.t > R.lastOld - 3 && e.t < tA).length;
+        const phases = [];
+        const ms = (x) => Math.max(0, Math.round(x * 1000));
+        phases.push({ name: R.partial ? 'start not captured' : probesBefore ? 'scan' : 'idle', ms: R.partial ? 0 : ms(tA - R.lastOld) });
+        phases.push({ name: 'auth', ms: att.auth && att.req ? ms(att.req.t - att.auth.t) : 0 });
+        phases.push({ name: 'reassoc', ms: att.req ? ms(att.resp.t - att.req.t) : 0 });
+        if (R.failed) {
+          const fEnd = att.end || s.resp.t;
+          phases.push({ name: att.eap.length ? '802.1X + keys (failed)' : 'keys (failed)', ms: ms(fEnd - att.resp.t) });
+          phases.push({ name: 'reconnect', ms: ms((s.keysAt || s.resp.t) - fEnd) });
+        } else phases.push({ name: s.eap.length ? '802.1X + 4-way' : s.ft ? 'keys (FT)' : '4-way', ms: s.keysAt ? ms(s.keysAt - s.resp.t) : 0 });
+        phases.push({ name: 'data', ms: R.firstNew !== null && s.keysAt ? ms(R.firstNew - s.keysAt) : 0 });
+        R.phases = phases;
+        // trigger
+        const btm = c.ev.find((e) => e.k === 'btmReq' && e.b === R.from && e.t < tA && e.t > tA - 10);
+        const btmR = btm ? c.ev.find((e) => e.k === 'btmResp' && e.t >= btm.t && e.t < tA) : null;
+        R.trigger = btm ? (btmR && btmR.status === 0 ? '11v BTM' : '11v BTM (rejected)') : R.forced ? 'deauth by AP' : 'client';
+        R.btm = btm ? { t: btm.t, n: btm.n, accepted: !!(btmR && btmR.status === 0), respMs: btmR ? Math.round((btmR.t - btm.t) * 1000) : null } : null;
+        R.probes = probesBefore;
+        R.prev = idx ? R.t - roams[idx - 1].t : null;
+        // late: target AP 6 dB stronger than serving for >= 1 s before the roam (levels at the capture adapter)
+        let lateFrom = null;
+        for (let x = R.lastOld - 0.25; x > R.lastOld - 8; x -= 0.25) {
+          const sv = this.apLevel(R.from, x - 0.5, x), tg = this.apLevel(R.attemptTo, x - 0.5, x);
+          if (sv === null || tg === null || tg < sv + 6) break;
+          lateFrom = x;
+        }
+        R.lateBy = lateFrom !== null ? R.lastOld - lateFrom : 0;
+        R.servingAtRoam = this.apLevel(R.from, R.lastOld - 1, R.lastOld);
+        R.targetAtRoam = this.apLevel(R.attemptTo, R.lastOld - 1, R.lastOld);
+        // ping-pong: back to an AP left less than 10 s ago
+        R.pingpong = idx > 0 && roams[idx - 1].from === R.to && R.t - roams[idx - 1].t < 10;
+        // retries +-2 s
+        const [i0, i1] = this.dataIdx(c, R.t - 2, R.t + 2);
+        let rr = 0; for (let i = i0; i < i1; i++) rr += c.drt[i];
+        R.retryPct = i1 > i0 ? rr / (i1 - i0) * 100 : 0;
+        R.framesInGap = 0;
+        // verdict
+        const flags = [];
+        if (R.failed) flags.push('Failed');
+        if (R.lateBy >= 1) flags.push('Late');
+        if (R.pingpong) flags.push('Ping-pong');
+        if (R.outage !== null && R.outage > 1) flags.push('Very slow'); else if (R.outage !== null && R.outage > 0.15) flags.push('Slow');
+        R.flags = flags;
+        if (!R.failed && (R.partial || R.uncertain)) { const keep = flags.filter((f) => f === 'Late' || f === 'Ping-pong'); flags.length = 0; flags.push(R.partial ? 'Partly captured' : 'Uncertain', ...keep); }
+        R.verdict = flags[0] || (R.outage === null ? 'No data seen' : 'Clean');
+        R.tone = R.verdict === 'Clean' ? 'good' : ['No data seen', 'Partly captured', 'Uncertain'].includes(R.verdict) ? 'info' : R.verdict === 'Failed' || R.verdict === 'Very slow' ? 'bad' : 'warn';
+        // explanation
+        const parts = [];
+        if (R.failed) {
+          const fk = R.failKind;
+          parts.push(fk === 'noM2' ? `${att.m[1]}x EAPOL M1 from the AP with no M2 from the client` : fk === 'wrongPsk' ? 'M1 and M2 exchanged but no M3: the AP rejected the client key (MIC)' : fk === 'eapFail' ? '802.1X authentication failed (EAP-Failure)' : fk === 'noM4' ? 'M3 sent, M4 never came' : 'key handshake never completed');
+          if (R.failEnd) parts.push(`${R.failEnd.k} reason ${R.failEnd.reason} (${DEAUTH_REASON[R.failEnd.reason] || '?'}) after ${Math.round((R.failEnd.t - att.resp.t) * 1000)} ms`);
+          parts.push('then a full reconnect');
+        }
+        if (R.lateBy >= 1) parts.push(`stayed ${Math.round(R.lateBy * 1000)} ms past an AP ${Math.round((R.targetAtRoam || 0) - (R.servingAtRoam || 0))} dB stronger`);
+        if (R.pingpong) parts.push(`back on ${this.label(R.to)} ${fmtS(R.t - roams[idx - 1].t)} after leaving it`);
+        if (!R.failed && s.m[1] > 1) parts.push(`EAPOL M1 sent ${s.m[1]} times`);
+        if (s.eap.length) parts.push(`full 802.1X (${s.eap.length} EAP frames) took ${phases[3].ms} ms`);
+        if (R.btm) parts.push(`steered by an 11v BTM request${R.btm.accepted ? ', accepted in ' + R.btm.respMs + ' ms' : ''}`);
+        if (s.ft && !R.failed) parts.push('fast transition (802.11r), no 4-way handshake');
+        if (s.type === 'PMK cache / OKC') parts.push('cached PMK, 4-way only');
+        if (R.partial) parts.unshift(`came from ${this.label(R.from)}${this.chOf(R.from) ? ' (channel ' + this.chOf(R.from) + ')' : ''}, named as current AP in the reassociation but not captured; it had left ${this.label(R.viaFrom)} earlier, so the outage start cannot be measured`);
+        if (R.uncertain) parts.unshift(`the ${fmtS(R.outage)} gap may include time on an AP that was not captured (this client also used ${[...cov2(c)].join(', ')})`);
+        if (!parts.length) parts.push(R.probes ? `roamed after a ${R.probes}-probe scan` : 'roamed without scanning');
+        R.note = parts.join('; ').replace(/^./, (x) => x.toUpperCase()) + '.';
+        // charts: levels -2..+2 s around the reassociation request
+        R.chart = { serving: this.apSeries(R.from, R.t - 2, R.t + 2, R.t), target: this.apSeries(R.attemptTo, R.t - 2, R.t + 2, R.t), client: [] };
+        for (let i = i0; i < i1; i += Math.max(1, Math.floor((i1 - i0) / 80))) if (!c.dd[i] && c.dr[i]) R.chart.client.push([Math.round((c.dt[i] - R.t) * 1000), c.dr[i]]);
+        const bins = [];
+        for (let k = 0; k < 16; k++) {
+          const b0 = R.t - 2 + k * 0.25;
+          const [j0, j1] = this.dataIdx(c, b0, b0 + 0.25);
+          let q = 0; for (let i = j0; i < j1; i++) q += c.drt[i];
+          bins.push({ v: j1 > j0 ? Math.round(q / (j1 - j0) * 100) : null, gap: R.firstNew !== null && b0 + 0.25 > R.lastOld && b0 < R.firstNew });
+        }
+        R.bins = bins;
+        // link before / after (1 s windows)
+        const link = (t0, t1, b) => {
+          const [j0, j1] = this.dataIdx(c, t0, t1);
+          const lv = [], mc = [], rt = []; let rtr = 0, cnt = 0;
+          for (let i = j0; i < j1; i++) {
+            if (this.blist[c.db[i]] !== b) continue;
+            cnt++; rtr += c.drt[i];
+            if (c.dd[i]) { if (c.dr[i]) lv.push(c.dr[i]); if (c.dm[i] >= 0) mc.push(c.dm[i]); if (c.drate[i]) rt.push(c.drate[i]); }
+          }
+          const a = this.aps.get(b) || {};
+          return { level: lv.length ? Math.round(median(lv)) : this.apLevel(b, t0, t1) !== null ? Math.round(this.apLevel(b, t0, t1)) : null, mcs: mc.length ? median(mc) : null,
+            rate: rt.length ? +median(rt).toFixed(1) : null, retry: cnt ? Math.round(rtr / cnt * 100) : null, cu: a.cu && a.cu.length ? median(a.cu) : null, sta: a.sta, frames: cnt };
+        };
+        R.link = { before: link(R.lastOld - 1, R.lastOld + 0.001, R.from), after: R.firstNew !== null ? link(R.firstNew, R.firstNew + 1, R.to) : null };
+        // key frames
+        const fr = [];
+        const lab = (b) => this.label(b);
+        const add = (e, name, dir, tone) => { if (e) fr.push({ dt: Math.round((e.t - R.t) * 1000), name, dir, sig: e.sig, tone: tone || '', n: e.n }); };
+        const firstProbe = c.ev.find((e) => e.k === 'probe' && e.t > R.lastOld - 3 && e.t < tA);
+        add(firstProbe, `Probe Request${R.probes > 1 ? ' x' + R.probes : ''}`, 'client -> broadcast');
+        if (btm) add(btm, 'BTM Request', `${lab(R.from)} -> client`);
+        if (btmR) add(btmR, `BTM Response ${btmR.status === 0 ? 'accept' : 'reject ' + btmR.status}`, `client -> ${lab(R.from)}`, btmR.status === 0 ? 'good' : 'warn');
+        if (!R.partial) fr.push({ dt: Math.round((R.lastOld - R.t) * 1000), name: 'Last data', dir: `with ${lab(R.from)}`, sig: R.lastOldI >= 0 ? c.dr[R.lastOldI] : null, tone: '', n: null });
+        add(att.auth, `Authentication${att.auth && att.auth.algo === 2 ? ' (FT)' : att.auth && att.auth.algo === 3 ? ' (SAE)' : ''}`, `client -> ${lab(att.b)}`);
+        add(att.req, att.req && att.req.re ? 'Reassociation Request' : 'Association Request', `client -> ${lab(att.b)}`);
+        add(att.resp, `${att.resp.re ? 'Reassociation' : 'Association'} Response ${att.resp.status}`, `${lab(att.b)} -> client`, 'good');
+        const evs = c.ev.filter((e) => e.t >= att.resp.t && e.t <= (R.firstNew || att.resp.t + 5) && (e.b === att.b || e.b === s.b));
+        const eaps = evs.filter((e) => e.k === 'eap');
+        if (eaps.length) add(eaps[0], `802.1X / EAP (${eaps.length} frames)`, `${lab(att.b)} <-> client`, eaps.some((e) => e.code === 4) ? 'bad' : '');
+        const eapOk = eaps.find((e) => e.code === 3), eapNo = eaps.find((e) => e.code === 4);
+        if (eapOk) add(eapOk, 'EAP-Success', `${lab(att.b)} -> client`, 'good');
+        if (eapNo) add(eapNo, 'EAP-Failure', `${lab(att.b)} -> client`, 'bad');
+        for (const m of [1, 2, 3, 4]) {
+          const list = evs.filter((e) => e.k === 'eapol' && e.m === m && e.b === att.b);
+          if (list.length) add(list[0], `EAPOL M${m}${list.length > 1 ? ' x' + list.length : ''}${R.failed && m === 1 && !att.m[2] ? ', no M2' : ''}`, m % 2 ? `${lab(att.b)} -> client` : `client -> ${lab(att.b)}`, list.length > 1 ? (R.failed ? 'bad' : 'warn') : m === 4 ? 'good' : '');
+        }
+        if (R.failEnd) add(R.failEnd, `${R.failEnd.k === 'deauth' ? 'Deauthentication' : 'Disassociation'} reason ${R.failEnd.reason}`, `${DEAUTH_REASON[R.failEnd.reason] || ''}`, 'bad');
+        if (R.failed) { add(s.auth || s.resp, 'Reconnect: auth + assoc', `client -> ${lab(s.b)}`); if (s.mt[4]) add(s.mt[4], 'EAPOL M4', `client -> ${lab(s.b)}`, 'good'); }
+        if (R.firstNew !== null) fr.push({ dt: Math.round((R.firstNew - R.t) * 1000), name: 'First data', dir: `with ${lab(R.to)}`, sig: c.dr[s.firstDataI], tone: 'good', n: null });
+        fr.sort((a, b) => a.dt - b.dt);
+        R.frames = fr;
+      });
+    }
+
+    // ---------- tables
+    for (const a of this.aps.values()) {
+      if (!a.beacons && !a.data && !a.bt.length) continue;
+      const ie = a.ie;
+      W.aps.push({ bssid: a.bssid, ssid: a.ssid, name: a.name, label: this.label(a.bssid), ch: a.ch, band: bandOf(a.freq), width: ie ? ie.width : 20, beacons: a.beacons,
+        rssiMed: a.bv.length ? Math.round(median(a.bv)) : null, rssiMax: a.bv.length ? Math.max(...a.bv.slice(0, 50000)) : null, cuMed: a.cu.length ? median(a.cu) : null, cuMax: a.cu.length ? Math.max(...a.cu) : null,
+        sta: a.sta, k: ie ? ie.rm : false, v: ie ? ie.btm : false, r: ie ? ie.md : false, security: secLabel(ie), pmf: ie && ie.rsn ? (ie.rsn.pmfReq ? 'required' : ie.rsn.pmf ? 'capable' : 'off') : '-',
+        phy: ie ? (ie.eht ? 'be' : ie.he ? 'ax' : ie.vht ? 'ac' : ie.ht ? 'n' : 'a/g') : '?', data: a.data, n: a.n });
+    }
+    W.aps.sort((x, y) => (y.rssiMed || -999) - (x.rssiMed || -999));
+    for (const c of this.clients.values()) {
+      const roams = c.roams || [];
+      if (!roams.length && c.dt.length < 50 && !(c.sessions && c.sessions.length) && !W.failures.some((f) => f.client === c.mac)) continue;
+      const up = []; for (let i = 0; i < c.dr.length; i += Math.max(1, Math.floor(c.dr.length / 4000))) if (!c.dd[i] && c.dr[i]) up.push(c.dr[i]);
+      const dmcs = []; for (let i = 0; i < c.dm.length; i += Math.max(1, Math.floor(c.dm.length / 4000))) if (c.dd[i] && c.dm[i] >= 0) dmcs.push(c.dm[i]);
+      const caps = c.caps || {};
+      const outs = roams.filter((r) => r.outage !== null).map((r) => r.outage);
+      const aps = uniq(c.db.map((i) => this.blist[i]));
+      const dur = Math.max(1, ctx.lastTs - ctx.firstTs), nb = Math.min(120, Math.ceil(dur));
+      const act = new Array(nb).fill(0);
+      for (let i = 0; i < c.dt.length; i++) act[Math.min(nb - 1, Math.floor((c.dt[i] - ctx.firstTs) / dur * nb))]++;
+      if (caps.wpa && !caps.akm) caps.akmLabel = 'WPA1';
+      // ---- how this client roams
+      const seenR = roams.filter((r) => !r.partial && !r.forced && !r.failed);
+      const lvs = seenR.map((r) => r.servingAtRoam).filter((x) => x !== null);
+      const gains = seenR.filter((r) => r.servingAtRoam !== null && r.targetAtRoam !== null).map((r) => r.targetAtRoam - r.servingAtRoam);
+      const probesMed = roams.length ? median(roams.map((r) => r.probes)) : null;
+      const nrq = c.ev.filter((e) => e.k === 'nrReq').length;
+      const btmReq = c.ev.filter((e) => e.k === 'btmReq').length, btmAcc = c.ev.filter((e) => e.k === 'btmResp' && e.status === 0).length, btmRej = c.ev.filter((e) => e.k === 'btmResp' && e.status !== 0).length;
+      const types = new Map(); roams.forEach((r) => inc(types, r.type));
+      const ps = c.nulls / Math.max(1, c.frames + c.nulls);
+      const tsr = roams.map((r) => r.t).sort((a, b) => a - b);
+      const dwell = tsr.length > 1 ? median(tsr.slice(1).map((x, i) => x - tsr[i])) : null;
+      const okOut = roams.filter((r) => !r.failed && r.outage !== null && !r.uncertain).map((r) => r.outage);
+      const B = { trigger: lvs.length ? Math.round(median(lvs)) : null, triggerRange: lvs.length ? [Math.round(Math.min(...lvs)), Math.round(Math.max(...lvs))] : null, gain: gains.length ? Math.round(median(gains)) : null,
+        probes: probesMed, nrReq: nrq, btm: { req: btmReq, acc: btmAcc, rej: btmRej }, types: Object.fromEntries(types), powerSave: +(ps * 100).toFixed(1), dwell: dwell !== null ? +dwell.toFixed(1) : null,
+        outage: okOut.length ? Math.round(median(okOut) * 1000) : null, text: [] };
+      if (B.trigger !== null) B.text.push(`Roams when the serving AP is at about ${B.trigger} dBm${lvs.length > 1 ? ` (${B.triggerRange[0]} to ${B.triggerRange[1]})` : ''}${B.gain !== null ? ` and moves to an AP about ${B.gain} dB stronger` : ''} (levels at the capture adapter).`);
+      if (roams.length) B.text.push(probesMed > 0 ? `Scans actively before roaming (median ${probesMed} probe requests in the 3 s before).` : 'Sends no probe requests before roaming: it uses passive scanning, an 802.11k neighbor list or cached scan results.');
+      if (nrq) B.text.push(`Asks the AP for 802.11k neighbor reports (${nrq}x).`); else if (caps.k) B.text.push('Supports 802.11k but did not request a neighbor report in this capture.');
+      if (btmReq) B.text.push(`Received ${btmReq} 802.11v BTM request${btmReq > 1 ? 's' : ''}: accepted ${btmAcc}, rejected ${btmRej}.`); else B.text.push(caps.v ? 'Supports 802.11v BTM; the network did not steer it in this capture.' : 'Does not support 802.11v, so the network cannot steer it.');
+      if (types.size) B.text.push('Roam methods: ' + Array.from(types).map(([k, v]) => k + ' x' + v).join(', ') + (caps.r ? '' : '; no 802.11r support') + '.');
+      if (B.outage !== null) B.text.push(`Typical outage ${B.outage} ms${B.dwell !== null ? `, about ${B.dwell} s between roams` : ''}.`);
+      if (ps > 0.01) B.text.push(`Uses power save (${B.powerSave}% of its frames are null frames).`);
+      const cv = c.cov || { used: new Set(), unmon: new Set(), unknown: new Set(), hopOnly: new Set(), complete: true };
+      B.text.push(cv.complete ? `All ${plural(cv.used.size, 'channel')} this client used (${[...cv.used].sort((a, b) => a - b).join(', ') || '-'}) were captured, so every roam is visible.` : `Not fully captured: ${cov2(c).join('; ')}${(c.unseen || []).length ? `; ${plural(c.unseen.length, 'roam')} happened out of sight` : ''}.`);
+      W.clients.push({ mac: c.mac, vendor: vendor(c.mac) === 'locally administered' ? 'randomized MAC' : vendor(c.mac), hostname: this.ctx.hostnames.get(c.mac) || null,
+        ssid: c.ssid || (aps[0] ? apSsid(aps[0]) : null), akm: caps.akm ? AKM[caps.akm] || 'AKM' + caps.akm : caps.akmLabel || '-', pmf: !!caps.pmf,
+        phy: caps.eht ? 'be' : caps.he ? 'ax' : caps.vht ? 'ac' : caps.ht ? 'n' : '-', nss: caps.he || caps.vht || caps.ht || null, k: !!caps.k, v: !!caps.v, r: !!caps.r,
+        roams: roams.length, good: roams.filter((r) => r.tone === 'good').length, warn: roams.filter((r) => r.tone === 'warn').length, bad: roams.filter((r) => r.tone === 'bad').length,
+        median: outs.length ? Math.round(median(outs) * 1000) : null, worst: outs.length ? Math.round(Math.max(...outs) * 1000) : null,
+        frames: c.frames, retryPct: c.frames ? +(c.retries / c.frames * 100).toFixed(1) : 0, upRssi: up.length ? Math.round(median(up)) : null, mcs: dmcs.length ? median(dmcs) : null,
+        aps: aps.map((b) => this.label(b)), probes: c.probes, first: c.first !== null ? +(c.first - ctx.firstTs).toFixed(2) : null, last: c.last ? +(c.last - ctx.firstTs).toFixed(2) : null, band: aps[0] && this.aps.get(aps[0]) ? bandOf(this.aps.get(aps[0]).freq) : null,
+        ch: aps[0] && this.aps.get(aps[0]) ? this.aps.get(aps[0]).ch : null, activity: act, behaviour: B,
+        cov: { used: [...cv.used].sort((a, b) => a - b), unmon: [...cv.unmon].sort((a, b) => a - b), hopOnly: [...cv.hopOnly], unknown: [...cv.unknown].map((b) => this.label(b)), complete: cv.complete },
+        unseen: (c.unseen || []).length, gaps: (c.gaps || []).map((g) => ({ t0: +(g.t0 - ctx.firstTs).toFixed(2), t1: +(g.t1 - ctx.firstTs).toFixed(2), ap: this.label(g.b) })) });
+    }
+    W.clients.sort((x, y) => y.roams - x.roams || y.frames - x.frames);
+    for (const ch of this.channels.values()) {
+      const cus = W.aps.filter((a) => a.ch === ch.ch && a.cuMed !== null).map((a) => a.cuMed);
+      W.channels.push({ ch: ch.ch, band: bandOf(ch.freq), frames: ch.frames, retryPct: ch.frames ? +(ch.retries / ch.frames * 100).toFixed(1) : 0, mgmtPct: ch.frames ? +(ch.mgmt / ch.frames * 100).toFixed(1) : 0,
+        dataPct: ch.frames ? +(ch.data / ch.frames * 100).toFixed(1) : 0, beacons: ch.beacons, probes: ch.probes, deauth: ch.deauth, bssids: ch.bssids.size, cuMed: cus.length ? Math.max(...cus) : null, mb: +(ch.bytes / 1e6).toFixed(2) });
+    }
+    W.channels.sort((a, b) => a.ch - b.ch);
+    W.roams = [].concat(...Array.from(this.clients.values()).map((c) => c.roams || [])).sort((a, b) => a.t - b.t).map((R) => ({
+      id: R.id, client: R.client, t: +(R.t - ctx.firstTs).toFixed(3), from: { bssid: R.from, label: this.label(R.from), ch: (this.aps.get(R.from) || {}).ch, level: R.servingAtRoam !== null ? Math.round(R.servingAtRoam) : null },
+      to: { bssid: R.to, label: this.label(R.to), ch: (this.aps.get(R.to) || {}).ch, level: R.targetAtRoam !== null ? Math.round(R.targetAtRoam) : null },
+      attemptTo: R.attemptTo !== R.to ? this.label(R.attemptTo) : null, verdict: R.verdict, flags: R.flags, tone: R.tone, note: R.note, outage: R.outage !== null ? Math.round(R.outage * 1000) : null,
+      phases: R.phases, lateBy: Math.round(R.lateBy * 1000), retryPct: Math.round(R.retryPct), probes: R.probes, trigger: R.trigger, type: R.type, prev: R.prev !== null ? +R.prev.toFixed(1) : null,
+      chart: R.chart, bins: R.bins, link: R.link, frames: R.frames, n: R.attempt.req ? R.attempt.req.n : R.attempt.resp.n, partial: R.partial, uncertain: R.uncertain, viaFrom: R.viaFrom ? this.label(R.viaFrom) : null }));
+    // roams that happened out of sight of the capture
+    for (const c of this.clients.values()) for (const u of (c.unseen || [])) {
+      const chT = this.chOf(u.to), chF = this.chOf(u.from);
+      const why = !chT ? 'the target AP was never heard, so it is on a channel no adapter covered' : !this.monitored.has(chT) ? `channel ${chT} was not monitored` : !this.steady.has(chT) ? `channel ${chT} was only covered by a hopping adapter` : 'the management frames were not captured (missed by the adapter)';
+      W.roams.push({ id: 'U' + (++roamId), client: c.mac, t: +(((u.kind.startsWith('current') ? u.t0 + 0.001 : u.t1)) - ctx.firstTs).toFixed(3), unseen: true,
+        from: { bssid: u.from, label: this.label(u.from), ch: chF || null, level: null }, to: { bssid: u.to, label: this.label(u.to), ch: chT || null, level: null },
+        attemptTo: null, verdict: 'Not captured', flags: [], tone: 'info', note: `The client moved from ${this.label(u.from)} to ${this.label(u.to)} between t=${(u.t0 - ctx.firstTs).toFixed(2)} s and t=${(u.t1 - ctx.firstTs).toFixed(2)} s, but the (re)association was not in the capture: ${why}. Evidence: ${u.kind}.`,
+        outage: null, phases: [], lateBy: 0, retryPct: 0, probes: 0, trigger: '-', type: '-', prev: null, chart: { serving: [], target: [], client: [] }, bins: [], link: { before: null, after: null }, frames: [], n: null, gapMs: Math.round((u.t1 - u.t0) * 1000) });
+    }
+    W.roams.sort((a, b) => a.t - b.t);
+    // capture plan: channels that the roaming clients used, or that APs of their SSIDs use
+    const needed = new Set(), ssids = new Set();
+    for (const c of this.clients.values()) { if (!(c.roams || []).length && !(c.unseen || []).length) continue; (c.cov ? [...c.cov.used, ...c.cov.unmon] : []).forEach((x) => needed.add(x)); if (c.ssid) ssids.add(c.ssid); }
+    for (const a of this.aps.values()) if (ssids.has(a.ssid) && a.ch) needed.add(a.ch);
+    for (const [, k] of this.known) needed.add(k.ch);
+    W.coverage = { monitored: [...this.monitored].sort((a, b) => a - b), steady: [...this.steady].sort((a, b) => a - b), hopping: this.hopping, needed: [...needed].sort((a, b) => a - b),
+      missing: [...needed].filter((x) => !this.steady.has(x)).sort((a, b) => a - b),
+      unknownAps: uniq([].concat(...Array.from(this.clients.values()).filter((c) => (c.roams || []).length || (c.unseen || []).length).map((c) => (c.cov ? [...c.cov.unknown] : []).map((b) => this.label(b))))), knownFrom: Array.from(this.known).map(([b, k]) => ({ ap: this.label(b), ch: k.ch, src: k.src })) };
+    W.series = this.perSec;
+    W.dupes = this.dupes;
+    W.frames = this.frames;
+    this.W = W;
+    ctx.stats.wifi = { frames: this.frames, aps: W.aps.length, clients: W.clients.length, roams: W.roams.length, failures: W.failures.length, deauths: this.deauths.length };
+    this.findings(W);
+  }
+
+  findings(W) {
+    const ctx = this.ctx, lab = (b) => this.label(b);
+    const cname = (m) => m + (ctx.hostnames.get(m) ? ' (' + ctx.hostnames.get(m) + ')' : '');
+    const T = (x) => ctx.t(x);
+    // failed roams
+    for (const c of this.clients.values()) {
+      const m = c.mac, rs = c.roams || [], caps = c.caps || {};
+      if (!rs.length && !(c.sessions || []).length) continue;
+      const failed = rs.filter((r) => r.failed);
+      if (failed.length) {
+        const r = failed[0];
+        const fk = r.failKind;
+        ctx.add({
+          sev: 'HIGH', area: 'roam', domain: fk === 'wrongPsk' || fk === 'eapFail' ? 'Wi-Fi security' : 'Wi-Fi client', owner: fk === 'noM2' ? 'Endpoint / Wi-Fi team' : 'Wi-Fi team',
+          title: `Failed roam${failed.length > 1 ? 's' : ''} for ${cname(m)}: ${fk === 'noM2' ? 'client never answers EAPOL M1' : fk === 'wrongPsk' ? 'key rejected after M2' : fk === 'eapFail' ? '802.1X fails on the new AP' : 'key handshake does not complete'} (${failed.length} of ${rs.length} roams, worst outage ${fmtS(Math.max(...failed.map((x) => x.outage || 0)))})`,
+          summary: `${r.note}`,
+          affected: [m, r.from, r.attemptTo],
+          evidence: failed.slice(0, 5).map((x) => `${T(x.t)}: ${lab(x.from)} -> ${lab(x.attemptTo)}, reassociation frame ${x.attempt.req ? x.attempt.req.n : x.attempt.resp.n}, M1 x${x.attempt.m[1]}, M2 x${x.attempt.m[2]}${x.failEnd ? ', ' + x.failEnd.k + ' reason ' + x.failEnd.reason + ' (' + (DEAUTH_REASON[x.failEnd.reason] || '?') + ') in frame ' + x.failEnd.n : ''}, outage ${x.outage !== null ? Math.round(x.outage * 1000) + ' ms' : 'not recovered'}`),
+          cause: fk === 'noM2' ? 'The client associated to the new AP but ignored the first message of the 4-way handshake. Typical causes: the client driver is still busy with the old AP or scanning, it is in power save and missed M1, it holds a stale PMK/PTK state, or a firmware bug in its roaming code. The AP gives up after its retries and deauthenticates with reason 15, forcing a full reconnect.' :
+            fk === 'wrongPsk' ? 'The client answered M1 but the AP did not continue with M3: the MIC in M2 did not verify, which means the client derived a different key (wrong passphrase, or a PSK mismatch for this BSSID such as per-device PSK / iPSK).' :
+              fk === 'eapFail' ? 'The RADIUS server rejected the client on the new AP.' : 'The key handshake started but never completed.',
+          fix: fk === 'noM2' ? ['Update the client Wi-Fi driver and firmware.', 'Enable 802.11r (FT) or OKC where the client supports it so roams skip the 4-way handshake dependency.', 'Check the EAPOL key timeout and retry settings on the controller (raising them gives slow clients more time).', 'Check client power-save behaviour during roaming.'] :
+            ['Verify the passphrase / per-device key for this client on every AP group.', 'Check controller logs for MIC failures for this MAC.'],
+          verify: ['show wireless client mac-address ' + m + ' detail   (Cisco 9800)', 'Capture another roam of the same client and check that M2 follows M1 within a few milliseconds.'],
+          filter: `wlan.addr==${m} && (eapol || wlan.fc.type_subtype in {0x02 0x03 0x0c})`, times: failed.map((x) => x.t), rank: 200 + failed.length,
+        });
+      }
+      const ok = rs.filter((r) => !r.failed && r.outage !== null && !r.uncertain);
+      const slow = ok.filter((r) => r.outage > 0.15);
+      if (slow.length) {
+        const full = slow.filter((r) => r.sess.eap.length);
+        const med = median(ok.map((r) => r.outage));
+        const ssid = c.ssid;
+        const ftSsid = W.aps.some((a) => a.ssid === ssid && a.r);
+        ctx.add({
+          sev: Math.max(...slow.map((r) => r.outage)) > 1 || full.length >= 2 ? 'MEDIUM' : 'LOW', area: 'roam', domain: 'Wi-Fi roaming', owner: 'Wi-Fi team',
+          title: `Slow roams for ${cname(m)}: ${slow.length} of ${ok.length} over 150 ms${full.length ? ', full 802.1X on every roam' : ''} (median ${fmtMs(med)}, worst ${fmtMs(Math.max(...slow.map((r) => r.outage)))})`,
+          summary: full.length ? `The client runs a complete EAP authentication against RADIUS each time it roams, which costs ${fmtMs(median(full.map((r) => r.outage)))} per roam.` : 'Roams take longer than voice and real-time traffic tolerate (about 150 ms).',
+          affected: [m],
+          evidence: slow.slice(0, 6).map((r) => `${T(r.t)}: ${lab(r.from)} -> ${lab(r.to)} ${Math.round(r.outage * 1000)} ms (${r.phases.filter((p) => p.ms).map((p) => p.name + ' ' + p.ms).join(', ')}), type ${r.type}`)
+            .concat([`Client capabilities: 11k ${caps.k ? 'yes' : 'no'}, 11v ${caps.v ? 'yes' : 'no'}, 11r ${caps.r ? 'yes' : 'no'}, AKM ${AKM[caps.akm] || caps.akm || '-'}; SSID ${ssid || '?'} advertises 11r: ${ftSsid ? 'yes' : 'no'}`]),
+          cause: full.length ? 'Without 802.11r or PMK caching (OKC / sticky key caching), WPA2/WPA3-Enterprise clients must repeat the whole 802.1X exchange with RADIUS on every AP. Each round trip to the RADIUS server adds to the outage.' : 'Time is spent scanning, in the key handshake, or waiting for data to resume; the phase breakdown shows which.',
+          fix: full.length ? ['Enable 802.11r (FT, adaptive or mixed mode) on the SSID if the clients support it.', 'Otherwise enable OKC / PMK caching on the controller.', 'Make sure RADIUS servers are close and fast.'] : ['Look at the longest phase: scanning (tune roaming thresholds, enable 11k neighbor lists), keys (enable FT), data (client-side delay).'],
+          verify: ['show wlan name <ssid> | include FT|802.11r|PMK   (Cisco 9800)'], filter: `wlan.addr==${m} && (eap || eapol || wlan.fc.type_subtype==0x02)`,
+          times: slow.map((r) => r.t), rank: med * 100,
+        });
+      }
+      const late = rs.filter((r) => r.lateBy >= 1);
+      if (late.length) {
+        ctx.add({
+          sev: 'MEDIUM', area: 'roam', domain: 'Wi-Fi client', owner: 'Endpoint / Wi-Fi team',
+          title: `${cname(m)} roams late: stays up to ${fmtS(Math.max(...late.map((r) => r.lateBy)))} on a weaker AP (${plural(late.length, 'roam')})`,
+          summary: 'A clearly stronger AP was available but the client kept its old connection, with falling data rates and rising retries until it finally moved.',
+          affected: [m], evidence: late.map((r) => `${T(r.t)}: ${lab(r.from)} at ${Math.round(r.servingAtRoam)} dBm while ${lab(r.attemptTo)} was ${Math.round(r.targetAtRoam)} dBm for ${Math.round(r.lateBy * 1000)} ms; retries ${Math.round(r.retryPct)}% around the roam`)
+            .concat(['Levels are measured at the capture adapter; they represent the client only when the capture rig moves with it.']),
+          cause: 'Roaming decisions belong to the client. A high roaming threshold (or a "roaming aggressiveness: lowest" setting), missing 802.11k neighbor reports, or a driver that only scans when the link is almost lost makes the client sticky.',
+          fix: ['Raise the client roaming aggressiveness or lower its roam trigger threshold (for example -70 dBm).', 'Enable 802.11k neighbor reports and 802.11v BTM on the SSID so the infrastructure can suggest better APs.', 'Check that transmit power on adjacent APs is balanced (no coverage holes, no very hot APs).'],
+          verify: ['Repeat the walk and compare the roam point with the crossover of the two AP levels.'], filter: `wlan.addr==${m}`, times: late.map((r) => r.t), rank: Math.max(...late.map((r) => r.lateBy)),
+        });
+      }
+      const pp = rs.filter((r) => r.pingpong);
+      if (pp.length) {
+        const pair = uniq(pp.map((r) => [lab(r.from), lab(r.to)].sort().join(' <-> ')));
+        ctx.add({
+          sev: 'MEDIUM', area: 'roam', domain: 'Wi-Fi roaming', owner: 'Wi-Fi team',
+          title: `${cname(m)} ping-pongs between ${pair.join(', ')} (${plural(pp.length, 'return')} within 10 s)`,
+          summary: 'The client keeps moving back and forth between two APs of nearly equal strength; every hop costs an outage.',
+          affected: [m], evidence: pp.map((r) => `${T(r.t)}: back to ${lab(r.to)} ${fmtS(r.prev || 0)} after leaving it (outage ${r.outage !== null ? Math.round(r.outage * 1000) + ' ms' : '-'})`),
+          cause: 'Overlapping cells with almost the same level at this spot and a client roaming algorithm without enough hysteresis.',
+          fix: ['Adjust AP power or placement so one AP clearly dominates in this area.', 'Increase the client roaming hysteresis (roam delta) if configurable.', 'Use 11v BTM to steer the client consistently.'],
+          verify: [], filter: `wlan.addr==${m} && wlan.fc.type_subtype==0x02`, times: pp.map((r) => r.t), rank: pp.length,
+        });
+      }
+      // sticky client: long session, low MCS, high retries, no roam
+      for (const s of (c.sessions || []).filter((x) => x.ok)) {
+        const end = s.end || c.last;
+        if (end - s.resp.t < 20 || rs.some((r) => r.prevSess === s)) continue;
+        const [i0, i1] = this.dataIdx(c, s.resp.t, end);
+        const mc = [], lv = []; let rt = 0, k = 0;
+        for (let i = i0; i < i1; i++) { if (this.blist[c.db[i]] !== s.b) continue; k++; rt += c.drt[i]; if (c.dd[i] && c.dm[i] >= 0) mc.push(c.dm[i]); if (!c.dd[i] && c.dr[i]) lv.push(c.dr[i]); }
+        if (k < 200) continue;
+        const retry = rt / k, mcs = median(mc);
+        if (retry < 0.2 || mcs === null || mcs > 2) continue;
+        const ssid = (this.aps.get(s.b) || {}).ssid;
+        const better = W.aps.filter((a) => a.ssid === ssid && a.bssid !== s.b && a.rssiMed !== null).sort((a, b) => b.rssiMed - a.rssiMed)[0];
+        const serv = W.aps.find((a) => a.bssid === s.b);
+        ctx.add({
+          sev: 'MEDIUM', area: 'roam', domain: 'Wi-Fi client', owner: 'Endpoint / Wi-Fi team',
+          title: `Sticky client ${cname(m)}: ${fmtS(end - s.resp.t)} on ${lab(s.b)} at MCS ${mcs} with ${Math.round(retry * 100)}% retries, never roams`,
+          summary: 'The client holds on to a poor connection; the AP has to use the lowest data rates and retransmit a third of the frames, which also burns airtime for everyone on the channel.',
+          affected: [m, s.b], evidence: [`${k} data frames on ${lab(s.b)} from ${T(s.resp.t)}, downlink MCS median ${mcs}, retries ${Math.round(retry * 100)}%, client level at the adapter ${lv.length ? Math.round(median(lv)) + ' dBm' : '-'}`,
+            better && serv && serv.rssiMed !== null ? `${better.label} (same SSID) was heard ${Math.round(better.rssiMed - serv.rssiMed)} dB stronger than ${serv.label} at the capture adapter on median` : 'No other AP of the SSID was measured.',
+            `Client capabilities: 11k ${(caps.k ? 'yes' : 'no')}, 11v ${(caps.v ? 'yes' : 'no')}, 11r ${(caps.r ? 'yes' : 'no')}, PHY ${caps.he ? 'ax' : caps.vht ? 'ac' : caps.ht ? 'n' : 'legacy'}`],
+          cause: 'Legacy or conservatively configured clients roam only when the link breaks. Without 11k/11v support the infrastructure cannot help them.',
+          fix: ['Tune the client roaming threshold, or update its driver.', 'Consider a minimum RSSI / optimized roaming policy on the controller to disconnect clients below a level (test first).', 'Check AP coverage at the client position.'],
+          verify: [], filter: `wlan.addr==${m}`, times: [s.resp.t], rank: retry * 100,
+        });
+      }
+    }
+    // join failures (not roams)
+    const fail = new Map();
+    for (const f of W.failures) if (!f.roamFrom) getOr(fail, f.client + '|' + f.kind, () => []).push(f);
+    for (const [k, list] of fail) {
+      const [m, kind] = k.split('|'), f = list[0];
+      const unconf = list.every((x) => x.unconfirmed);
+      const msg = {
+        assocReject: [`association rejected with status ${f.status} (${ASSOC_STATUS[f.status] || '?'})`, f.status === 17 || f.status === 93 ? 'The AP has reached its client limit (or load balancing / band steering rejects the client).' : f.status === 43 || f.status === 42 || f.status === 41 ? 'The client asked for a security suite the SSID does not offer: profile mismatch.' : f.status === 53 ? 'The client offered a PMKID the AP does not know (stale cache): it should fall back to full authentication.' : f.status === 31 || f.status === 30 ? 'Protected Management Frames policy mismatch or SA query in progress.' : 'The AP refused the association.', 'MEDIUM'],
+        authReject: [`authentication rejected with status ${f.status} (${ASSOC_STATUS[f.status] || '?'})`, f.algo === 3 ? 'SAE (WPA3) authentication failed: wrong password or SAE group mismatch.' : 'The AP refused authentication.', 'MEDIUM'],
+        eapFail: ['802.1X authentication fails (EAP-Failure)', 'The RADIUS server rejects the client: wrong or expired credentials, untrusted certificate, or a policy that denies this device.', 'HIGH'],
+        wrongPsk: ['wrong passphrase pattern: M1 and M2 repeat, no M3', 'The AP cannot verify the MIC in M2, so the client uses a different key than the AP: wrong passphrase (or wrong per-device PSK).', 'HIGH'],
+        noM2: ['client never answers EAPOL M1', 'The client does not respond to the 4-way handshake: driver problem, stale state or power save.', 'MEDIUM'],
+        noM4: ['M4 missing', 'The client did not confirm the keys.', 'MEDIUM'], noKeys: ['key handshake never started', 'The AP never started the 4-way handshake.', 'MEDIUM'],
+      }[kind] || [kind, '', 'MEDIUM'];
+      ctx.add({
+        sev: unconf ? 'LOW' : msg[2], area: 'wifi', domain: kind === 'assocReject' ? 'Wi-Fi infrastructure' : 'Wi-Fi security', owner: kind === 'assocReject' ? 'Wi-Fi team' : 'Wi-Fi / identity team',
+        title: `${cname(m)} cannot join ${lab(f.bssid)}: ${msg[0]} (${plural(list.length, 'attempt')})${unconf ? ', unconfirmed' : ''}`,
+        summary: msg[1] + (unconf ? ' Unconfirmed: this channel was only partly captured, so handshake frames may simply have been missed.' : ''), affected: [m, f.bssid],
+        evidence: list.slice(0, 5).map((x) => `${T(x.t)} (frame ${x.n}) at ${lab(x.bssid)}${x.m ? `: M1 x${x.m[1]}, M2 x${x.m[2]}, M3 x${x.m[3]}` : ''}${x.end ? `, then ${x.end.k} reason ${x.end.reason} (${DEAUTH_REASON[x.end.reason] || '?'})` : ''}`),
+        cause: msg[1],
+        fix: kind === 'eapFail' ? ['Check the RADIUS / NPS log for this MAC at these times; the reject reason is logged there.', 'Check the client certificate trust and credentials.'] : kind === 'wrongPsk' ? ['Re-enter the passphrase on the client, or check its per-device PSK.'] : kind === 'assocReject' ? ['Check the client limit, load balancing and band steering settings on the AP or WLAN.', 'Check the client security profile against the SSID.'] : ['Check the controller client debug for this MAC.'],
+        verify: ['show wireless client mac-address ' + m + ' detail'], filter: `wlan.addr==${m} && (eapol || eap || wlan.fc.type==0)`, times: list.map((x) => x.t), rank: list.length * 10,
+      });
+    }
+    // deauth floods and reasons
+    const floods = new Map();
+    for (const d of this.deauths) {
+      const k = d.src + '|' + Math.floor(d.t);
+      getOr(floods, k, () => []).push(d);
+    }
+    const flagged = new Set();
+    for (const [k, list] of floods) {
+      if (list.length < 30) continue;
+      const src = k.split('|')[0];
+      if (flagged.has(src)) continue;
+      flagged.add(src);
+      const all = this.deauths.filter((d) => d.src === src && Math.abs(d.t - list[0].t) < 10);
+      const fsig = median(all.map((d) => d.sig).filter((x) => x !== null));
+      const normal = this.apLevel(src, list[0].t - 5, list[0].t - 0.5);
+      const spoof = fsig !== null && normal !== null && Math.abs(fsig - normal) >= 10;
+      ctx.add({
+        sev: 'HIGH', area: 'wifi', domain: 'Security', owner: 'Security / Wi-Fi team',
+        title: `Deauthentication flood: ${all.length} ${list[0].dis ? 'disassociation' : 'deauthentication'} frames from ${lab(src)} in ${fmtS(all[all.length - 1].t - all[0].t + 0.001)}${spoof ? ', spoofed' : ''}`,
+        summary: `Clients of ${lab(src)} are kicked off repeatedly${list.some((d) => d.bcast) ? ' with broadcast deauths' : ''}.${spoof ? ` The frames arrive at ${Math.round(fsig)} dBm while the real AP is heard at ${Math.round(normal)} dBm: they come from another transmitter.` : ''}`,
+        affected: [src].concat(uniq(all.map((d) => d.dst)).slice(0, 10)),
+        evidence: [`First frame ${list[0].n} at ${T(list[0].t)}, reason ${list[0].reason} (${DEAUTH_REASON[list[0].reason] || '?'}), ${uniq(all.map((d) => d.dst)).length} destinations`, `Signal of the flood ${fsig !== null ? Math.round(fsig) + ' dBm' : '-'}, normal level of ${lab(src)} ${normal !== null ? Math.round(normal) + ' dBm' : 'unknown'}`],
+        cause: spoof ? 'A deauthentication attack: a device forges management frames with the AP address to disconnect clients (denial of service, or to capture handshakes). Without Protected Management Frames (802.11w), clients obey these frames.' : 'Either the AP is mass-disconnecting clients (reboot, radio reset, policy) or the frames are forged.',
+        fix: ['Enable Protected Management Frames (PMF/802.11w) as required or optional on the SSID; WPA3 mandates it.', 'Use the WIPS / rogue detection on the controller to locate the transmitter.', 'Check controller logs for AP radio resets at this time.'],
+        verify: ['show wireless wps rogue ap summary   (Cisco 9800)', 'show wlan name <ssid> | include PMF'], filter: `wlan.fc.type_subtype==0x0c && wlan.sa==${src}`,
+        times: all.filter((_, i) => i % 3 === 0).map((d) => d.t), rank: 300,
+      });
+    }
+    // busy channels
+    for (const a of W.aps) {
+      if (a.cuMed === null || a.cuMed < 60) continue;
+      const others = W.aps.filter((x) => x.ch === a.ch && x.bssid !== a.bssid && x.cuMed !== null);
+      if (others.some((x) => x.cuMed >= 60 && x.bssid < a.bssid)) continue;
+      const chs = W.channels.find((c) => c.ch === a.ch);
+      ctx.add({
+        sev: a.cuMed >= 70 ? 'MEDIUM' : 'LOW', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team',
+        title: `Channel ${a.ch} is busy: ${a.label} reports ${a.cuMed}% channel utilisation (max ${a.cuMax}%)`,
+        summary: 'Above about 60% utilisation every client on the channel waits longer to transmit, latency rises and roaming into this cell gets slower.',
+        affected: [a.bssid], evidence: [`QBSS load element in beacons of ${a.label}: median ${a.cuMed}%, ${a.sta !== null ? a.sta + ' associated stations' : ''}`].concat(chs ? [`Channel ${a.ch}: ${chs.bssids} BSSIDs heard, ${chs.retryPct}% retries, ${chs.mgmtPct}% management frames`] : []),
+        cause: 'Too many clients or too much traffic on the channel, co-channel APs, legacy clients at low data rates, or non-Wi-Fi interference (counted as busy by the AP).',
+        fix: ['Check the channel plan: move this AP or a co-channel neighbour to a quieter channel.', 'Disable the lowest data rates to reduce airtime of management frames and slow clients.', 'Check for non-Wi-Fi interference with a spectrum analyser.'],
+        verify: ['show ap dot11 5ghz load-info   (Cisco 9800)'], filter: `wlan.bssid==${a.bssid} && wlan.fc.type_subtype==0x08`, times: [], rank: a.cuMed,
+      });
+    }
+    // high retries per channel
+    for (const ch of W.channels) {
+      if (ch.frames < 1000 || ch.retryPct < 15) continue;
+      ctx.add({
+        sev: ch.retryPct >= 25 ? 'MEDIUM' : 'LOW', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team',
+        title: `High retry rate on channel ${ch.ch}: ${ch.retryPct}% of frames are retransmissions`, summary: 'Retries waste airtime and add latency.',
+        affected: [], evidence: [`${ch.frames} frames on channel ${ch.ch}, ${ch.bssids} BSSIDs, ${ch.deauth} deauth/disassoc frames`, `Clients with most retries: ${W.clients.filter((c) => c.ch === ch.ch && c.frames > 100).sort((a, b) => b.retryPct - a.retryPct).slice(0, 3).map((c) => c.mac + ' ' + c.retryPct + '%').join(', ') || '-'}`],
+        cause: 'Weak clients far from their AP, interference, hidden nodes or a congested channel.', fix: ['Start with the clients that retry most (see the client list).', 'Check the channel for interference.'],
+        verify: [], filter: `wlan.fc.retry==1 && wlan_radio.channel==${ch.ch}`, times: [], rank: ch.retryPct,
+      });
+    }
+    // capability summary
+    const roamers = W.clients.filter((c) => c.roams >= 1);
+    const lacking = roamers.filter((c) => !(c.k && c.v && c.r));
+    if (lacking.length && roamers.length) {
+      ctx.add({
+        sev: 'INFO', area: 'roam', domain: 'Wi-Fi client', owner: 'Endpoint / Wi-Fi team',
+        title: `${lacking.length} of ${roamers.length} roaming clients lack 802.11k/v/r support`, summary: 'Clients without these amendments cannot use neighbor reports, BSS transition steering or fast transition.',
+        affected: lacking.map((c) => c.mac), evidence: lacking.map((c) => `${c.mac}: 11k ${c.k ? 'yes' : 'no'}, 11v ${c.v ? 'yes' : 'no'}, 11r ${c.r ? 'yes' : 'no'} (${c.phy}, ${c.akm})`),
+        cause: 'Capabilities are read from the association request of each client.', fix: ['Prefer devices or drivers that support 11k/v/r for roaming use cases.'], verify: [], filter: 'wlan.fc.type_subtype in {0x00 0x02}', times: [], rank: 0,
+      });
+    }
+    // channel coverage
+    const cov = W.coverage;
+    for (const h of cov.hopping) ctx.add({ sev: 'LOW', area: 'capture', domain: 'Capture setup', owner: 'Whoever made the capture',
+      title: `Adapter ${h.id} hopped across channels ${h.chs.join(', ')}: roam timing is unreliable`, summary: 'A hopping adapter listens to one channel at a time and misses everything on the others while it is away, so roams, outages and retries on those channels are incomplete.',
+      affected: [], evidence: [`Frames from interface ${h.id} were captured on channels ${h.chs.join(', ')}`], cause: 'Channel hopping (scan mode) instead of fixed channels.',
+      fix: ['Use one adapter fixed on each channel the clients use (see the capture plan finding), and merge the captures into one pcapng.'], verify: [], filter: `frame.interface_id==${h.id}`, times: [], rank: 1 });
+    for (const c of this.clients.values()) {
+      if (!c.cov || c.cov.complete) continue;
+      const rs = c.roams || [], un = c.unseen || [];
+      const part = rs.filter((r) => r.partial || r.uncertain).length;
+      if (!un.length && !part && !c.cov.unmon.size) continue;
+      ctx.add({
+        sev: 'LOW', area: 'capture', domain: 'Capture coverage', owner: 'Whoever made the capture',
+        title: `Roaming of ${cname(c.mac)} is only partly captured: ${cov2(c).join(', ')}`,
+        summary: `${un.length ? plural(un.length, 'roam') + ' happened out of sight' : 'No roams were missed outright'}${part ? `, ${plural(part, 'roam')} could only be partly measured` : ''}. Outages that start or end on an uncaptured channel are not reported as slow roams.`,
+        affected: [c.mac], evidence: [`Monitored channels: ${cov.steady.join(', ') || '-'}${cov.hopping.length ? '; hopping: ' + cov.hopping.map((h) => h.chs.join('/')).join(', ') : ''}`, `Channels this client used: ${[...c.cov.used].sort((a, b) => a - b).join(', ') || '-'}${c.cov.unknown.size ? '; APs never heard: ' + [...c.cov.unknown].map((b) => this.label(b)).join(', ') : ''}`]
+          .concat(un.slice(0, 5).map((u) => `Out of sight: ${this.label(u.from)} -> ${this.label(u.to)} around ${T(u.t1)} (${u.kind})`)),
+        cause: 'A monitor-mode capture only sees the channels its adapters are tuned to. When a client roams to an AP on another channel, its reassociation, key handshake and data there are invisible; the capture shows it leaving and, later, coming back.',
+        fix: [`Capture again with adapters on channels ${cov.needed.join(', ')} (one adapter per channel, fixed, not hopping).`, 'Keep the capture rig close to the client so the signal levels represent what the client hears.'],
+        verify: [], filter: `wlan.addr==${c.mac}`, times: un.map((u) => u.t1), rank: un.length + part,
+      });
+    }
+    cov.complete = !cov.missing.length && !cov.unknownAps.length && !cov.hopping.length;
+    if (W.roams.length) ctx.add({ sev: 'INFO', area: 'capture', domain: 'Capture coverage', owner: 'Nobody (information)',
+      title: cov.complete ? `Channel coverage complete: all ${cov.needed.length} channels used by the roaming clients and their SSIDs were captured`
+        : `Capture plan: monitor channels ${cov.needed.join(', ')}${cov.missing.length ? ` (missing now: ${cov.missing.join(', ')})` : ''}${cov.unknownAps.length ? `, plus the channel of ${plural(cov.unknownAps.length, 'AP')} never heard (${cov.unknownAps.slice(0, 3).join(', ')})` : ''}`,
+      summary: !cov.complete ? 'The channel list combines the channels the roaming clients used, the channels of the APs of their SSIDs, and channels learned from 802.11k neighbor reports and BTM candidate lists.' : 'Every roam of the roaming clients is visible in this capture.',
+      affected: [], evidence: [`Monitored (fixed): ${cov.steady.join(', ') || '-'}`, `Needed: ${cov.needed.join(', ') || '-'}`].concat(cov.knownFrom.slice(0, 6).map((k) => `${k.ap} is on channel ${k.ch} (from ${k.src})`)),
+      cause: 'Derived from the capture itself.', fix: [], verify: [], filter: '', times: [], rank: 0 });
+    // unencrypted data captured / monitor info
+    if (this.dupes) ctx.add({ sev: 'INFO', area: 'capture', domain: 'Capture artefact', owner: 'Nobody (benign)', title: `${this.dupes} 802.11 frames were heard by more than one adapter`, summary: 'They were counted once.', affected: [], evidence: [], cause: 'Several monitor interfaces on the same channel.', fix: [], verify: [], filter: '', times: [], rank: 0 });
+  }
+}
+
+function cov2(c) {
+  const out = [];
+  if (c.cov.unmon.size) out.push('channel ' + [...c.cov.unmon].sort((a, b) => a - b).join(', ') + ' (not monitored)');
+  if (c.cov.hopOnly.size) out.push('channel ' + [...c.cov.hopOnly].sort((a, b) => a - b).join(', ') + ' (only by a hopping adapter)');
+  if (c.cov.unknown.size) out.push(plural(c.cov.unknown.size, 'AP') + ' never heard (' + [...c.cov.unknown].slice(0, 3).join(', ') + '), so ' + (c.cov.unknown.size === 1 ? 'its' : 'their') + ' channel was not captured');
+  return out;
+}
+function lowerBound(a, x) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < x) lo = m + 1; else hi = m; } return lo; }

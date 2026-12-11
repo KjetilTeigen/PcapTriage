@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+'use strict';
+// PcapTriage command line: analyses a capture with the same engine as PcapTriage.html
+// and writes a self-contained HTML report (and optionally JSON or Markdown summary).
+// Needs Node.js 16 or later and PcapTriage.html in the same folder.
+const fs = require('fs'), path = require('path'), zlib = require('zlib');
+
+function usage() {
+  console.log('Usage: node pcaptriage-cli.js <capture.pcap|pcapng|gz> [--out report.html] [--json report.json] [--quiet] [--fail-on high|medium]');
+  process.exit(1);
+}
+const args = process.argv.slice(2);
+if (!args.length || args.includes('-h') || args.includes('--help')) usage();
+const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+const valued = ['--out', '--json', '--fail-on'];
+const input = args.find((a, i) => !a.startsWith('--') && (i === 0 || !valued.includes(args[i - 1])));
+if (!input) usage();
+const htmlPath = path.join(__dirname, 'PcapTriage.html');
+if (!fs.existsSync(htmlPath)) { console.error('PcapTriage.html must be in the same folder as this script'); process.exit(2); }
+const template = fs.readFileSync(htmlPath, 'utf8');
+const m = /<script id="engine-src" type="text\/plain">([\s\S]*?)<\/script>/.exec(template);
+const PT = new Function('module', m[1] + '\nreturn PcapTriage;')({});
+
+let buf = fs.readFileSync(input);
+if (buf[0] === 0x1f && buf[1] === 0x8b) buf = zlib.gunzipSync(buf);
+const t0 = Date.now();
+const r = PT.analyze(new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength), { name: path.basename(input) });
+const ms = Date.now() - t0;
+
+const base = path.basename(input).replace(/\.gz$/i, '').replace(/\.(pcapng|pcap|cap)$/i, '');
+const out = opt('--out') || base + '_report.html';
+const data = JSON.stringify({ name: path.basename(input), result: r }).replace(/</g, '\\u003c');
+fs.writeFileSync(out, template.replace('<script id="preloaded" type="application/json"></script>', '<script id="preloaded" type="application/json">' + data + '</script>'));
+if (opt('--json')) fs.writeFileSync(opt('--json'), JSON.stringify(r, null, 1));
+
+if (!args.includes('--quiet')) {
+  const c = r.counts;
+  console.log(`${r.file.name}: ${r.summary.frames} frames, ${r.summary.duration.toFixed(1)} s, analysed in ${ms} ms`);
+  console.log(`Verdict: ${r.verdict} (health ${r.score}/100)  HIGH ${c.HIGH}  MEDIUM ${c.MEDIUM}  LOW ${c.LOW}  INFO ${c.INFO}`);
+  if (r.wifi) console.log(`Wi-Fi: ${r.wifi.clients.length} clients, ${r.wifi.aps.length} BSSIDs, ${r.wifi.roams.length} roams`);
+  for (const f of r.findings) if (f.sev !== 'INFO') console.log(`  ${f.id.padEnd(4)} ${f.sev.padEnd(6)} ${f.title}`);
+  console.log(`Report: ${out}`);
+}
+const failOn = (opt('--fail-on') || '').toLowerCase();
+if ((failOn === 'high' && r.counts.HIGH) || (failOn === 'medium' && (r.counts.HIGH || r.counts.MEDIUM))) process.exitCode = 3;

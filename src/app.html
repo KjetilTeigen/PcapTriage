@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0E13">
+<meta name="description" content="PcapTriage: offline, rule-based troubleshooting of pcap and pcapng captures. Network and Wi-Fi roaming analysis in the browser. No upload, no AI.">
+<title>PcapTriage</title>
+<!--PWA-HEAD-->
+<style>
+:root{
+  --bg:#0B0E13;--panel:#11161E;--panel2:#0F131A;--rail:#0D1117;--line:#1C232D;--line2:#263040;--ink:#E6EDF3;--mut:#9AA4B2;--mut2:#7D8796;
+  --blue:#5AA9FF;--orange:#FFA24C;--good:#3FCF8E;--warn:#F5B942;--bad:#FF6B6B;--bad2:#FF8A80;--link:#7CC4FF;--sel:#1C2B40;--chip:#161C26;--code:#0A0D12;
+  --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+:root.light{
+  --bg:#F3F5F8;--panel:#FFFFFF;--panel2:#F7F9FB;--rail:#FFFFFF;--line:#E1E5EA;--line2:#D2D8E0;--ink:#16202B;--mut:#56616F;--mut2:#6E7886;
+  --blue:#1F6FD1;--orange:#D06400;--good:#13895A;--warn:#A86F12;--bad:#D23B3B;--bad2:#D23B3B;--link:#1F6FD1;--sel:#E3EEFB;--chip:#EEF1F5;--code:#F3F5F8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--link)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.lbl{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut2)}
+.mut{color:var(--mut)}.mut2{color:var(--mut2)}
+.hide{display:none!important}
+/* shell */
+#app{min-height:100vh;display:flex}
+.rail{width:224px;flex:0 0 224px;background:var(--rail);border-right:1px solid var(--line);display:none;flex-direction:column;position:sticky;top:0;height:100vh;padding:16px 12px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px;font-weight:600;font-size:16px}
+.brand small{display:block;font-weight:400;font-size:11px;color:var(--mut2);font-family:var(--mono)}
+.logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(140deg,#1d3b5f,#0b0e13);border:1px solid var(--line2);display:grid;place-items:center}
+.navi{display:flex;align-items:center;gap:12px;width:100%;min-height:42px;border:0;background:transparent;border-radius:10px;padding:0 12px;color:var(--mut);text-align:left;font-weight:500}
+.navi:hover{background:var(--chip)}
+.navi.on{background:var(--sel);color:var(--ink);font-weight:600}
+.navi .badge{margin-left:auto;font-family:var(--mono);font-size:11px;padding:1px 7px;border-radius:9px;background:var(--chip);color:var(--mut)}
+.navi.on .badge{background:rgba(255,255,255,.08)}
+.rail .sp{flex:1}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:10px}
+.ib{width:44px;height:44px;border-radius:22px;border:1px solid var(--line2);background:var(--panel);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.ib:hover{border-color:var(--mut2)}
+.ttl{flex:1;min-width:0}
+.ttl h1{margin:0;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl div{font-size:12px;color:var(--mut)}
+#view{flex:1;padding:16px 16px calc(96px + var(--safe-b));width:100%;max-width:680px;margin:0 auto}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--rail);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px calc(10px + var(--safe-b))}
+.tab{min-height:56px;border:0;background:transparent;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:500}
+.tab span{width:52px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center}
+.tab.on{color:var(--ink);font-weight:600}.tab.on span{background:var(--sel)}
+.tab[disabled]{opacity:.35;cursor:default}
+@media (max-height:500px) and (orientation:landscape){
+  .tabs{padding:2px 4px calc(4px + var(--safe-b))}.tab{min-height:40px;flex-direction:row;gap:6px}.tab span{width:34px;height:26px}
+  .top{padding:6px 16px}.ib{width:38px;height:38px}#view{padding-bottom:calc(64px + var(--safe-b))}
+}
+@media (min-width:600px) and (max-width:959px){#view{max-width:860px}}
+@media (min-width:1800px){#view{max-width:1640px}}
+@media (min-width:960px){
+  .rail{display:flex}.tabs{display:none}
+  #view{max-width:1240px;padding:24px 28px 48px}
+  .top{padding:12px 28px}
+}
+/* cards */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:13px;font-weight:600;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.card h2 .lbl{font-weight:400}
+.cols{display:grid;gap:12px}
+@media (min-width:960px){.cols.c2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cols.c32{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.cols.c3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.stats>div{padding:10px 12px;border-right:1px solid var(--line)}.stats>div:last-child{border-right:0}
+.stats .v{font-family:var(--mono);font-size:18px;margin-top:2px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;letter-spacing:.03em;padding:2px 8px;border-radius:6px;font-family:var(--mono);white-space:nowrap}
+.pill.HIGH,.pill.bad,.pill.PROBLEM,.pill.Failed{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad2)}
+.pill.MEDIUM,.pill.warn,.pill.WARN{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.pill.LOW,.pill.info{background:color-mix(in srgb,var(--blue) 16%,transparent);color:var(--blue)}
+.pill.INFO,.pill.NOTSEEN{background:var(--chip);color:var(--mut2)}
+.pill.good,.pill.PASS{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+.solid{color:#0B0E13!important;font-weight:600}
+.dot{width:8px;height:8px;border-radius:4px;display:inline-block;flex:0 0 auto}
+/* start */
+.hero{text-align:center;padding:28px 8px 8px}
+.hero h1{font-size:26px;margin:14px 0 6px;letter-spacing:-.01em}
+.hero p{color:var(--mut);margin:4px auto;max-width:520px}
+.big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:420px;margin:22px auto 10px;min-height:56px;border-radius:14px;border:0;background:var(--blue);color:#06101c;font-weight:700;font-size:16px}
+.drop{border:1.5px dashed var(--line2);border-radius:16px;padding:18px;margin:12px 0;text-align:center;color:var(--mut);transition:.15s}
+.drop.over{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,transparent);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line2);background:var(--panel);border-radius:18px;padding:6px 12px;font-size:13px;min-height:36px}
+.chip.on{background:var(--sel);border-color:var(--blue);color:var(--ink)}
+.chip small{color:var(--mut2);font-family:var(--mono);margin-left:4px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .grow{flex:1;min-width:0}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;max-width:420px;margin:18px auto}
+.prog div{height:100%;width:0;background:var(--blue);transition:width .2s}
+.err{color:var(--bad2);margin-top:12px;font-weight:600;text-align:center}
+/* overview */
+.verd{display:flex;gap:16px;align-items:center}
+.ring{position:relative;width:112px;height:112px;flex:0 0 auto}
+.ring svg{transform:rotate(-90deg)}
+.ring .v{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring b{font-size:30px;font-family:var(--mono);font-weight:500;line-height:1}
+.ring small{display:block;font-size:10px;color:var(--mut2);font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;margin-top:3px}
+.vt{font-size:20px;font-weight:700;margin:0 0 6px}
+.topp{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;margin-top:10px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.area{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:9px 11px;text-align:left;width:100%}
+.area:hover{border-color:var(--line2)}
+.area .h{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px;font-weight:600}
+.area p{margin:5px 0 0;font-size:12px;color:var(--mut)}
+.area.dim{opacity:.5}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;font-size:13px}
+.kv div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.kv div span:first-child{color:var(--mut)}
+.kv div span:last-child{text-align:right;font-family:var(--mono);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl text{font-size:11px;fill:var(--mut2);font-family:var(--mono)}
+.tl .row2{cursor:pointer}.tl .row2:hover rect.bg{fill:var(--chip)}
+/* issues */
+.toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.search{flex:1 1 220px;min-height:40px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);border-radius:10px;padding:0 12px;font:inherit}
+details.f{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--mut2);border-radius:12px;margin-bottom:8px}
+details.f.HIGH{border-left-color:var(--bad)}details.f.MEDIUM{border-left-color:var(--warn)}details.f.LOW{border-left-color:var(--blue)}
+details.f summary{list-style:none;cursor:pointer;padding:12px 14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start}
+details.f summary::-webkit-details-marker{display:none}
+details.f summary .t{font-weight:600;font-size:14px}
+details.f summary .s{font-size:12px;color:var(--mut);margin-top:2px}
+details.f[open] summary{border-bottom:1px solid var(--line)}
+.fb{padding:12px 14px 14px;display:grid;gap:12px;font-size:13.5px}
+.fb h4{margin:0 0 4px;font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mut2)}
+.fb p{margin:0}.fb ul,.fb ol{margin:0;padding-left:18px}.fb li{margin:2px 0}
+.cmd{display:flex;gap:8px;align-items:flex-start;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:12px/1.5 var(--mono);margin:4px 0;white-space:pre-wrap;word-break:break-all}
+.cmd span{flex:1}
+.cmd button{background:var(--chip);border:1px solid var(--line2);border-radius:6px;font-size:11px;padding:2px 8px;color:var(--mut)}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tags span{font:12px var(--mono);background:var(--chip);border-radius:5px;padding:1px 7px;color:var(--mut)}
+/* roams */
+.selbtn{width:100%;min-height:52px;padding:6px 12px;border-radius:12px;border:1px solid var(--line2);background:var(--panel2);display:flex;align-items:center;gap:10px;text-align:left;margin-bottom:12px}
+.strip{position:relative;height:76px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:12px 0}
+.strip .bars{position:absolute;left:10px;right:10px;bottom:18px;height:26px;display:flex;align-items:flex-end;gap:1px}
+.strip .bars div{flex:1;background:var(--line2);min-height:1px}
+.strip .mk{position:absolute;top:0;bottom:14px;width:30px;margin-left:-15px;border:0;background:transparent;padding:6px 0 0;display:flex;flex-direction:column;align-items:center}
+.strip .mk span.n{width:20px;height:20px;border-radius:10px;color:#0B0E13;font:500 11px var(--mono);display:flex;align-items:center;justify-content:center}
+.strip .mk span.ln{width:1px;flex:1}
+.strip .ax{position:absolute;left:10px;right:10px;bottom:2px;display:flex;justify-content:space-between;font:10px var(--mono);color:var(--mut2)}
+.ft{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);gap:6px;align-items:start}
+.ft>div{display:flex;flex-direction:column;gap:2px;padding-left:8px;min-width:0}
+.ft b{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phb{display:flex;height:10px;border-radius:3px;overflow:hidden;gap:2px}
+.lt{width:100%;border-collapse:collapse;font-size:13px}
+.lt th,.lt td{padding:7px 0;border-bottom:1px solid var(--line);text-align:right;font-weight:400}
+.lt th:first-child,.lt td:first-child{text-align:left}
+.lt tr:last-child td,.lt tr:last-child th{border-bottom:0}
+.fr{display:grid;grid-template-columns:58px minmax(0,1fr) 40px;gap:10px;padding:8px 0;border-top:1px solid var(--line);align-items:baseline}
+/* tables */
+.tw{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel);max-height:560px}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px}
+table.t th,table.t td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}
+table.t th{position:sticky;top:0;background:var(--panel);font:11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mut2);cursor:pointer;user-select:none;font-weight:400}
+table.t td.n,table.t th.n{text-align:right;font-family:var(--mono)}
+table.t td.m{font-family:var(--mono)}
+table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:var(--chip)}
+.seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:12px;gap:3px;overflow:auto}
+.seg button{flex:1;min-height:38px;border:0;background:transparent;border-radius:9px;color:var(--mut);font-weight:500;white-space:nowrap;padding:0 10px}
+.seg button.on{background:var(--sel);color:var(--ink);font-weight:600}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%}
+.empty{text-align:center;color:var(--mut);padding:40px 16px}
+.empty h3{color:var(--ink);margin:12px 0 6px;font-size:16px}
+/* sheet */
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:var(--panel);border:1px solid var(--line2);border-radius:18px 18px 0 0;width:100%;max-width:560px;max-height:82vh;overflow:auto;padding:14px 16px calc(16px + var(--safe-b))}
+@media (min-width:960px){.sheet{align-items:center}.sheet>div{border-radius:18px}}
+.menu{position:absolute;right:16px;top:60px;z-index:40;background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:6px;min-width:220px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.menu button{display:flex;width:100%;align-items:center;gap:10px;min-height:42px;border:0;background:transparent;border-radius:8px;padding:0 10px;text-align:left}
+.menu button:hover{background:var(--chip)}
+.toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:13px;z-index:60}
+.paper{--bg:#fff;--panel:#fff;--panel2:#F7F9FB;--line:#E1E5EA;--line2:#D2D8E0;--ink:#16202B;--mut:#56616F;--mut2:#6E7886;--blue:#1F6FD1;--orange:#D06400;--good:#13895A;--warn:#A86F12;--bad:#D23B3B;--bad2:#D23B3B;--chip:#EEF1F5;--code:#F3F5F8;--sel:#E3EEFB;
+  background:#fff;color:var(--ink);border-radius:12px;padding:22px;box-shadow:0 10px 34px rgba(0,0,0,.28);min-width:0}
+.paper .card{box-shadow:none}
+.paper h1{font-size:24px;margin:4px 0 2px;letter-spacing:-.01em}
+.paper h3.sec{font-size:15px;margin:22px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.rlayout{display:grid;gap:14px}
+@media (min-width:1100px){.rlayout{grid-template-columns:330px minmax(0,1fr);align-items:start}.rlayout>.opts{position:sticky;top:84px}}
+.opts label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
+.opts input[type=text],.opts textarea,.opts select{width:100%;min-height:40px;border:1px solid var(--line2);background:var(--panel2);color:var(--ink);border-radius:9px;padding:8px 10px;font:inherit}
+.opts textarea{min-height:70px;resize:vertical}
+.ck{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink)!important;margin:6px 0!important;cursor:pointer}
+.ck input{width:18px;height:18px;accent-color:var(--blue)}
+.btnrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.btnrow button{min-height:42px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);font-weight:600;font-size:13px}
+.btnrow button.pri{background:var(--blue);border-color:var(--blue);color:#06101c}
+#print{display:none}
+@media print{
+  :root{--bg:#fff;--panel:#fff;--panel2:#fff;--line:#ddd;--line2:#ccc;--ink:#111;--mut:#444;--mut2:#666;--chip:#f1f1f1;--code:#f5f5f5;--blue:#1F6FD1;--warn:#A86F12;--bad:#C62828;--bad2:#C62828;--good:#13895A}
+  body{background:#fff;font-size:11px}
+  #app{display:none!important}
+  #print{display:block;padding:0}
+  #print .paper{box-shadow:none;padding:0;border-radius:0}
+  details.f{break-inside:avoid}
+  .card{break-inside:avoid-page}
+  .tw{max-height:none;overflow:visible;border:0}
+  table.t th{position:static}
+  table.t th,table.t td{white-space:normal;padding:4px 5px;font-size:10px}
+  .cmd button{display:none}
+  @page{margin:12mm}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside class="rail" id="rail"></aside>
+  <div class="main">
+    <header class="top" id="top"></header>
+    <main id="view"></main>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+</div>
+<div id="print"></div>
+<input type="file" id="file" accept=".pcap,.pcapng,.cap,.gz,.ntar,application/vnd.tcpdump.pcap,application/octet-stream" class="hide">
+<script id="preloaded" type="application/json"></script>
+<script id="engine-src" type="text/plain">
+/*__ENGINE__*/
+</script>
+<script>
+'use strict';
+const SOURCE = ('<!DOCTYPE html>\n' + document.documentElement.outerHTML).replace(/<script id="preloaded" type="application\/json">[\s\S]*?<\/script>/, '<script id="preloaded" type="application/json"><\/script>');
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtB = (b) => b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : b >= 1e3 ? (b / 1e3).toFixed(0) + ' kB' : b + ' B';
+const fmtMs = (s) => s == null ? '-' : (s * 1000 >= 100 ? Math.round(s * 1000) : (s * 1000).toFixed(1)) + ' ms';
+const fmtDur = (s) => s >= 3600 ? (s / 3600).toFixed(1) + ' h' : s >= 60 ? (s / 60).toFixed(1) + ' min' : s.toFixed(1) + ' s';
+const ENGINE = $('#engine-src').textContent;
+const VERSION = (/VERSION = '([^']+)'/.exec(ENGINE) || [])[1] || '';
+const SEVS = ['HIGH', 'MEDIUM', 'LOW', 'INFO'];
+const TONE = { good: 'var(--good)', warn: 'var(--warn)', bad: 'var(--bad)', info: 'var(--mut2)' };
+const PH = { scan: '#6C7A8C', idle: '#4A5566', auth: '#8B7CF6', reassoc: '#5AA9FF', data: '#3FCF8E', reconnect: '#FF8A80' };
+const phColor = (n) => PH[n] || (/failed/.test(n) ? '#FF6B6B' : '#F5B942');
+const ICON = {
+  overview: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', issues: 'M12 3l9 16H3zM12 10v4M12 17h.01',
+  roams: 'M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4', wifi: 'M12 19h.01M8.5 15.5a5 5 0 0 1 7 0M5.5 12.5a9 9 0 0 1 13 0M2.5 9.5a13 13 0 0 1 19 0',
+  network: 'M4 6h16v5H4zM4 13h16v5H4zM8 8.5h.01M8 15.5h.01', open: 'M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z',
+  share: 'M12 15V3M8 7l4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7', back: 'M15 6l-6 6 6 6', more: 'M12 6h.01M12 12h.01M12 18h.01',
+  sun: 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  down: 'M6 9l6 6 6-6', x: 'M6 6l12 12M18 6 6 18', install: 'M12 3v12M7 10l5 5 5-5M5 21h14', print: 'M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z',
+  doc: 'M7 3h7l5 5v13H7zM14 3v5h5', trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14', edit: 'M4 20h4L20 8l-4-4L4 16z', arrow: 'M4 12h15M14 6l6 6-6 6',
+};
+const ic = (k, s = 20, w = 1.8) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
+const LOGO = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h3l2-6 3 12 3-9 2 5h5" stroke="#5AA9FF" stroke-width="2"/></svg>`;
+
+const S = { R: null, file: '', tab: 'overview', sev: new Set(['HIGH', 'MEDIUM', 'LOW']), area: null, q: '', client: null, roam: 0, wseg: 'clients', nseg: 'hosts', busy: false };
+let aliases = {};
+try { aliases = JSON.parse(localStorage.getItem('pt.aliases') || '{}'); } catch (e) { aliases = {}; }
+const alias = (m) => aliases[m] ? aliases[m] + ' ' : '';
+const cl = (m) => (aliases[m] ? `${esc(aliases[m])} <span class="mono mut2" style="font-weight:400">${esc(m)}</span>` : `<span class="mono">${esc(m)}</span>`);
+
+// ---------------------------------------------------------------- theme
+function setTheme(t) { document.documentElement.classList.toggle('light', t === 'light'); try { localStorage.setItem('pt.theme', t); } catch (e) { /* ignore */ } const m = $('meta[name=theme-color]'); if (m) m.content = t === 'light' ? '#F3F5F8' : '#0B0E13'; }
+setTheme((() => { try { return localStorage.getItem('pt.theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); } catch (e) { return 'dark'; } })());
+
+// ---------------------------------------------------------------- storage of recent reports (results only, never the capture)
+const DB = {
+  db: null,
+  open() { return new Promise((res) => { try { const r = indexedDB.open('pcaptriage', 1); r.onupgradeneeded = () => r.result.createObjectStore('reports', { keyPath: 'id' }); r.onsuccess = () => { this.db = r.result; res(this.db); }; r.onerror = () => res(null); } catch (e) { res(null); } }); },
+  async tx(mode) { if (!this.db) await this.open(); return this.db ? this.db.transaction('reports', mode).objectStore('reports') : null; },
+  async list() { const st = await this.tx('readonly'); if (!st) return []; return new Promise((res) => { const q = st.getAll(); q.onsuccess = () => res(q.result.sort((a, b) => b.date - a.date)); q.onerror = () => res([]); }); },
+  async put(rec) { const st = await this.tx('readwrite'); if (st) st.put(rec); const all = await this.list(); for (const x of all.slice(12)) this.del(x.id); },
+  async get(id) { const st = await this.tx('readonly'); if (!st) return null; return new Promise((res) => { const q = st.get(id); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); },
+  async del(id) { const st = await this.tx('readwrite'); if (st) st.delete(id); },
+};
+
+// ---------------------------------------------------------------- engine
+function runEngine(buf, name) {
+  return new Promise((resolve, reject) => {
+    let w = null;
+    try {
+      const src = ENGINE + '\nself.onmessage=(e)=>{try{const r=PcapTriage.analyze(new Uint8Array(e.data.buf),{name:e.data.name},(f)=>self.postMessage({progress:f}));self.postMessage({result:r});}catch(err){self.postMessage({error:String(err&&err.message||err)});}};';
+      w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    } catch (e) { w = null; }
+    if (!w) { try { resolve(new Function(ENGINE + '\nreturn PcapTriage;')().analyze(new Uint8Array(buf), { name })); } catch (e) { reject(e); } return; }
+    w.onmessage = (e) => {
+      if (e.data.progress != null) setProg(e.data.progress);
+      else if (e.data.result) { w.terminate(); resolve(e.data.result); }
+      else if (e.data.error) { w.terminate(); reject(new Error(e.data.error)); }
+    };
+    w.onerror = (e) => { w.terminate(); reject(new Error(e.message || 'worker error')); };
+    w.postMessage({ buf, name }, [buf]);
+  });
+}
+function setProg(f) { const p = $('#prog div'); if (p) p.style.width = Math.round(f * 100) + '%'; }
+async function openFile(f) {
+  if (S.busy) return;
+  S.busy = true;
+  renderAnalyzing(f.name, f.size);
+  try {
+    let buf = await f.arrayBuffer();
+    const u = new Uint8Array(buf, 0, 2);
+    if (u[0] === 0x1f && u[1] === 0x8b) {
+      if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot decompress gzip; unzip the file first.');
+      buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    }
+    const r = await runEngine(buf, f.name);
+    setProg(1);
+    S.busy = false;
+    showReport(r, f.name, true);
+  } catch (e) {
+    S.busy = false;
+    renderStart('Could not analyse ' + f.name + ': ' + e.message);
+  }
+}
+function showReport(r, name, save) {
+  S.R = r; S.file = name || r.file.name || 'capture'; S.area = null; S.q = ''; S.roam = 0; S.client = null;
+  S.tab = 'overview';
+  if (r.wifi && r.wifi.clients.length) {
+    const withRoams = r.wifi.clients.filter((c) => c.roams);
+    S.client = (withRoams.sort((a, b) => (b.bad * 10 + b.warn) - (a.bad * 10 + a.warn))[0] || r.wifi.clients[0]).mac;
+    const rs = roamsOf(S.client); const bad = rs.findIndex((x) => x.tone === 'bad'); S.roam = bad >= 0 ? bad : 0;
+  }
+  document.title = 'PcapTriage - ' + S.file;
+  if (save) DB.put({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 7), date: Date.now(), name: S.file, verdict: r.verdict, score: r.score, counts: r.counts, frames: r.summary.frames, result: r });
+  render();
+  window.scrollTo(0, 0);
+}
+const roamsOf = (m) => (S.R && S.R.wifi ? S.R.wifi.roams.filter((r) => r.client === m) : []);
+
+// ---------------------------------------------------------------- shell
+const TABS = [['overview', 'Overview'], ['issues', 'Issues'], ['roams', 'Roams'], ['wifi', 'Wi-Fi'], ['network', 'Network']];
+function render() {
+  const R = S.R;
+  const has = { overview: !!R, issues: !!R, roams: !!(R && R.wifi && R.wifi.roams.length), wifi: !!(R && R.wifi), network: !!(R && (R.hosts.length || R.conversations.length)) };
+  const badge = { issues: R ? R.findings.filter((f) => f.sev !== 'INFO').length : 0, roams: R && R.wifi ? R.wifi.roams.length : 0, wifi: R && R.wifi ? R.wifi.clients.length : 0, network: R ? R.hosts.length : 0 };
+  $('#rail').innerHTML = `<div class="brand"><div class="logo">${LOGO}</div><div>PcapTriage<small>v${esc(VERSION)} - offline</small></div></div>
+    <button class="navi ${!R ? 'on' : ''}" data-go="start">${ic('open')}<span>Open capture</span></button>
+    <div style="height:8px"></div>
+    ${TABS.map(([k, n]) => `<button class="navi ${R && S.tab === k ? 'on' : ''}" data-tab="${k}" ${has[k] ? '' : 'disabled style="opacity:.35;cursor:default"'}>${ic(k)}<span>${n}</span>${badge[k] ? `<span class="badge">${badge[k]}</span>` : ''}</button>`).join('')}
+    <button class="navi ${R && S.tab === 'report' ? 'on' : ''}" data-tab="report" ${R ? '' : 'disabled style="opacity:.35;cursor:default"'}>${ic('doc')}<span>Report</span></button>
+    <div class="sp"></div>
+    <button class="navi" data-act="theme">${ic('sun')}<span>Light / dark</span></button>
+    <button class="navi hide" data-act="install" id="instRail">${ic('install')}<span>Install app</span></button>
+    <div class="mut2" style="font-size:11px;padding:10px 12px 0">No upload, no AI. Analysis runs on this device.</div>`;
+  $('#tabs').innerHTML = TABS.map(([k, n]) => `<button class="tab ${R && S.tab === k ? 'on' : ''}" data-tab="${k}" ${has[k] ? '' : 'disabled'}><span>${ic(k, 22)}</span>${n}</button>`).join('');
+  $('#tabs').classList.toggle('hide', !R);
+  if (!R) { renderStart(); return; }
+  const s = R.summary;
+  $('#top').innerHTML = `<button class="ib" data-go="start" aria-label="Open another capture">${ic('back')}</button>
+    <div class="ttl"><h1>${esc(S.file)}</h1><div class="mono">${fmtDur(s.duration)} - ${s.frames.toLocaleString()} frames - ${esc(R.file.format || '')}</div></div>
+    <button class="ib" data-act="menu" aria-label="Export and share">${ic('share')}</button>`;
+  const v = $('#view');
+  v.innerHTML = ({ overview: vOverview, issues: vIssues, roams: vRoams, wifi: vWifi, network: vNetwork, report: vReport }[S.tab] || vOverview)();
+  if (S.tab === 'report') bindReport();
+  after();
+  updInstall();
+}
+function after() {
+  $$('.tl .row2').forEach((g) => (g.onclick = () => openFinding(g.dataset.id)));
+  $$('details.f').forEach((d) => d.addEventListener('toggle', () => {}));
+  $$('table.t').forEach(sortable);
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-tab],[data-go],[data-act],[data-sev],[data-area],[data-roam],[data-client],[data-wseg],[data-nseg],[data-copy],[data-recent],[data-del],[data-sample],[data-fid]');
+  const menu = $('.menu');
+  if (menu && !e.target.closest('.menu') && !(t && t.dataset.act === 'menu')) menu.remove();
+  if (!t) return;
+  const d = t.dataset;
+  if (d.tab && !t.disabled) { if ($('.menu')) $('.menu').remove(); S.tab = d.tab; render(); window.scrollTo(0, 0); }
+  else if (d.go === 'start') { S.R = null; render(); }
+  else if (d.sev) { S.sev.has(d.sev) ? S.sev.delete(d.sev) : S.sev.add(d.sev); render(); }
+  else if (d.area !== undefined) { S.area = d.area || null; S.sev = new Set(SEVS); S.tab = 'issues'; render(); window.scrollTo(0, 0); }
+  else if (d.roam !== undefined) { S.roam = +d.roam; render(); }
+  else if (d.client) { S.client = d.client; S.roam = 0; closeSheet(); S.tab = 'roams'; render(); }
+  else if (d.wseg) { S.wseg = d.wseg; render(); }
+  else if (d.nseg) { S.nseg = d.nseg; render(); }
+  else if (d.fid) openFinding(d.fid);
+  else if (d.copy) copy(d.copy, t);
+  else if (d.recent) DB.get(d.recent).then((x) => x && showReport(x.result, x.name, false));
+  else if (d.del) { e.stopPropagation(); DB.del(d.del).then(() => renderStart()); }
+  else if (d.sample) loadSample(d.sample);
+  else if (d.act) act(d.act, t);
+});
+function act(a, t) {
+  if (a === 'theme') { setTheme(document.documentElement.classList.contains('light') ? 'dark' : 'light'); render(); }
+  else if (a === 'open') $('#file').click();
+  else if (a === 'menu') {
+    if ($('.menu')) { $('.menu').remove(); return; }
+    const m = document.createElement('div');
+    m.className = 'menu';
+    m.innerHTML = `<button data-tab="report">${ic('doc', 18)}Create report...</button><button data-act="pdf">${ic('print', 18)}Save as PDF / print</button><button data-act="md">${ic('doc', 18)}Markdown report</button><button data-act="rdoc">${ic('doc', 18)}Report as HTML document</button><button data-act="html">${ic('doc', 18)}Interactive HTML (opens in app)</button>
+      <button data-act="json">${ic('doc', 18)}JSON data</button>${navigator.canShare ? `<button data-act="share">${ic('share', 18)}Share report</button>` : ''}<button data-act="theme">${ic('sun', 18)}Light / dark</button>`;
+    document.body.appendChild(m);
+  } else if (a === 'pdf') { $('.menu') && $('.menu').remove(); buildPrint(); window.print(); }
+  else if (a === 'md') download(base() + '_report.md', markdown(), 'text/markdown');
+  else if (a === 'json') download(base() + '_report.json', JSON.stringify(S.R, null, 1), 'application/json');
+  else if (a === 'html') download(base() + '_report.html', htmlReport(), 'text/html');
+  else if (a === 'rdoc') download(base() + '_report_document.html', reportDoc(), 'text/html');
+  else if (a === 'share') shareReport();
+  else if (a === 'clients') openClients();
+  else if (a === 'close') closeSheet();
+  else if (a === 'rename') renameClient(t.dataset.mac);
+  else if (a === 'install') doInstall();
+  else if (a === 'expand') { const open = t.textContent.trim() === 'Expand all'; $$('details.f').forEach((x) => (x.open = open)); t.textContent = open ? 'Collapse all' : 'Expand all'; }
+  else if (a === 'clrarea') { S.area = null; render(); }
+  else if (a === 'clearRecent') DB.list().then((l) => Promise.all(l.map((x) => DB.del(x.id)))).then(() => renderStart());
+}
+$('#file').addEventListener('change', (e) => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ''; });
+['dragenter', 'dragover'].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); const d = $('.drop'); if (d) d.classList.add('over'); }));
+['dragleave', 'drop'].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); const d = $('.drop'); if (d && (ev === 'drop' || !e.relatedTarget)) d.classList.remove('over'); }));
+document.addEventListener('drop', (e) => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) openFile(f); });
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S.R && (S.tab === 'overview')) render(); }, 200); });
+
+// ---------------------------------------------------------------- start screen
+async function renderStart(err) {
+  $('#tabs').classList.add('hide');
+  $('#top').innerHTML = `<div class="logo" style="width:36px;height:36px">${LOGO}</div><div class="ttl"><h1>PcapTriage</h1><div class="mono">v${esc(VERSION)} - network and Wi-Fi capture triage</div></div>
+    <button class="ib" data-act="theme" aria-label="Light or dark">${ic('sun')}</button><button class="ib hide" data-act="install" id="instTop" aria-label="Install app">${ic('install')}</button>`;
+  const rec = await DB.list();
+  const samples = location.protocol.startsWith('http');
+  $('#view').innerHTML = `
+  <div class="hero">
+    <div class="logo" style="width:64px;height:64px;margin:0 auto;border-radius:16px"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h3l2-6 3 12 3-9 2 5h5" stroke="#5AA9FF" stroke-width="2"/></svg></div>
+    <h1>Troubleshoot a capture</h1>
+    <p>Load a .pcap, .pcapng or .gz file. PcapTriage finds network faults and Wi-Fi roaming problems with deterministic rules and tells you the cause, the owner and the fix.</p>
+    <p class="mono mut2" style="font-size:12px">Runs on this device. Nothing is uploaded. No AI.</p>
+    <button class="big" data-act="open">${ic('open', 22, 2)}Open capture</button>
+    <div class="drop">or drop a file anywhere on this page</div>
+    <div class="prog hide" id="prog"><div></div></div>
+    ${err ? `<div class="err">${esc(err)}</div>` : ''}
+  </div>
+  ${samples ? `<div class="card"><h2>Try a sample <span class="lbl">synthetic, no real traffic</span></h2><div class="chips"><button class="chip" data-sample="samples/office-network-sample.pcapng.gz">Office network faults</button><button class="chip" data-sample="samples/wifi-roaming-sample.pcapng.gz">Wi-Fi roaming</button></div></div>` : ''}
+  ${rec.length ? `<div class="card"><h2>Recent <button class="chip" style="min-height:28px;padding:2px 10px" data-act="clearRecent">Clear</button></h2>
+    ${rec.map((x) => `<div class="row" data-recent="${x.id}" style="cursor:pointer"><span class="dot" style="background:${x.verdict === 'Critical' ? 'var(--bad)' : x.verdict === 'Degraded' ? 'var(--warn)' : x.verdict === 'Minor issues' ? 'var(--blue)' : 'var(--good)'}"></span>
+      <div class="grow"><div class="ell" style="font-weight:600">${esc(x.name)}</div><div class="mono mut2" style="font-size:11px">${new Date(x.date).toLocaleString()} - ${x.frames.toLocaleString()} frames - ${x.counts.HIGH} high, ${x.counts.MEDIUM} medium</div></div>
+      <span class="mono" style="font-size:16px">${x.score}</span><button class="ib" style="width:36px;height:36px" data-del="${x.id}" aria-label="Remove">${ic('trash', 16)}</button></div>`).join('')}
+    <div class="mut2" style="font-size:11px;margin-top:6px">Only the analysis results are kept, in this browser. Captures are never stored.</div></div>` : ''}
+  <div class="card"><h2>What it checks</h2><div class="cols c2" style="font-size:13px">
+    <div><div class="lbl" style="margin-bottom:6px">Network</div><div class="mut">TCP loss and where it happens, zero windows, refused and unanswered connections, forged resets, dead peers, MTU black holes, throughput limits, latency, DNS, HTTP, TLS and certificates, rogue DHCP, ARP conflicts and spoofing, rogue IPv6 RA, ICMP, SIP and RTP quality, IPsec, WireGuard, OpenVPN, scans.</div></div>
+    <div><div class="lbl" style="margin-bottom:6px">Wi-Fi (monitor mode)</div><div class="mut">Roams with outage phases, late, slow, failed and ping-pong roams, FT, OKC and full 802.1X, BTM steering, sticky clients, association rejects, EAP failures, wrong passphrase, deauth floods, busy channels, retries, client 11k/v/r capabilities.</div></div>
+  </div></div>
+  <div class="mut2" style="text-align:center;font-size:11px;margin:16px 0">PcapTriage ${esc(VERSION)} - AGPL-3.0 - <a href="https://github.com/KjetilTeigen/PcapTriage" target="_blank" rel="noopener">source</a></div>`;
+  updInstall();
+}
+function renderAnalyzing(name, size) {
+  $('#view').innerHTML = `<div class="hero"><div class="logo" style="width:64px;height:64px;margin:0 auto;border-radius:16px">${LOGO}</div><h1 style="font-size:20px">Analysing</h1><p class="mono ell">${esc(name)}</p><p class="mut2 mono" style="font-size:12px">${fmtB(size || 0)}</p><div class="prog" id="prog"><div style="width:3%"></div></div></div>`;
+}
+async function loadSample(path) {
+  try {
+    const r = await fetch(path);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const b = await r.blob();
+    openFile(new File([b], path.split('/').pop()));
+  } catch (e) { renderStart('Sample not available offline yet: ' + e.message); }
+}
+
+// ---------------------------------------------------------------- overview
+function ring(score, verdict) {
+  const c = { Critical: 'var(--bad)', Degraded: 'var(--warn)', 'Minor issues': 'var(--blue)', Healthy: 'var(--good)' }[verdict] || 'var(--mut2)';
+  const C = 2 * Math.PI * 48;
+  return `<div class="ring"><svg width="112" height="112"><circle cx="56" cy="56" r="48" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="56" cy="56" r="48" fill="none" stroke="${c}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C * score / 100} ${C}"/></svg><div class="v"><div><b>${score}</b><small>health</small></div></div></div>`;
+}
+function vOverview() {
+  const R = S.R, s = R.summary, top = R.findings.find((f) => f.sev !== 'INFO');
+  const owners = Object.entries(R.owners).sort((a, b) => b[1] - a[1]);
+  const start = new Date(s.start * 1000);
+  const W = R.wifi;
+  return `
+  <div class="cols c32">
+    <div class="card"><div class="verd">${ring(R.score, R.verdict)}<div style="min-width:0"><div class="vt">${esc(R.verdict)}</div>
+      <div class="chips">${SEVS.map((k) => `<span class="pill ${k}">${R.counts[k]} ${k}</span>`).join('')}</div></div></div>
+      ${top ? `<div class="topp" data-fid="${top.id}"><div class="lbl" style="margin-bottom:3px">Top problem</div><b>${esc(top.title)}</b><div class="mut" style="font-size:12px;margin-top:3px">${esc(top.domain)} - owner: ${esc(top.owner)}</div></div>` : '<div class="topp">No problems found in this capture.</div>'}
+    </div>
+    <div class="card"><h2>Who owns the fixes <button class="chip" data-tab="report" style="min-height:30px;padding:3px 12px">${ic('doc', 14)} Create report</button></h2>
+      ${owners.length ? owners.map(([o, c]) => `<div class="row" style="padding:7px 0"><span class="grow">${esc(o)}</span><span class="mono">${c}</span></div>`).join('') : '<div class="mut">Nobody: nothing to fix.</div>'}
+    </div>
+  </div>
+  ${W ? `<div class="stats" style="margin-bottom:12px"><div><div class="lbl">Roams</div><div class="v">${W.roams.length} <span style="font-size:12px"><span style="color:var(--good)">${W.roams.filter((r) => r.tone === 'good').length}</span> <span style="color:var(--warn)">${W.roams.filter((r) => r.tone === 'warn').length}</span> <span style="color:var(--bad)">${W.roams.filter((r) => r.tone === 'bad').length}</span></span></div></div>
+    <div><div class="lbl">Clients</div><div class="v">${W.clients.length}</div></div><div><div class="lbl">BSSIDs</div><div class="v">${W.aps.length}</div></div></div>` : ''}
+  <div class="card"><h2>Health <span class="lbl">${R.health.filter((h) => h.status === 'PROBLEM').length} problem - ${R.health.filter((h) => h.status === 'PASS').length} pass - tap for details</span></h2>
+    <div class="grid">${R.health.filter((h) => h.status !== 'NOT SEEN').map((h) => `<button class="area" data-area="${h.area}"><div class="h"><span>${esc(h.label)}</span><span class="pill ${h.status.replace(' ', '')}">${h.status}</span></div><p>${esc(h.metric)}</p></button>`).join('')}</div>
+    ${R.health.some((h) => h.status === 'NOT SEEN') ? `<div class="mut2" style="font-size:12px;margin-top:10px">Not in this capture: ${esc(R.health.filter((h) => h.status === 'NOT SEEN').map((h) => h.label).join(', '))}</div>` : ''}</div>
+  <div class="card"><h2>Timeline <span class="lbl">traffic and when each problem occurred</span></h2><div id="tl">${timeline()}</div></div>
+  <div class="card"><h2>Capture</h2><div class="kv">
+    <div><span>Start (UTC)</span><span>${esc(start.toISOString().replace('T', ' ').slice(0, 19))}</span></div><div><span>Local time</span><span>${esc(start.toLocaleString())}</span></div>
+    <div><span>Duration</span><span>${fmtDur(s.duration)}</span></div><div><span>Frames</span><span>${s.frames.toLocaleString()} / ${fmtB(s.bytes)}</span></div>
+    <div><span>Link types</span><span>${esc(uniqS(R.file.interfaces.map((i) => i.linktypeName)).join(', '))}</span></div><div><span>Interfaces</span><span>${R.file.interfaces.length}${W && W.ifaces.length ? ' (' + W.ifaces.map((i) => 'ch ' + i.ch).join(', ') + ')' : ''}</span></div>
+    <div><span>Local subnet</span><span>${esc(s.lan || '-')}</span></div><div><span>Gateway</span><span>${esc(s.gateway ? (s.gateway.ip || '?') : '-')}</span></div>
+    <div><span>Capture point</span><span>${esc({ client: 'near clients', server: 'near servers', middle: 'mid-path', unknown: '-' }[s.capturePoint])}</span></div><div><span>Hosts</span><span>${s.hosts}</span></div>
+  </div>${R.file.comments.length ? `<div class="mut2" style="font-size:12px;margin-top:8px">${esc(R.file.comments.join(' | '))}</div>` : ''}</div>`;
+}
+const uniqS = (a) => Array.from(new Set(a));
+function timeline() {
+  const R = S.R, dur = Math.max(1, R.summary.duration);
+  const narrow = window.innerWidth < 700;
+  const Wd = narrow ? 640 : 1100, L = narrow ? 150 : 360, PW = Wd - L - 8;
+  const rows = R.findings.filter((f) => f.sev !== 'INFO' && f.times.length).slice(0, 24);
+  const H = 66 + rows.length * 22 + 22;
+  const x = (t) => L + (t / dur) * PW;
+  const ser = R.series || [], max = Math.max(1, ...ser);
+  let path = `M${L},58`;
+  ser.forEach((v, i) => { const y = (58 - (v / max) * 48).toFixed(1); path += ` L${x(i).toFixed(1)},${y} L${x(Math.min(dur, i + 1)).toFixed(1)},${y}`; });
+  path += ` L${x(Math.min(dur, ser.length)).toFixed(1)},58 Z`;
+  const step = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600, 7200].find((q) => dur / q <= (narrow ? 5 : 10)) || 14400;
+  let ticks = '';
+  for (let t = 0; t <= dur; t += step) ticks += `<line x1="${x(t)}" x2="${x(t)}" y1="6" y2="${H - 18}" stroke="var(--line)"/><text x="${x(t)}" y="${H - 4}" text-anchor="middle">${t >= 60 ? (t / 60).toFixed(t % 60 ? 1 : 0) + 'm' : t + 's'}</text>`;
+  const col = { HIGH: 'var(--bad)', MEDIUM: 'var(--warn)', LOW: 'var(--blue)' };
+  const nchar = narrow ? 18 : 50;
+  const body = rows.map((f, i) => {
+    const y = 66 + i * 22;
+    const lab = f.title.length > nchar ? f.title.slice(0, nchar - 1) + '...' : f.title;
+    return `<g class="row2" data-id="${f.id}"><title>${esc(f.title)}</title><rect class="bg" x="0" y="${y}" width="${Wd}" height="21" fill="transparent"/><circle cx="7" cy="${y + 10.5}" r="3.5" fill="${col[f.sev]}"/><text x="16" y="${y + 14}" style="fill:var(--ink)">${esc(lab)}</text>
+      ${f.times.map((t) => `<rect x="${(x(t) - 1).toFixed(1)}" y="${y + 5}" width="${Math.max(2, PW / dur * 0.25).toFixed(1)}" height="11" rx="1" fill="${col[f.sev]}" opacity=".9"/>`).join('')}</g>`;
+  }).join('');
+  return `<svg class="tl" viewBox="0 0 ${Wd} ${H}" width="100%">${ticks}<text x="4" y="30">frames/s peak ${max.toLocaleString()}</text><path d="${path}" fill="color-mix(in srgb,var(--blue) 25%,transparent)" stroke="var(--blue)" stroke-width="1"/>${body}</svg>`;
+}
+
+// ---------------------------------------------------------------- issues
+function findingHtml(f) {
+  return `<details class="f ${f.sev}" id="${f.id}"><summary><span class="pill ${f.sev}">${f.sev}</span><div style="min-width:0"><div class="t">${esc(f.title)}</div><div class="s">${esc(f.domain)} - ${esc(f.owner)}${f.first != null ? ' - t=' + f.first.toFixed(1) + ' s' : ''}</div></div><span class="mono mut2" style="font-size:12px">${f.id}</span></summary>
+  <div class="fb"><div><h4>What happened</h4><p>${esc(f.summary)}</p></div><div><h4>Root cause</h4><p>${esc(f.cause)}</p></div>
+  ${f.evidence.length ? `<div><h4>Evidence</h4><ul>${f.evidence.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></div>` : ''}
+  <div class="cols c2">${f.fix.length ? `<div><h4>Fix</h4><ol>${f.fix.map((e) => `<li>${esc(e)}</li>`).join('')}</ol></div>` : '<div></div>'}
+  <div>${f.verify.length ? `<h4>Verify</h4>${f.verify.map(cmd).join('')}` : ''}${f.filter ? `<h4 style="margin-top:8px">Wireshark filter</h4>${cmd(f.filter)}` : ''}</div></div>
+  ${f.affected.length ? `<div><h4>Affected</h4><div class="tags">${f.affected.slice(0, 40).map((a) => `<span>${esc(alias(a))}${esc(a)}</span>`).join('')}</div></div>` : ''}</div></details>`;
+}
+const cmd = (c) => `<div class="cmd"><span>${esc(c)}</span><button data-copy="${esc(c)}">copy</button></div>`;
+function vIssues() {
+  const R = S.R;
+  const list = R.findings.filter((f) => S.sev.has(f.sev) && (!S.area || f.area === S.area) && (!S.q || (f.title + ' ' + f.summary + ' ' + f.evidence.join(' ') + ' ' + f.affected.join(' ') + ' ' + f.domain + ' ' + f.owner).toLowerCase().includes(S.q)));
+  const area = S.area && R.health.find((h) => h.area === S.area);
+  setTimeout(() => { const q = $('#q'); if (q) { q.oninput = (e) => { S.q = e.target.value.toLowerCase(); const pos = e.target.selectionStart; render(); const q2 = $('#q'); q2.focus(); q2.setSelectionRange(pos, pos); }; } if (list[0] && list[0].sev === 'HIGH' && !S.q && !S.area) { const d = $('details.f'); if (d && !S.opened) d.open = true; } }, 0);
+  return `<div class="toolbar">${SEVS.map((k) => `<button class="chip ${S.sev.has(k) ? 'on' : ''}" data-sev="${k}">${k}<small>${R.counts[k]}</small></button>`).join('')}<button class="chip" data-act="expand">Expand all</button></div>
+  <div class="toolbar"><input class="search" id="q" placeholder="Filter by text, IP, MAC, port..." value="${esc(S.q)}"></div>
+  ${area ? `<div class="toolbar"><span class="chip on">${esc(area.label)}</span><button class="chip" data-act="clrarea">${ic('x', 14)} all areas</button></div>` : ''}
+  <div class="lbl" style="margin:4px 0 8px">${list.length} of ${R.findings.length} findings</div>
+  ${list.length ? list.map(findingHtml).join('') : `<div class="empty"><h3>${R.findings.length ? 'Nothing matches the filter' : 'No problems found'}</h3><div>${R.findings.length ? '' : 'All checks passed for the traffic in this capture.'}</div></div>`}`;
+}
+function openFinding(id) {
+  const f = S.R.findings.find((x) => x.id === id);
+  if (!f) return;
+  S.tab = 'issues'; S.area = null; S.q = ''; S.sev.add(f.sev); render();
+  const d = document.getElementById(id);
+  if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30); }
+}
+
+// ---------------------------------------------------------------- roams
+function covLine(c) {
+  if (!c.cov) return '';
+  return c.cov.complete ? `<span style="color:var(--good)">all ${c.cov.used.length} channels captured</span>` : `<span style="color:var(--orange)">partly captured${c.unseen ? ', ' + c.unseen + ' roams out of sight' : ''}</span>`;
+}
+function clientHead(c) {
+  return `<span style="font-size:14px;font-weight:600" class="ell">${cl(c.mac)}</span>
+      <span class="mono mut" style="font-size:11px">${esc([c.band, c.ch ? 'ch ' + c.ch : '', c.phy !== '-' ? c.phy + (c.nss ? ' ' + c.nss + 'SS' : '') : '', c.akm, c.ssid].filter(Boolean).join(' - '))} - ${['k', 'v', 'r'].map((k) => `<span style="color:${c[k] ? 'var(--mut)' : 'var(--orange)'}">${c[k] ? k : 'no ' + k}</span>`).join(' ')} - ${covLine(c)}</span>`;
+}
+function behaviourCard(c) {
+  const B = c.behaviour;
+  if (!B || !B.text.length) return '';
+  return `<div class="card"><h2>How this client roams <span class="lbl">from this capture</span></h2><ul style="margin:0;padding-left:18px;font-size:13.5px">${B.text.map((t) => `<li style="margin:3px 0">${esc(t)}</li>`).join('')}</ul>
+    ${c.gaps && c.gaps.length ? `<div class="mut2" style="font-size:12px;margin-top:8px">Out of sight ${c.gaps.length}x: ${c.gaps.slice(0, 6).map((g) => `t=${g.t0}-${g.t1} s (last seen on ${esc(g.ap)})`).join(', ')}${c.gaps.length > 6 ? ', ...' : ''}</div>` : ''}</div>`;
+}
+function roamCard(r, idx, total) {
+  const head = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="lbl">Roam ${idx + 1}/${total} - <span class="mono" style="letter-spacing:0">t=${r.t.toFixed(3)} s</span></span>
+      <span class="pill solid" style="background:${TONE[r.tone]}">${esc(r.verdict)}</span></div>`;
+  const ap = (x, col, extra) => `<div style="border-left:2px solid ${col}"><b>${esc(x.label)}</b><span class="mono mut" style="font-size:11px">ch${x.ch || '?'} - ${extra}</span><span class="mono mut2 ell" style="font-size:11px">${esc(x.bssid)}</span></div>`;
+  if (r.unseen) {
+    const plan = S.R.wifi.coverage;
+    return `<div class="card" style="display:flex;flex-direction:column;gap:14px">${head}
+      <div class="ft">${ap(r.from, 'var(--blue)', 'last seen here')}<span class="mut2" style="margin-top:2px">${ic('arrow', 20, 2)}</span>${ap(r.to, 'var(--mut2)', r.to.ch ? 'not captured' : 'never heard')}</div>
+      <p style="margin:0;font-size:14px">${esc(r.note)}</p>
+      <div class="kv"><div><span>out of sight</span><span>${r.gapMs != null ? r.gapMs + ' ms' : '-'}</span></div><div><span>outage</span><span>unknown</span></div></div>
+      <div class="topp" style="cursor:default"><div class="lbl" style="margin-bottom:3px">To see roams like this</div>Capture with fixed adapters on channels <b class="mono">${esc(plan.needed.join(', ') || '-')}</b>${plan.missing.length ? ` (missing now: <span class="mono">${esc(plan.missing.join(', '))}</span>)` : ''}. ${r.to.ch ? '' : 'The target AP was never heard, so its channel is unknown: add the remaining channels of the SSID or enable 802.11k so neighbor reports reveal it.'}</div></div>`;
+  }
+  const tot = r.phases.reduce((x, p) => x + p.ms, 0) || 1;
+  return `<div class="card" style="display:flex;flex-direction:column;gap:14px">${head}
+    <div class="ft">${ap(r.from, 'var(--blue)', r.from.level !== null ? r.from.level + ' dBm' : r.partial ? 'not captured' : '-')}<span class="mut2" style="margin-top:2px">${ic('arrow', 20, 2)}</span>${ap(r.to, 'var(--orange)', r.to.level !== null ? r.to.level + ' dBm' : '-')}</div>
+    ${r.attemptTo ? `<div class="mono mut" style="font-size:12px">Attempted ${esc(r.attemptTo)} first</div>` : ''}
+    <p style="margin:0;font-size:14px">${esc(r.note)}</p>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;align-items:baseline;justify-content:space-between"><span class="lbl">Outage</span><span class="mono" style="font-size:22px;color:${TONE[r.tone]}">${r.outage !== null ? r.outage : '-'}<span class="mut" style="font-size:12px"> ms</span></span></div>
+      <div class="phb">${r.phases.map((p) => `<div title="${esc(p.name)} ${p.ms} ms" style="width:${p.ms ? Math.max(2, p.ms / tot * 100).toFixed(1) : 0}%;background:${phColor(p.name)}"></div>`).join('')}</div>
+      <div class="mono mut" style="display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px">${r.phases.map((p) => `<span style="display:flex;align-items:center;gap:5px"><span style="width:7px;height:7px;border-radius:2px;background:${phColor(p.name)}"></span>${esc(p.name)} <span style="color:var(--ink)">${p.ms}</span></span>`).join('')}</div>
+    </div>
+    <div class="kv">
+      <div><span>late by</span><span>${r.lateBy} ms</span></div><div><span>retry +-2 s</span><span>${r.retryPct} %</span></div>
+      <div><span>type</span><span>${esc(r.type)}</span></div><div><span>probes</span><span>${r.probes}</span></div>
+      <div><span>trigger</span><span>${esc(r.trigger)}</span></div><div><span>prev roam</span><span>${r.prev !== null ? r.prev + ' s' : 'first'}</span></div>
+    </div></div>`;
+}
+function linkCard(r) {
+  if (!r.link || !r.link.before) return '';
+  const L = r.link, b = L.before || {}, a = L.after || {};
+  const dl = (x, y, hi) => { if (x == null || y == null) return '<span class="mut2">-</span>'; const d = +(y - x).toFixed(1); const good = hi ? d > 0 : d < 0; return `<span style="color:${d === 0 ? 'var(--mut2)' : good ? 'var(--good)' : 'var(--bad2)'}">${d > 0 ? '+' : ''}${d}</span>`; };
+  const v = (x) => (x == null ? '-' : x);
+  return `<div class="card"><h2><span class="lbl">Link - 1 s before / after</span><span class="lbl">level at adapter</span></h2><table class="lt mono"><thead><tr><th class="mut2" style="font-size:11px"></th><th style="font-size:11px;color:var(--blue)">before</th><th style="font-size:11px;color:var(--orange)">after</th><th class="mut2" style="font-size:11px">delta</th></tr></thead><tbody>
+    <tr><td class="mut">AP level dBm</td><td>${v(b.level)}</td><td>${v(a.level)}</td><td>${dl(b.level, a.level, true)}</td></tr>
+    <tr><td class="mut">downlink MCS</td><td>${v(b.mcs)}</td><td>${v(a.mcs)}</td><td>${dl(b.mcs, a.mcs, true)}</td></tr>
+    <tr><td class="mut">phy Mb/s</td><td>${v(b.rate)}</td><td>${v(a.rate)}</td><td>${dl(b.rate, a.rate, true)}</td></tr>
+    <tr><td class="mut">retry %</td><td>${v(b.retry)}</td><td>${v(a.retry)}</td><td>${dl(b.retry, a.retry, false)}</td></tr>
+    <tr><td class="mut">channel util %</td><td>${v(b.cu)}</td><td>${v(a.cu)}</td><td>${dl(b.cu, a.cu, false)}</td></tr>
+    <tr><td class="mut">stations</td><td>${v(b.sta)}</td><td>${v(a.sta)}</td><td>${dl(b.sta, a.sta, false)}</td></tr></tbody></table></div>`;
+}
+function framesCard(r, max) {
+  if (!r.frames || !r.frames.length) return '';
+  const fr = max ? r.frames.slice(0, max) : r.frames;
+  return `<div class="card"><h2><span class="lbl">Frames - ms from (re)association</span></h2>${fr.map((f) => `<div class="fr"><span class="mono mut" style="font-size:12px;text-align:right">${f.dt > 0 ? '+' : ''}${f.dt}</span><div style="min-width:0"><div style="font-size:14px;color:${f.tone ? TONE[f.tone] : 'var(--ink)'}">${esc(f.name)}${f.n ? ` <span class="mono mut2" style="font-size:11px">#${f.n}</span>` : ''}</div><div class="mono mut2 ell" style="font-size:11px">${esc(f.dir)}</div></div><span class="mono" style="font-size:12px;text-align:right">${f.sig != null ? f.sig : ''}</span></div>`).join('')}</div>`;
+}
+function vRoams() {
+  const W = S.R.wifi;
+  if (!W || !W.roams.length) return `<div class="empty"><h3>No roams in this capture</h3><div>Roaming analysis needs an 802.11 monitor-mode capture with radiotap headers.</div></div>`;
+  const c = W.clients.find((x) => x.mac === S.client) || W.clients.find((x) => x.roams) || W.clients[0];
+  const rs = roamsOf(c.mac);
+  const dur = Math.max(1, S.R.summary.duration);
+  const amax = Math.max(1, ...(c.activity || [1]));
+  const sel = `<button class="selbtn" data-act="clients"><span class="dot" style="background:var(--blue)"></span><span class="grow" style="min-width:0;display:flex;flex-direction:column">${clientHead(c)}</span>${ic('down', 16)}</button>`;
+  if (!rs.length) return sel + `<div class="empty"><h3>This client did not roam</h3><div>${c.frames.toLocaleString()} data frames, ${c.retryPct}% retries.</div></div>` + behaviourCard(c) + allRoams(W);
+  const idx = Math.min(S.roam, rs.length - 1), r = rs[idx];
+  const outs = rs.filter((x) => x.outage !== null && !x.uncertain).map((x) => x.outage);
+  const med = outs.length ? outs.slice().sort((p, q) => p - q)[Math.floor(outs.length / 2)] : null, worst = outs.length ? Math.max(...outs) : null;
+  const nUn = rs.filter((x) => x.unseen).length;
+  const strip = `<div class="strip"><div class="bars">${(c.activity || []).map((v) => `<div style="height:${Math.max(4, v / amax * 100).toFixed(0)}%"></div>`).join('')}</div>
+    ${rs.map((x, i) => `<button class="mk" data-roam="${i}" aria-label="Roam ${i + 1}, ${esc(x.verdict)}" style="left:calc(10px + (100% - 20px) * ${(x.t / dur).toFixed(4)})"><span class="n" style="background:${TONE[x.tone]};${x.unseen ? 'background:transparent;border:1.5px dashed var(--mut2);color:var(--mut);' : ''}${i === idx ? 'box-shadow:0 0 0 2px var(--panel2),0 0 0 4px var(--ink)' : ''}">${x.unseen ? '?' : i + 1}</span><span class="ln" style="background:${i === idx ? 'var(--ink)' : 'var(--line2)'}"></span></button>`).join('')}
+    <div class="ax"><span>0 s</span><span>${Math.round(dur / 2)} s</span><span>${Math.round(dur)} s</span></div></div>`;
+  return sel + `<div class="stats"><div><div class="lbl">Roams</div><div class="v">${rs.length - nUn} <span style="font-size:12px"><span style="color:var(--good)">${c.good}</span> <span style="color:var(--warn)">${c.warn}</span> <span style="color:var(--bad)">${c.bad}</span>${nUn ? ` <span class="mut2">+${nUn}?</span>` : ''}</span></div></div>
+    <div><div class="lbl">Median</div><div class="v">${med !== null ? med : '-'}<span class="mut" style="font-size:12px"> ms</span></div></div><div><div class="lbl">Worst</div><div class="v" style="color:${worst > 1000 ? 'var(--bad2)' : worst > 150 ? 'var(--warn)' : 'var(--ink)'}">${worst !== null ? worst : '-'}<span class="mut" style="font-size:12px"> ms</span></div></div></div>
+    ${strip}<div class="cols c2"><div>${roamCard(r, idx, rs.length)}${behaviourCard(c)}</div><div>${r.unseen ? '' : rssiChart(r) + linkCard(r)}</div></div>${framesCard(r)}${allRoams(W)}`;
+}
+function rssiChart(r) {
+  const X = (ms) => ((ms + 2000) / 4000 * 320).toFixed(1), Y = (v) => (5 + ((-30 - v) / 60) * 140).toFixed(1);
+  const clamp = (v) => Math.max(-90, Math.min(-30, v));
+  const roamX = 160;
+  const lo = r.frames.find((f) => f.name === 'Last data'), fn = r.frames.find((f) => f.name === 'First data');
+  const gx0 = lo ? +X(lo.dt) : roamX, gx1 = fn ? +X(Math.min(2000, fn.dt)) : 320;
+  const lateX = r.lateBy ? Math.max(0, gx0 - r.lateBy / 4000 * 320) : gx0;
+  const line = (pts) => pts.map((p) => `${X(p[0])},${Y(clamp(p[1]))}`).join(' ');
+  const tgtPre = r.chart.target.filter((p) => p[0] <= (fn ? fn.dt : 0)), tgtPost = r.chart.target.filter((p) => p[0] >= (fn ? fn.dt : 0));
+  const bins = r.bins, peak = Math.max(0, ...bins.map((b) => b.v || 0));
+  return `<div class="card"><h2><span class="lbl">Level - dBm at adapter</span><span class="mono mut2" style="font-size:11px">-2 s / +2 s</span></h2>
+  <svg viewBox="0 0 340 150" style="width:100%;height:auto;display:block" role="img" aria-label="Signal level of serving and target AP around the roam">
+    ${[5, 51.7, 98.3, 145].map((y) => `<line x1="0" y1="${y}" x2="320" y2="${y}" stroke="var(--line)"/>`).join('')}
+    <line x1="0" y1="${Y(-75)}" x2="320" y2="${Y(-75)}" stroke="var(--bad)" stroke-opacity=".45" stroke-dasharray="2 4"/>
+    ${r.lateBy ? `<rect x="${lateX.toFixed(1)}" y="5" width="${Math.max(0, gx0 - lateX).toFixed(1)}" height="140" fill="var(--warn)" fill-opacity=".13"/>` : ''}
+    <rect x="${gx0}" y="5" width="${Math.max(1, gx1 - gx0).toFixed(1)}" height="140" fill="var(--bad)" fill-opacity=".14"/>
+    <line x1="${roamX}" y1="5" x2="${roamX}" y2="145" stroke="var(--ink)" stroke-opacity=".6" stroke-dasharray="3 3"/>
+    ${r.chart.client.map((p) => `<circle cx="${X(p[0])}" cy="${Y(clamp(p[1]))}" r="1.4" fill="var(--mut2)"/>`).join('')}
+    <polyline points="${line(tgtPre)}" fill="none" stroke="var(--orange)" stroke-width="1.6" stroke-dasharray="4 3"/>
+    <polyline points="${line(tgtPost)}" fill="none" stroke="var(--orange)" stroke-width="2.2"/>
+    <polyline points="${line(r.chart.serving)}" fill="none" stroke="var(--blue)" stroke-width="2.2"/>
+    ${[[-30, 9], [-50, 55], [-70, 102], [-90, 149]].map(([v, y]) => `<text x="323" y="${y}" fill="var(--mut2)" font-size="9" font-family="var(--mono)">${v}</text>`).join('')}
+    <text x="323" y="${+Y(-75) + 3}" fill="var(--bad2)" font-size="9" font-family="var(--mono)">-75</text>
+  </svg>
+  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:8px"><span class="lbl">Retry %</span><span class="mono mut2" style="font-size:11px">250 ms bins - peak ${peak} %</span></div>
+  <div style="position:relative;width:94.1%;height:52px;display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid var(--line2);margin-top:4px">
+    <div style="position:absolute;left:0;right:0;bottom:50%;border-top:1px dashed var(--line2)"></div><div style="position:absolute;top:0;bottom:0;left:50%;border-left:1px dashed var(--mut2)"></div>
+    ${bins.map((b) => `<div style="flex:1;height:${b.gap ? 4 : b.v === null ? 2 : Math.max(4, Math.min(100, b.v * 2))}%;background:${b.gap ? 'var(--line2)' : b.v === null ? 'transparent' : b.v < 10 ? 'var(--good)' : b.v < 25 ? 'var(--warn)' : 'var(--bad)'}"></div>`).join('')}</div>
+  <div class="mono mut2" style="width:94.1%;display:flex;justify-content:space-between;font-size:10px"><span>-2 s</span><span>0</span><span>+2 s</span></div>
+  <div class="mono mut" style="display:flex;gap:12px;flex-wrap:wrap;font-size:11px;margin-top:6px">
+    <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:2px;background:var(--blue)"></span>from</span>
+    <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;border-top:2px dashed var(--orange)"></span>to, before</span>
+    <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:2px;background:var(--orange)"></span>to, after</span>
+    <span style="display:flex;align-items:center;gap:5px"><span style="width:6px;height:6px;border-radius:3px;background:var(--mut2)"></span>client</span>
+    <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;background:color-mix(in srgb,var(--warn) 35%,transparent)"></span>late</span>
+    <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;background:color-mix(in srgb,var(--bad) 35%,transparent)"></span>no data</span></div></div>`;
+}
+function allRoams(W) {
+  return `<div class="card"><h2>All roams <span class="lbl">${W.roams.length} - tap a row</span></h2><div class="tw" style="border:0;max-height:420px"><table class="t"><thead><tr><th class="n">t (s)</th><th>Client</th><th>From</th><th>To</th><th>Verdict</th><th class="n">Outage ms</th><th>Type</th><th>Trigger</th></tr></thead><tbody>
+    ${W.roams.map((r) => { const i = roamsOf(r.client).indexOf(r); return `<tr class="click" onclick="S.client='${r.client}';S.roam=${i};render();window.scrollTo(0,0)"><td class="n">${r.t.toFixed(1)}</td><td class="m">${esc(alias(r.client))}${esc(r.client)}</td><td>${esc(r.from.label)}</td><td>${esc(r.to.label)}</td><td><span class="pill ${r.tone}">${esc(r.verdict)}</span></td><td class="n">${r.outage !== null ? r.outage : '-'}</td><td>${esc(r.type)}</td><td>${esc(r.trigger)}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+}
+function openClients() {
+  const W = S.R.wifi;
+  const el = document.createElement('div');
+  el.className = 'sheet';
+  el.innerHTML = `<div><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><b>Clients</b><button class="ib" style="width:36px;height:36px" data-act="close" aria-label="Close">${ic('x', 18)}</button></div>
+    ${W.clients.map((c) => `<div class="row"><button style="flex:1;border:0;background:transparent;text-align:left;min-width:0;padding:0" data-client="${c.mac}"><div class="ell" style="font-weight:600">${cl(c.mac)}</div>
+      <div class="mono mut2" style="font-size:11px">${esc([c.vendor, c.ssid, c.akm, c.phy !== '-' ? c.phy : ''].filter(Boolean).join(' - '))} - ${c.roams} roams <span style="color:var(--good)">${c.good}</span> <span style="color:var(--warn)">${c.warn}</span> <span style="color:var(--bad)">${c.bad}</span></div></button>
+      <button class="ib" style="width:36px;height:36px" data-act="rename" data-mac="${c.mac}" aria-label="Name this client">${ic('edit', 16)}</button></div>`).join('')}
+    <div class="mut2" style="font-size:11px;margin-top:8px">Names are stored only in this browser.</div></div>`;
+  el.addEventListener('click', (e) => { if (e.target === el) closeSheet(); });
+  document.body.appendChild(el);
+}
+function closeSheet() { $$('.sheet').forEach((x) => x.remove()); }
+function renameClient(m) {
+  const n = prompt('Name for ' + m + ' (stored only in this browser, empty to clear):', aliases[m] || '');
+  if (n === null) return;
+  if (n.trim()) aliases[m] = n.trim().slice(0, 40); else delete aliases[m];
+  try { localStorage.setItem('pt.aliases', JSON.stringify(aliases)); } catch (e) { /* ignore */ }
+  closeSheet(); openClients(); render();
+}
+
+// ---------------------------------------------------------------- Wi-Fi tables
+function vWifi() {
+  const W = S.R.wifi;
+  if (!W) return `<div class="empty"><h3>No 802.11 frames</h3><div>Open a monitor-mode capture (radiotap) for Wi-Fi analysis.</div></div>`;
+  const seg = `<div class="seg">${[['clients', 'Clients ' + W.clients.length], ['aps', 'APs ' + W.aps.length], ['air', 'Air ' + W.channels.length], ['coverage', 'Coverage']].map(([k, n]) => `<button class="${S.wseg === k ? 'on' : ''}" data-wseg="${k}">${n}</button>`).join('')}</div>`;
+  const kvr = (o) => ['k', 'v', 'r'].map((k) => `<span style="color:${o[k] ? 'var(--good)' : 'var(--mut2)'}">${o[k] ? k : '-'}</span>`).join('');
+  if (S.wseg === 'coverage') return seg + coverageView(W);
+  if (S.wseg === 'aps') return seg + `<div class="tw"><table class="t"><thead><tr><th>AP</th><th>BSSID</th><th>SSID</th><th class="n">Ch</th><th>Band</th><th class="n">Width</th><th class="n">Level</th><th class="n">Util %</th><th class="n">Stations</th><th>Security</th><th>PMF</th><th>kvr</th><th>PHY</th></tr></thead><tbody>
+    ${W.aps.map((a) => `<tr><td>${esc(a.name || '-')}</td><td class="m">${esc(a.bssid)}</td><td>${esc(a.ssid === '' ? '(hidden)' : a.ssid || '-')}</td><td class="n">${a.ch || '-'}</td><td>${esc(a.band)}</td><td class="n">${a.width}</td><td class="n">${a.rssiMed ?? '-'}</td>
+      <td class="n" style="color:${a.cuMed >= 60 ? 'var(--warn)' : 'inherit'}">${a.cuMed ?? '-'}</td><td class="n">${a.sta ?? '-'}</td><td>${esc(a.security)}</td><td>${esc(a.pmf)}</td><td class="m">${kvr(a)}</td><td>${esc(a.phy)}</td></tr>`).join('')}</tbody></table></div>`;
+  if (S.wseg === 'air') {
+    const ser = W.series || [], mx = Math.max(1, ...ser);
+    return seg + `<div class="card"><h2>802.11 frames per second <span class="lbl">peak ${mx.toLocaleString()}</span></h2><svg viewBox="0 0 600 60" style="width:100%;height:70px" preserveAspectRatio="none"><polyline fill="none" stroke="var(--blue)" stroke-width="1.2" points="${ser.map((v, i) => `${(i / Math.max(1, ser.length - 1) * 600).toFixed(1)},${(58 - v / mx * 54).toFixed(1)}`).join(' ')}"/></svg></div>
+    <div class="cols c2">${W.channels.map((c) => `<div class="card"><h2><span>Channel ${c.ch} <span class="mut2 mono" style="font-weight:400">${esc(c.band)}</span></span><span class="lbl">${c.bssids} BSSIDs</span></h2>
+      ${barRow('Channel utilisation', c.cuMed, c.cuMed >= 60 ? 'var(--warn)' : 'var(--blue)', c.cuMed === null ? 'n/a' : c.cuMed + ' %')}
+      ${barRow('Retries', c.retryPct, c.retryPct >= 20 ? 'var(--bad)' : c.retryPct >= 10 ? 'var(--warn)' : 'var(--good)', c.retryPct + ' %')}
+      ${barRow('Management frames', c.mgmtPct, 'var(--mut2)', c.mgmtPct + ' %')}
+      <div class="kv" style="margin-top:6px"><div><span>frames</span><span>${c.frames.toLocaleString()}</span></div><div><span>MB</span><span>${c.mb}</span></div><div><span>beacons</span><span>${c.beacons}</span></div><div><span>deauth/disassoc</span><span style="color:${c.deauth > 20 ? 'var(--bad2)' : 'inherit'}">${c.deauth}</span></div></div></div>`).join('')}</div>`;
+  }
+  return seg + `<div class="tw"><table class="t"><thead><tr><th>Client</th><th>Vendor</th><th>SSID</th><th>Band</th><th>PHY</th><th>Security</th><th>kvr</th><th class="n">Roams</th><th class="n">Median ms</th><th class="n">Worst ms</th><th class="n">Retry %</th><th class="n">Level</th><th class="n">Frames</th></tr></thead><tbody>
+    ${W.clients.map((c) => `<tr class="click" data-client="${c.mac}"><td class="m">${esc(alias(c.mac))}${esc(c.mac)}</td><td>${esc(c.vendor)}</td><td>${esc(c.ssid || '-')}</td><td>${esc(c.band || '-')}${c.ch ? ' / ' + c.ch : ''}</td><td>${esc(c.phy)}${c.nss ? ' ' + c.nss + 'SS' : ''}</td><td>${esc(c.akm)}</td><td class="m">${kvr(c)}</td>
+      <td class="n">${c.roams} <span style="color:var(--good)">${c.good}</span>/<span style="color:var(--warn)">${c.warn}</span>/<span style="color:var(--bad)">${c.bad}</span></td><td class="n">${c.median ?? '-'}</td><td class="n" style="color:${c.worst > 1000 ? 'var(--bad2)' : 'inherit'}">${c.worst ?? '-'}</td>
+      <td class="n" style="color:${c.retryPct >= 20 ? 'var(--bad2)' : 'inherit'}">${c.retryPct}</td><td class="n">${c.upRssi ?? '-'}</td><td class="n">${c.frames.toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
+    <div class="mut2" style="font-size:11px;margin:8px 2px">Tap a client to see its roams. Level is the client's own signal at the capture adapter.</div>`;
+}
+function coverageView(W) {
+  const C = W.coverage, ifn = (id) => (S.R.file.interfaces[id] && S.R.file.interfaces[id].name) || 'interface ' + id;
+  const chip = (x, col) => `<span class="pill" style="background:color-mix(in srgb,${col} 16%,transparent);color:${col};font-size:12px">${x}</span>`;
+  const roamers = W.clients.filter((c) => c.roams || c.unseen);
+  return `<div class="card"><h2>Channel coverage <span class="lbl" style="color:${C.complete ? 'var(--good)' : 'var(--orange)'}">${C.complete ? 'complete' : 'incomplete'}</span></h2>
+    <div class="kv" style="grid-template-columns:1fr"><div><span>Monitored (fixed adapters)</span><span class="chips" style="justify-content:flex-end">${C.steady.map((x) => chip(x, 'var(--blue)')).join(' ') || '-'}</span></div>
+    ${C.hopping.length ? `<div><span>Hopping adapters</span><span>${C.hopping.map((h) => esc(ifn(h.id)) + ': ' + h.chs.join('/')).join(', ')}</span></div>` : ''}
+    <div><span>Needed for the roaming clients</span><span class="chips" style="justify-content:flex-end">${C.needed.map((x) => chip(x, C.missing.includes(x) ? 'var(--orange)' : 'var(--good)')).join(' ') || '-'}</span></div>
+    <div><span>Missing channels</span><span>${C.missing.length ? C.missing.map((x) => chip(x, 'var(--orange)')).join(' ') : '<span style="color:var(--good)">none</span>'}</span></div>
+    ${C.unknownAps && C.unknownAps.length ? `<div><span>APs never heard (channel unknown)</span><span style="color:var(--orange);white-space:normal">${esc(C.unknownAps.join(', '))}</span></div>` : ''}</div>
+    <p class="mut" style="font-size:13px;margin:10px 0 0">A monitor-mode capture only sees the channels its adapters are tuned to. A roam to an AP on another channel shows up as the client leaving and coming back later; PcapTriage marks those roams as <b>Not captured</b>, and roams that start on an uncaptured channel as <b>Partly captured</b>, instead of reporting them as slow. "Needed" combines the channels the roaming clients used, the channels of the APs of their SSIDs, and channels learned from 802.11k neighbor reports and BTM candidate lists.</p></div>
+  <div class="card"><h2>Adapters</h2><div class="tw" style="border:0"><table class="t"><thead><tr><th>Interface</th><th>Channel(s)</th><th class="n">Frames</th><th>Mode</th></tr></thead><tbody>
+    ${W.ifaces.map((i) => `<tr><td>${esc(ifn(i.id))}</td><td class="m">${esc((i.chs && i.chs.length ? i.chs : [i.ch]).join(', '))}</td><td class="n">${i.frames.toLocaleString()}</td><td>${i.hopping ? '<span style="color:var(--orange)">hopping</span>' : 'fixed'}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><h2>Per client <span class="lbl">roaming clients</span></h2><div class="tw" style="border:0"><table class="t"><thead><tr><th>Client</th><th>Channels used</th><th>Not captured</th><th class="n">Roams seen</th><th class="n">Out of sight</th><th>Coverage</th></tr></thead><tbody>
+    ${roamers.map((c) => `<tr class="click" data-client="${c.mac}"><td class="m">${esc(alias(c.mac))}${esc(c.mac)}</td><td class="m">${esc(c.cov.used.join(', ') || '-')}</td><td class="m" style="color:var(--orange)">${esc(c.cov.unmon.concat(c.cov.hopOnly.map((x) => x + ' (hop)')).concat(c.cov.unknown.map((x) => x + ' (never heard)')).join(', ') || '')}</td>
+      <td class="n">${c.roams}</td><td class="n">${c.unseen || 0}</td><td>${c.cov.complete ? '<span style="color:var(--good)">complete</span>' : '<span style="color:var(--orange)">partial</span>'}</td></tr>`).join('') || '<tr><td colspan="6" class="mut">No roaming clients</td></tr>'}</tbody></table></div></div>
+  ${C.knownFrom.length ? `<div class="card"><h2>APs learned from the network</h2>${C.knownFrom.map((k) => `<div class="row" style="padding:6px 0"><span class="grow">${esc(k.ap)}</span><span class="mono">ch ${k.ch}</span><span class="mut2" style="font-size:12px">${esc(k.src)}</span></div>`).join('')}</div>` : ''}`;
+}
+const barRow = (l, v, c, txt) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span class="mut">${l}</span><span class="mono">${txt}</span></div><div class="bar" style="margin-top:4px"><i style="width:${Math.min(100, v || 0)}%;background:${c}"></i></div></div>`;
+
+// ---------------------------------------------------------------- network tables
+function vNetwork() {
+  const R = S.R;
+  const seg = `<div class="seg">${[['hosts', 'Hosts ' + R.hosts.length], ['flows', 'TCP flows ' + R.conversations.length], ['rtp', 'RTP ' + R.rtpStreams.length], ['proto', 'Protocols']].map(([k, n]) => `<button class="${S.nseg === k ? 'on' : ''}" data-nseg="${k}">${n}</button>`).join('')}</div>`;
+  if (S.nseg === 'flows') return seg + `<div class="tw"><table class="t"><thead><tr><th>Client</th><th>Server</th><th>Name</th><th class="n">Start</th><th class="n">Dur</th><th class="n">Bytes</th><th class="n">Mbit/s</th><th class="n">RTT</th><th class="n">Retrans</th><th class="n">Zero win</th><th>State</th></tr></thead><tbody>
+    ${R.conversations.map((c) => `<tr><td class="m">${esc(c.client)}</td><td class="m">${esc(c.server)}</td><td>${esc(c.name || '')}</td><td class="n">${c.start.toFixed(1)}</td><td class="n">${fmtDur(c.dur)}</td><td class="n" data-v="${c.bytes}">${fmtB(c.bytes)}</td><td class="n">${c.mbps.toFixed(2)}</td><td class="n">${fmtMs(c.rtt)}</td>
+      <td class="n" style="color:${c.retransPct > 0.01 ? 'var(--bad2)' : 'inherit'}">${c.retrans ? (c.retransPct * 100).toFixed(1) + '%' : '-'}</td><td class="n">${c.zeroWin || '-'}</td><td>${esc(c.state)}</td></tr>`).join('')}</tbody></table></div>`;
+  if (S.nseg === 'rtp') return seg + (R.rtpStreams.length ? `<div class="tw"><table class="t"><thead><tr><th>Source</th><th>Destination</th><th>Codec</th><th class="n">Packets</th><th class="n">Lost</th><th class="n">Mean jitter</th><th class="n">Max jitter</th><th class="n">Max gap</th><th class="n">MOS</th></tr></thead><tbody>
+    ${R.rtpStreams.map((r) => `<tr><td class="m">${esc(r.src + ':' + r.sport)}</td><td class="m">${esc(r.dst + ':' + r.dport)}</td><td>${esc(r.codec)}</td><td class="n">${r.packets}</td><td class="n" style="color:${r.lossPct >= 1 ? 'var(--bad2)' : 'inherit'}">${r.lossPct.toFixed(1)}%</td><td class="n">${fmtMs(r.meanJ)}</td><td class="n">${fmtMs(r.maxJ)}</td><td class="n">${fmtMs(r.maxDelta)}</td><td class="n" style="color:${r.mos < 3.6 ? 'var(--bad2)' : r.mos < 4 ? 'var(--warn)' : 'var(--good)'}">${r.mos.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><h3>No RTP streams</h3></div>');
+  if (S.nseg === 'proto') { const pr = Object.entries(R.summary.protocols), mx = Math.max(1, ...pr.map((x) => x[1])); return seg + `<div class="card">${pr.map(([k, v]) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${esc(k)}</span><span class="mono">${v.toLocaleString()}</span></div><div class="bar" style="margin-top:4px"><i style="width:${(v / mx * 100).toFixed(1)}%;background:var(--blue)"></i></div></div>`).join('')}</div>`; }
+  return seg + `<div class="tw"><table class="t"><thead><tr><th>IP</th><th>Name</th><th>Role</th><th>MAC</th><th>Vendor</th><th>DHCP name</th><th class="n">TTL</th><th class="n">Sent</th><th class="n">Received</th></tr></thead><tbody>
+    ${R.hosts.map((h) => `<tr><td class="m">${esc(h.ip)}</td><td>${esc(h.name || '')}</td><td>${esc(h.role)}</td><td class="m">${esc(h.mac || '')}</td><td>${esc(h.vendor || '')}</td><td>${esc(h.hostname || '')}</td><td class="n">${h.ttl ?? ''}</td><td class="n" data-v="${h.txBytes}">${fmtB(h.txBytes)}</td><td class="n" data-v="${h.rxBytes}">${fmtB(h.rxBytes)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function sortable(tb) {
+  $$('th', tb).forEach((th, i) => (th.onclick = () => {
+    const body = tb.tBodies[0], rows = Array.from(body.rows), dir = th.dataset.dir === 'asc' ? -1 : 1;
+    $$('th', tb).forEach((x) => delete x.dataset.dir); th.dataset.dir = dir === 1 ? 'asc' : 'desc';
+    const val = (r) => { const c = r.cells[i]; if (!c) return ''; if (c.dataset.v) return +c.dataset.v; const t = c.textContent.trim(); const n = parseFloat(t.replace(/[^\d.-]/g, '')); return th.classList.contains('n') && !isNaN(n) ? n : t.toLowerCase(); };
+    rows.sort((a, b) => { const x = val(a), y = val(b); return (x > y ? 1 : x < y ? -1 : 0) * dir; });
+    rows.forEach((r) => body.appendChild(r));
+  }));
+}
+
+// ---------------------------------------------------------------- report generator
+const RO_DEFAULT = { title: 'Network and Wi-Fi troubleshooting report', author: '', org: '', notes: '', minSev: 'MEDIUM', detail: 'full', summary: true, health: true, findings: true,
+  roaming: true, roamDetail: 'problems', clients: 'roaming', coverage: true, wifiTables: true, network: true, method: true };
+let RO = (() => { try { return Object.assign({}, RO_DEFAULT, JSON.parse(localStorage.getItem('pt.report') || '{}')); } catch (e) { return Object.assign({}, RO_DEFAULT); } })();
+function saveRO() { try { localStorage.setItem('pt.report', JSON.stringify(RO)); } catch (e) { /* ignore */ } }
+function vReport() {
+  const W = S.R.wifi;
+  const ck = (k, label, dis) => `<label class="ck"><input type="checkbox" data-ro="${k}" ${RO[k] ? 'checked' : ''} ${dis ? 'disabled' : ''}>${label}</label>`;
+  const opt = (k, list) => `<select data-ro="${k}">${list.map(([v, n]) => `<option value="${v}" ${RO[k] === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+  return `<div class="rlayout"><div class="card opts">
+    <h2>Report <span class="lbl">no AI, from this capture only</span></h2>
+    <div class="btnrow"><button class="pri" data-act="pdf">PDF</button><button data-act="rdoc">HTML</button><button data-act="md">Markdown</button></div>
+    <label>Title</label><input type="text" data-ro="title" value="${esc(RO.title)}">
+    <label>Prepared by</label><input type="text" data-ro="author" value="${esc(RO.author)}" placeholder="Name">
+    <label>Organisation / site</label><input type="text" data-ro="org" value="${esc(RO.org)}" placeholder="Optional">
+    <label>Notes (scope, symptoms, what was tested)</label><textarea data-ro="notes" placeholder="Optional">${esc(RO.notes)}</textarea>
+    <label>Sections</label>
+    ${ck('summary', 'Executive summary')}${ck('health', 'Health per area')}${ck('roaming', 'Wi-Fi roaming per client', !W)}${ck('coverage', 'Capture coverage', !W)}${ck('findings', 'Findings')}${ck('wifiTables', 'Wi-Fi tables (APs, channels)', !W)}${ck('network', 'Network tables (hosts, flows, RTP)')}${ck('method', 'Method and limitations')}
+    <label>Findings from severity</label>${opt('minSev', [['HIGH', 'HIGH only'], ['MEDIUM', 'MEDIUM and up'], ['LOW', 'LOW and up'], ['INFO', 'Everything']])}
+    <label>Finding detail</label>${opt('detail', [['full', 'Full: cause, evidence, fix, verify'], ['summary', 'Summary: one line each']])}
+    ${W ? `<label>Roaming clients</label>${opt('clients', [['roaming', 'Clients that roamed'], ['all', 'All clients']])}
+    <label>Roam detail cards</label>${opt('roamDetail', [['problems', 'Only roams with problems'], ['all', 'Every roam'], ['none', 'Table only']])}` : ''}
+    <div class="mut2" style="font-size:11px;margin-top:10px">Settings are remembered in this browser. PDF uses the browser print dialog: choose "Save as PDF".</div>
+  </div><div class="paper" id="paper">${reportHtml(RO)}</div></div>`;
+}
+function bindReport() {
+  $$('[data-ro]').forEach((el) => {
+    const ev = el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input';
+    el.addEventListener(ev, () => { RO[el.dataset.ro] = el.type === 'checkbox' ? el.checked : el.value; saveRO(); const p = $('#paper'); if (p) p.innerHTML = reportHtml(RO); });
+  });
+}
+function reportHtml(o) {
+  const R = S.R, s = R.summary, W = R.wifi;
+  const lim = SEVS.indexOf(o.minSev);
+  const fs = R.findings.filter((f) => SEVS.indexOf(f.sev) <= lim);
+  const start = new Date(s.start * 1000);
+  let h = `<div><div class="lbl">PcapTriage report</div><h1>${esc(o.title || 'Troubleshooting report')}</h1><div class="mono mut">${esc(S.file)}</div>
+    <div class="kv" style="margin-top:12px">${o.author ? `<div><span>Prepared by</span><span>${esc(o.author)}</span></div>` : ''}${o.org ? `<div><span>Organisation</span><span>${esc(o.org)}</span></div>` : ''}
+    <div><span>Report date</span><span>${esc(new Date().toISOString().slice(0, 10))}</span></div><div><span>Capture start (UTC)</span><span>${esc(start.toISOString().replace('T', ' ').slice(0, 19))}</span></div>
+    <div><span>Duration</span><span>${fmtDur(s.duration)}</span></div><div><span>Frames</span><span>${s.frames.toLocaleString()} (${fmtB(s.bytes)})</span></div></div></div>`;
+  if (o.notes) h += `<h3 class="sec">Notes</h3><p style="white-space:pre-wrap;margin:0;font-size:13.5px">${esc(o.notes)}</p>`;
+  if (o.summary) {
+    const top = R.findings.filter((f) => f.sev === 'HIGH' || f.sev === 'MEDIUM').slice(0, 6);
+    const owners = Object.entries(R.owners).sort((a, b) => b[1] - a[1]);
+    h += `<h3 class="sec">Executive summary</h3><div class="verd">${ring(R.score, R.verdict)}<div><div class="vt">${esc(R.verdict)}</div><div class="chips">${SEVS.map((k) => `<span class="pill ${k}">${R.counts[k]} ${k}</span>`).join('')}</div>
+      ${W ? `<div class="mut" style="font-size:13px;margin-top:6px">Wi-Fi: ${W.clients.length} clients, ${W.aps.length} BSSIDs, ${W.roams.filter((r) => !r.unseen).length} roams captured${W.roams.some((r) => r.unseen) ? ', ' + W.roams.filter((r) => r.unseen).length + ' out of sight' : ''}</div>` : ''}</div></div>
+      ${top.length ? `<div style="margin-top:12px">${top.map((f) => `<div class="row" style="align-items:flex-start"><span class="pill ${f.sev}">${f.sev}</span><div class="grow"><b style="font-size:13.5px">${esc(f.title)}</b><div class="mut" style="font-size:12px">${esc(f.owner)}: ${esc(f.fix[0] || '')}</div></div></div>`).join('')}</div>` : '<p>No problems were found.</p>'}
+      ${owners.length ? `<div class="mut" style="font-size:12.5px;margin-top:8px">Fix owners: ${owners.map(([k, v]) => esc(k) + ' (' + v + ')').join(', ')}</div>` : ''}`;
+  }
+  if (o.health) h += `<h3 class="sec">Health per area</h3><table class="t"><thead><tr><th>Area</th><th>Status</th><th>Detail</th></tr></thead><tbody>${R.health.filter((x) => x.status !== 'NOT SEEN').map((x) => `<tr><td>${esc(x.label)}</td><td><span class="pill ${x.status.replace(' ', '')}">${x.status}</span></td><td style="white-space:normal">${esc(x.metric)}</td></tr>`).join('')}</tbody></table>`;
+  if (o.roaming && W && W.roams.length) {
+    const cls = o.clients === 'all' ? W.clients : W.clients.filter((c) => c.roams || c.unseen);
+    h += `<h3 class="sec">Wi-Fi roaming</h3><p class="mut" style="font-size:12.5px;margin:0 0 8px">Outage is the time from the last data frame with the old AP to the first data frame with the new AP. Signal levels are measured at the capture adapter. Roams on channels that were not captured are listed as Not captured; roams that start on such a channel as Partly captured.</p>`;
+    for (const c of cls) {
+      const rs = roamsOf(c.mac);
+      h += `<div class="card"><div style="display:flex;flex-direction:column;gap:2px">${clientHead(c)}</div></div>${behaviourCard(c)}`;
+      if (rs.length) h += `<table class="t" style="margin-bottom:12px"><thead><tr><th class="n">t (s)</th><th>From</th><th>To</th><th>Verdict</th><th class="n">Outage ms</th><th>Type</th><th>Trigger</th></tr></thead><tbody>${rs.map((r) => `<tr><td class="n">${r.t.toFixed(1)}</td><td>${esc(r.from.label)}</td><td>${esc(r.to.label)}</td><td><span class="pill ${r.tone}">${esc(r.verdict)}</span></td><td class="n">${r.outage ?? '-'}</td><td>${esc(r.type)}</td><td>${esc(r.trigger)}</td></tr>`).join('')}</tbody></table>`;
+      const det = o.roamDetail === 'all' ? rs : o.roamDetail === 'problems' ? rs.filter((r) => r.tone !== 'good') : [];
+      det.forEach((r) => { const i = rs.indexOf(r); h += `<div class="cols c2" style="margin-bottom:6px"><div>${roamCard(r, i, rs.length)}</div><div>${r.unseen ? '' : rssiChart(r)}</div></div>${r.unseen ? '' : framesCard(r, 12)}`; });
+    }
+  }
+  if (o.coverage && W) h += `<h3 class="sec">Capture coverage</h3>` + coverageView(W);
+  if (o.findings) {
+    h += `<h3 class="sec">Findings (${fs.length}${lim < 3 ? ', ' + o.minSev + ' and higher' : ''})</h3>`;
+    h += o.detail === 'summary' ? fs.map((f) => `<div class="row" style="align-items:flex-start"><span class="pill ${f.sev}">${f.sev}</span><div class="grow"><b style="font-size:13.5px">${f.id}. ${esc(f.title)}</b><div class="mut" style="font-size:12.5px">${esc(f.summary)}</div><div style="font-size:12.5px">Owner: ${esc(f.owner)}. Fix: ${esc(f.fix[0] || '-')}</div></div></div>`).join('')
+      : fs.map((f) => findingHtml(f).replace('<details class=', '<details open class=')).join('');
+  }
+  if (o.wifiTables && W) {
+    h += `<h3 class="sec">Access points</h3><table class="t"><thead><tr><th>AP</th><th>BSSID</th><th>SSID</th><th class="n">Ch</th><th class="n">Level</th><th class="n">Util %</th><th>Security</th><th>kvr</th></tr></thead><tbody>${W.aps.map((a) => `<tr><td>${esc(a.name || '-')}</td><td class="m">${esc(a.bssid)}</td><td>${esc(a.ssid || '-')}</td><td class="n">${a.ch || '-'}</td><td class="n">${a.rssiMed ?? '-'}</td><td class="n">${a.cuMed ?? '-'}</td><td>${esc(a.security)}</td><td class="m">${a.k ? 'k' : '-'}${a.v ? 'v' : '-'}${a.r ? 'r' : '-'}</td></tr>`).join('')}</tbody></table>`;
+    h += `<h3 class="sec">Channels</h3><table class="t"><thead><tr><th class="n">Ch</th><th>Band</th><th class="n">Frames</th><th class="n">Retry %</th><th class="n">Mgmt %</th><th class="n">Util %</th><th class="n">BSSIDs</th><th class="n">Deauth</th></tr></thead><tbody>${W.channels.map((c) => `<tr><td class="n">${c.ch}</td><td>${esc(c.band)}</td><td class="n">${c.frames}</td><td class="n">${c.retryPct}</td><td class="n">${c.mgmtPct}</td><td class="n">${c.cuMed ?? '-'}</td><td class="n">${c.bssids}</td><td class="n">${c.deauth}</td></tr>`).join('')}</tbody></table>`;
+  }
+  if (o.network && R.hosts.length) {
+    h += `<h3 class="sec">Hosts (top 30 by traffic)</h3><table class="t"><thead><tr><th>IP</th><th>Name</th><th>Role</th><th>MAC</th><th class="n">Sent</th><th class="n">Received</th></tr></thead><tbody>${R.hosts.slice(0, 30).map((x) => `<tr><td class="m">${esc(x.ip)}</td><td>${esc(x.name || '')}</td><td>${esc(x.role)}</td><td class="m">${esc(x.mac || '')}</td><td class="n">${fmtB(x.txBytes)}</td><td class="n">${fmtB(x.rxBytes)}</td></tr>`).join('')}</tbody></table>`;
+    if (R.conversations.length) h += `<h3 class="sec">TCP conversations (top 20)</h3><table class="t"><thead><tr><th>Client</th><th>Server</th><th class="n">Bytes</th><th class="n">RTT</th><th class="n">Retrans</th><th>State</th></tr></thead><tbody>${R.conversations.slice(0, 20).map((c) => `<tr><td class="m">${esc(c.client)}</td><td class="m">${esc(c.server)}${c.name ? ' (' + esc(c.name) + ')' : ''}</td><td class="n">${fmtB(c.bytes)}</td><td class="n">${fmtMs(c.rtt)}</td><td class="n">${c.retrans ? (c.retransPct * 100).toFixed(1) + '%' : '-'}</td><td>${esc(c.state)}</td></tr>`).join('')}</tbody></table>`;
+    if (R.rtpStreams.length) h += `<h3 class="sec">RTP streams</h3><table class="t"><thead><tr><th>Source</th><th>Destination</th><th>Codec</th><th class="n">Loss</th><th class="n">Max jitter</th><th class="n">MOS</th></tr></thead><tbody>${R.rtpStreams.map((r) => `<tr><td class="m">${esc(r.src + ':' + r.sport)}</td><td class="m">${esc(r.dst + ':' + r.dport)}</td><td>${esc(r.codec)}</td><td class="n">${r.lossPct.toFixed(1)}%</td><td class="n">${fmtMs(r.maxJ)}</td><td class="n">${r.mos.toFixed(2)}</td></tr>`).join('')}</tbody></table>`;
+  }
+  if (o.method) h += `<h3 class="sec">Method and limitations</h3><div style="font-size:12.5px" class="mut"><p>This report was produced by PcapTriage ${esc(VERSION)} from the capture file alone, with deterministic rules. No AI, no cloud service and no data upload were involved; the same capture always gives the same result. Frame numbers match Wireshark.</p>
+    <p>Severity: HIGH breaks or blocks service, MEDIUM degrades it, LOW is a minor issue, INFO is context. The health score starts at 100 and loses 15 points per HIGH (at most 60), 4 per MEDIUM (at most 30) and 1 per LOW (at most 10). Roam verdicts: Clean up to 150 ms outage, Slow above 150 ms, Very slow above 1 s, Late when a 6 dB stronger AP was available for 1 s or more, Ping-pong when returning to an AP left less than 10 s earlier, Failed when the key handshake or authentication failed before a reconnect.</p>
+    <p>A single capture point cannot always locate loss or delay precisely; findings state which side of the capture point the evidence points to. Monitor-mode captures only contain the channels the adapters were tuned to, and signal levels are those at the adapter. Encrypted payloads are analysed from headers only.</p></div>`;
+  return h + `<div class="mut2" style="font-size:11px;margin-top:18px;border-top:1px solid var(--line);padding-top:8px">Generated by PcapTriage ${esc(VERSION)} - rule-based, offline, no AI.</div>`;
+}
+function reportDoc() {
+  const css = document.querySelector('style').textContent;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(RO.title)} - ${esc(S.file)}</title><style>${css}</style>
+<style>html,body{background:#E7EBF0!important}.paper{max-width:960px;margin:24px auto}@media print{body{background:#fff}.paper{box-shadow:none;margin:0;padding:0;max-width:none}#app{display:block!important}}</style></head>
+<body><div class="paper">${reportHtml(RO).replace(/<details class=/g, '<details open class=').replace(/<button data-copy="[^"]*">copy<\/button>/g, '')}</div></body></html>`;
+}
+// ---------------------------------------------------------------- export
+function download(name, data, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], { type }));
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  toast('Saved ' + name);
+}
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); }
+function copy(t, b) {
+  const done = () => { b.textContent = 'copied'; setTimeout(() => (b.textContent = 'copy'), 1200); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, () => fb()); else fb();
+  function fb() { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); done(); } catch (e) { /* ignore */ } a.remove(); }
+}
+const base = () => (S.file || 'capture').replace(/\.gz$/i, '').replace(/\.(pcapng|pcap|cap)$/i, '').replace(/[^\w. -]+/g, '_');
+function htmlReport() {
+  const data = JSON.stringify({ name: S.file, result: S.R }).replace(/</g, '\\u003c');
+  return SOURCE.replace('<script id="preloaded" type="application/json"><\/script>', '<script id="preloaded" type="application/json">' + data + '<\/script>');
+}
+async function shareReport() {
+  const f = new File([markdown()], base() + '_report.md', { type: 'text/markdown' });
+  try { if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'PcapTriage report' }); else download(f.name, markdown(), 'text/markdown'); } catch (e) { /* cancelled */ }
+}
+function markdown() {
+  const R = S.R, s = R.summary, W = R.wifi, o = RO, lim = SEVS.indexOf(o.minSev);
+  let m = `# ${o.title || 'PcapTriage report'}\n\n- Capture: ${S.file}, ${new Date(s.start * 1000).toISOString()} UTC, ${fmtDur(s.duration)}, ${s.frames} frames, ${fmtB(s.bytes)}\n`;
+  if (o.author) m += `- Prepared by: ${o.author}\n`;
+  if (o.org) m += `- Organisation: ${o.org}\n`;
+  m += `- Verdict: **${R.verdict}** (health ${R.score}/100): ${SEVS.map((k) => R.counts[k] + ' ' + k).join(', ')}\n`;
+  if (s.lan) m += `- Local subnet ${s.lan}, gateway ${s.gateway ? s.gateway.ip : '-'}\n`;
+  if (o.notes) m += `\n## Notes\n\n${o.notes}\n`;
+  if (o.summary) m += `\n## Executive summary\n\n` + (R.findings.filter((f) => f.sev === 'HIGH' || f.sev === 'MEDIUM').slice(0, 6).map((f) => `- **${f.sev}** ${f.title} (owner: ${f.owner})`).join('\n') || 'No problems were found.') + '\n';
+  if (o.health) m += `\n## Health\n\n| Area | Status | Detail |\n|---|---|---|\n` + R.health.filter((h) => h.status !== 'NOT SEEN').map((h) => `| ${h.label} | ${h.status} | ${h.metric.replace(/\|/g, '/')} |`).join('\n') + '\n';
+  if (o.roaming && W && W.roams.length) {
+    m += `\n## Wi-Fi roaming\n`;
+    const cls = o.clients === 'all' ? W.clients : W.clients.filter((c) => c.roams || c.unseen);
+    for (const c of cls) {
+      m += `\n### ${alias(c.mac)}${c.mac}\n\n${[c.ssid, c.akm, c.phy, c.band].filter(Boolean).join(', ')}; 11k ${c.k ? 'yes' : 'no'}, 11v ${c.v ? 'yes' : 'no'}, 11r ${c.r ? 'yes' : 'no'}\n\n`;
+      if (c.behaviour) m += c.behaviour.text.map((t) => '- ' + t).join('\n') + '\n';
+      const rs = roamsOf(c.mac);
+      if (rs.length) m += `\n| t (s) | From | To | Verdict | Outage ms | Type | Trigger |\n|---|---|---|---|---|---|---|\n` + rs.map((r) => `| ${r.t.toFixed(1)} | ${r.from.label} | ${r.to.label} | ${r.verdict} | ${r.outage ?? '-'} | ${r.type} | ${r.trigger} |`).join('\n') + '\n';
+      const det = o.roamDetail === 'all' ? rs : o.roamDetail === 'problems' ? rs.filter((r) => r.tone !== 'good') : [];
+      for (const r of det) m += `\n- t=${r.t.toFixed(1)} s ${r.from.label} -> ${r.to.label}: **${r.verdict}**. ${r.note}${r.phases.length ? ' Phases: ' + r.phases.filter((p) => p.ms).map((p) => p.name + ' ' + p.ms + ' ms').join(', ') + '.' : ''}`;
+      if (det.length) m += '\n';
+    }
+  }
+  if (o.coverage && W) { const C = W.coverage; m += `\n## Capture coverage\n\n- Monitored channels: ${C.steady.join(', ') || '-'}${C.hopping.length ? ' (hopping: ' + C.hopping.map((h) => h.chs.join('/')).join(', ') + ')' : ''}\n- Needed for the roaming clients: ${C.needed.join(', ') || '-'}\n- Missing: ${C.missing.join(', ') || 'none'}\n`; }
+  if (o.findings) {
+    m += `\n## Findings\n`;
+    for (const f of R.findings.filter((x) => SEVS.indexOf(x.sev) <= lim)) {
+      if (o.detail === 'summary') { m += `\n- **${f.sev}** ${f.id} ${f.title}. ${f.summary} Owner: ${f.owner}. Fix: ${f.fix[0] || '-'}`; continue; }
+      m += `\n### ${f.id} [${f.sev}] ${f.title}\n\n${f.summary}\n\n**Domain:** ${f.domain}  \n**Owner:** ${f.owner}${f.first != null ? '  \n**First seen:** t=' + f.first.toFixed(2) + ' s' : ''}\n\n**Root cause:** ${f.cause}\n`;
+      if (f.evidence.length) m += `\n**Evidence**\n\n${f.evidence.map((e) => '- ' + e).join('\n')}\n`;
+      if (f.fix.length) m += `\n**Fix**\n\n${f.fix.map((e, i) => (i + 1) + '. ' + e).join('\n')}\n`;
+      if (f.verify.length) m += `\n**Verify**\n\n\`\`\`\n${f.verify.join('\n')}\n\`\`\`\n`;
+      if (f.filter) m += `\nWireshark filter: \`${f.filter}\`\n`;
+    }
+    m += '\n';
+  }
+  return m + `\n---\nGenerated by PcapTriage ${VERSION}: rule-based, offline, no AI.\n`;
+}
+function buildPrint() { $('#print').innerHTML = `<div class="paper">${reportHtml(RO)}</div>`; $$('#print details').forEach((d) => (d.open = true)); }
+window.addEventListener('beforeprint', () => { if (S.R && !$('#print').innerHTML) buildPrint(); });
+window.addEventListener('afterprint', () => { $('#print').innerHTML = ''; });
+
+// ---------------------------------------------------------------- PWA: install, file handling, share target
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; updInstall(); });
+function updInstall() { ['#instRail', '#instTop'].forEach((s) => { const b = $(s); if (b) b.classList.toggle('hide', !deferredPrompt); }); }
+async function doInstall() { if (!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; updInstall(); }
+if ('launchQueue' in window) window.launchQueue.setConsumer(async (p) => { if (p.files && p.files.length) openFile(await p.files[0].getFile()); });
+if (location.protocol.startsWith('http') && 'serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* offline support unavailable */ });
+}
+async function sharedFile() {
+  if (!/[?&]shared=1/.test(location.search) || !('caches' in window)) return false;
+  try {
+    const c = await caches.open('pt-share');
+    const r = await c.match('shared-capture');
+    if (!r) return false;
+    const name = r.headers.get('x-name') || 'shared.pcapng';
+    const b = await r.blob();
+    await c.delete('shared-capture');
+    history.replaceState(null, '', location.pathname);
+    openFile(new File([b], name));
+    return true;
+  } catch (e) { return false; }
+}
+
+// ---------------------------------------------------------------- boot
+(async () => {
+  const pre = $('#preloaded').textContent.trim();
+  if (pre) { try { const d = JSON.parse(pre); showReport(d.result || d, d.name, false); return; } catch (e) { /* fall through */ } }
+  if (await sharedFile()) return;
+  render();
+})();
+</script>
+</body>
+</html>
