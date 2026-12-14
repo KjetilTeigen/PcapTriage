@@ -180,13 +180,14 @@ class WifiAnalyzer {
     this.frames = 0; this.dedup = new Map(); this.dupes = 0; this.perSec = []; this.r = {}; this.bidx = new Map(); this.blist = [];
   }
   ap(bssid) {
-    return getOr(this.aps, bssid, () => ({ bssid, ssid: null, ch: 0, freq: 0, name: null, beacons: 0, bt: [], bv: [], cu: [], sta: null, ie: null, n: 0, data: 0, downRssi: [] }));
+    return getOr(this.aps, bssid, () => ({ bssid, ssid: null, ch: 0, freq: 0, name: null, beacons: 0, bt: [], bv: [], cu: [], cut: [], cus: [], sta: null, ie: null, n: 0, data: 0, downRssi: [] }));
   }
   cl(mac) {
     return getOr(this.clients, mac, () => ({ mac, ev: [], dt: [], db: [], dd: [], dr: [], drt: [], dm: [], dn: [], drate: [], dp: [], df: [], att: new Map(), attR: 0, attM: 0, sqMiss: [0, 0], sqSeen: [0, 0], probes: 0, caps: null, ssid: null, frames: 0, retries: 0, first: null, last: 0, nulls: 0 }));
   }
   learnCh(b, ch, src) { if (ch && ch < 200 && !this.known.has(b)) this.known.set(b, { ch, src }); }
   chOf(b) { const a = this.aps.get(b); if (a && a.ch) return a.ch; const k = this.known.get(b); return k ? k.ch : 0; }
+  airSec(chs, ts, us) { const k = Math.floor(ts - this.ctx.firstTs); if (k < 0 || k > 200000) return; const A = chs.as || (chs.as = []); while (A.length <= k) A.push(0); A[k] += us; }
   bi(b) { let i = this.bidx.get(b); if (i === undefined) { i = this.blist.length; this.blist.push(b); this.bidx.set(b, i); } return i; }
 
   blockAck(w, ts) {
@@ -256,7 +257,7 @@ class WifiAnalyzer {
     if ((type === 0 || type === 1) && chs && r.rate) {
       const dsss = r.freq && r.freq < 3000 && [1, 2, 5.5, 11].includes(r.rate);
       const us = (dsss ? 192 : 20) + w.length * 8 / r.rate;
-      chs.ovAir = (chs.ovAir || 0) + us;
+      chs.ovAir = (chs.ovAir || 0) + us; this.airSec(chs, ts, us);
       if (type === 0) { chs.mgmtAir = (chs.mgmtAir || 0) + us; if (dsss) { chs.bAir = (chs.bAir || 0) + us; chs.bFrames = (chs.bFrames || 0) + 1; } if (sub === 8) chs.beaconAir = (chs.beaconAir || 0) + us; }
     }
     if (type === 0) {
@@ -271,7 +272,7 @@ class WifiAnalyzer {
         if (!a.ie || sub === 8) a.ie = ie;
         if (sub === 8) { a.beacons++; const bi = le16(w, body + 8); if (bi >= 10 && bi <= 2000) a.bi = bi; if (a.bFirst === undefined) a.bFirst = ts; a.bLast = ts; }
         if (sig !== null && a.bt.length < 60000) { a.bt.push(ts); a.bv.push(sig); }
-        if (ie.cu !== null) { a.cu.push(ie.cu); a.sta = ie.sta; if (a.cu.length > 20000) a.cu.shift(); }
+        if (ie.cu !== null) { if (a.cu.length < 60000) { a.cu.push(ie.cu); a.cut.push(ts); a.cus.push(ie.sta); } a.sta = ie.sta; }
         if (chs) { if (sub === 8) chs.beacons++; chs.bssids.add(a2); }
         if (sub === 5) { const c = this.cl(a1); c.ev.push({ t: ts, n, k: 'probeResp', b: a2, sig }); }
         return;
@@ -355,7 +356,7 @@ class WifiAnalyzer {
     }
     if (isNull) { c.nulls++; return; }
     if (r.uhrUsers && c.aid) { const u = r.uhrUsers.find((x) => x[0] === c.aid); if (u) { r.mcs = u[1]; r.nss = u[2]; r.rate = phyRate('uhr', r.mcs, r.nss, r.bw, false); } }
-    { const pre = r.phy === 'uhr' ? 56 : r.phy === 'eht' ? 52 : r.phy === 'he' ? 48 : r.phy === 'vht' ? 40 : r.phy === 'ht' ? 36 : (r.rate && r.rate <= 11 && r.freq && r.freq < 3000 && [1, 2, 5.5, 11].includes(r.rate) ? 192 : 20); const us = pre + (r.rate ? w.length * 8 / r.rate : 0); if (!c.air) c.air = [0, 0]; c.air[fromDS ? 0 : 1] += us; if (chs) chs.air = (chs.air || 0) + us; }
+    { const pre = r.phy === 'uhr' ? 56 : r.phy === 'eht' ? 52 : r.phy === 'he' ? 48 : r.phy === 'vht' ? 40 : r.phy === 'ht' ? 36 : (r.rate && r.rate <= 11 && r.freq && r.freq < 3000 && [1, 2, 5.5, 11].includes(r.rate) ? 192 : 20); const us = pre + (r.rate ? w.length * 8 / r.rate : 0); if (!c.air) c.air = [0, 0]; c.air[fromDS ? 0 : 1] += us; if (chs) { chs.air = (chs.air || 0) + us; this.airSec(chs, ts, us); } }
     // attempt chains: an attempt failed when the same MPDU (direction, TID, sequence number) is sent again
     {
       const tid = (sub & 8) && w.length >= 26 ? w[24] & 15 : 16, key = (fromDS << 21) | (tid << 16) | (le16(w, 22) >> 4), idx = c.dt.length;
@@ -943,6 +944,50 @@ class WifiAnalyzer {
     for (const a of this.aps.values()) if (ssids.has(a.ssid) && a.ch) needed.add(a.ch);
     for (const [, k] of this.known) needed.add(k.ch);
     if (this.wpa) { const D = this.dec; W.decrypt = { keys: this.wpa.length, handshakes: D.handshakes, frames: D.frames, noKey: D.noKey, badFrames: D.badFrames, gtks: D.gtks, macDup: D.macDup, ok: Array.from(D.okSsid), wrong: Array.from(D.badSsid).filter((x) => !D.okSsid.has(x)), badMic: D.badMic, unsupported: D.akmOnly, tkip: D.tkip }; }
+    // per AP over time: QBSS utilisation and stations, airtime measured on its channel, its clients' data, beacon level
+    {
+      const ft = this.ctx.firstTs, span = Math.max(1, this.ctx.lastTs - ft), nb = Math.min(120, Math.max(10, Math.ceil(span))), step = span / nb;
+      const chByNum = new Map(); for (const ch of this.channels.values()) chByNum.set(ch.ch, ch);
+      for (const wa of W.aps) {
+        const a = this.aps.get(wa.bssid); if (!a) continue;
+        const bi = this.bidx.get(wa.bssid);
+        if (!a.cu.length && bi === undefined && a.bt.length < 20) continue;
+        const B = Array.from({ length: nb }, () => ({ cu: [], st: [], lv: [], n: 0, r: 0, f: 0, dn: 0, un: 0, m: [], cl: new Set() }));
+        const at = (t) => Math.min(nb - 1, Math.max(0, Math.floor((t - ft) / step)));
+        for (let i = 0; i < a.cut.length; i++) { const b = B[at(a.cut[i])]; if (b.cu.length < 200) { b.cu.push(a.cu[i]); if (a.cus[i] !== null && a.cus[i] !== undefined) b.st.push(a.cus[i]); } }
+        for (let i = 0; i < a.bt.length; i++) { const b = B[at(a.bt[i])]; if (b.lv.length < 200) b.lv.push(a.bv[i]); }
+        if (bi !== undefined) for (const c of this.clients.values()) {
+          if (!c.db || !c.db.length) continue;
+          for (let i = 0; i < c.dt.length; i++) {
+            if (c.db[i] !== bi) continue;
+            const b = B[at(c.dt[i])]; b.n++; b.r += c.drt[i]; b.f += c.df[i] || 0; if (c.dd[i]) b.dn++; else b.un++; if (c.dm[i] >= 0 && b.m.length < 300) b.m.push(c.dm[i]); if (b.cl.size < 500) b.cl.add(c.mac);
+          }
+        }
+        const chs = chByNum.get(a.ch), as = chs && chs.as;
+        const attOk = wa.mcs && wa.mcs.attOk;
+        wa.timeline = { t0: 0, step: +step.toFixed(3), attOk: !!attOk, b: B.map((b, k) => {
+          let air = null;
+          if (as) { const s0 = k * step, s1 = s0 + step; let us = 0; for (let sec = Math.floor(s0); sec < Math.ceil(s1) && sec < as.length; sec++) { const ov = Math.min(s1, sec + 1) - Math.max(s0, sec); if (ov > 0) us += as[sec] * ov; } const h = this.heard(a.ch, ft + s0, ft + s1); air = h > 0.05 ? Math.min(100, +(us / 1e6 / (step * h) * 100).toFixed(1)) : null; }
+          return { cu: b.cu.length ? Math.round(median(b.cu)) : null, sta: b.st.length ? Math.round(median(b.st)) : null, lvl: b.lv.length ? Math.round(median(b.lv)) : null, air,
+            n: b.n, retry: b.n ? +(b.r / b.n * 100).toFixed(1) : null, fail: b.n && attOk ? +(b.f / b.n * 100).toFixed(1) : null, dn: b.dn, un: b.un, mcs: b.m.length ? median(b.m) : null, clients: b.cl.size };
+        }) };
+      }
+    }
+    // per channel over time: airtime measured from the captured frames, highest QBSS utilisation reported by its APs
+    {
+      const ft = this.ctx.firstTs, span = Math.max(1, this.ctx.lastTs - ft), nb = Math.min(120, Math.max(10, Math.ceil(span))), step = span / nb;
+      for (const wc of W.channels) {
+        const chs = Array.from(this.channels.values()).find((x) => x.ch === wc.ch); if (!chs) continue;
+        const aps = W.aps.filter((x) => x.ch === wc.ch && x.timeline);
+        wc.timeline = { t0: 0, step: +step.toFixed(3), b: Array.from({ length: nb }, (_, k) => {
+          const s0 = k * step, s1 = s0 + step; let us = 0;
+          if (chs.as) for (let sec = Math.floor(s0); sec < Math.ceil(s1) && sec < chs.as.length; sec++) { const ov = Math.min(s1, sec + 1) - Math.max(s0, sec); if (ov > 0) us += chs.as[sec] * ov; }
+          const h = this.heard(wc.ch, ft + s0, ft + s1), cus = aps.map((x) => x.timeline.b[k] && x.timeline.b[k].cu).filter((v) => v !== null && v !== undefined);
+          const top = aps.map((x) => ({ l: x.label, cu: x.timeline.b[k] && x.timeline.b[k].cu })).filter((x) => x.cu !== null && x.cu !== undefined).sort((p, q) => q.cu - p.cu)[0];
+          return { air: h > 0.05 ? Math.min(100, +(us / 1e6 / (step * h) * 100).toFixed(1)) : null, cu: cus.length ? Math.max(...cus) : null, cuAp: top ? top.l : null, heard: Math.round(h * 100) };
+        }) };
+      }
+    }
     W.coverage = { monitored: [...this.monitored].sort((a, b) => a - b), steady: [...this.steady].sort((a, b) => a - b), hopping: this.hopping, needed: [...needed].sort((a, b) => a - b),
       missing: [...needed].filter((x) => !this.steady.has(x)).sort((a, b) => a - b),
       unknownAps: uniq([].concat(...Array.from(this.clients.values()).filter((c) => (c.roams || []).length || (c.unseen || []).length).map((c) => (c.cov ? [...c.cov.unknown] : []).map((b) => this.label(b))))), knownFrom: Array.from(this.known).map(([b, k]) => ({ ap: this.label(b), ch: k.ch, src: k.src })) };
@@ -1292,12 +1337,17 @@ class WifiAnalyzer {
       const others = W.aps.filter((x) => x.ch === a.ch && x.bssid !== a.bssid && x.cuMed !== null);
       if (others.some((x) => x.cuMed >= 60 && x.bssid < a.bssid)) continue;
       const chs = W.channels.find((c) => c.ch === a.ch);
+      // compare with what the capture decoded: a busy channel with little decodable traffic points at non-Wi-Fi energy or weak transmitters
+      const raw = Array.from(this.channels.values()).find((x) => x.ch === a.ch), dur = Math.max(1, this.ctx.lastTs - this.ctx.firstTs);
+      const capAir = raw && this.steady.has(a.ch) ? +(((raw.air || 0) + (raw.ovAir || 0)) / 1e6 / dur * 100).toFixed(1) : null;
+      const gap = capAir !== null && a.rssiMed !== null && a.rssiMed >= -75 && capAir < a.cuMed / 3;
       ctx.add({
         sev: a.cuMed >= 70 ? 'MEDIUM' : 'LOW', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team',
         title: `Channel ${a.ch} is busy: ${a.label} reports ${a.cuMed}% channel utilisation (max ${a.cuMax}%)`,
         summary: 'Above about 60% utilisation every client on the channel waits longer to transmit, latency rises and roaming into this cell gets slower.',
-        affected: [a.bssid], evidence: [`QBSS load element in beacons of ${a.label}: median ${a.cuMed}%, ${a.sta !== null ? a.sta + ' associated stations' : ''}`].concat(chs ? [`Channel ${a.ch}: ${chs.bssids} BSSIDs heard, ${chs.retryPct}% retries, ${chs.mgmtPct}% management frames`] : []),
-        cause: 'Too many clients or too much traffic on the channel, co-channel APs, legacy clients at low data rates, or non-Wi-Fi interference (counted as busy by the AP).',
+        affected: [a.bssid], evidence: [`QBSS load element in beacons of ${a.label}: median ${a.cuMed}%, ${a.sta !== null ? a.sta + ' associated stations' : ''}`].concat(chs ? [`Channel ${a.ch}: ${chs.bssids} BSSIDs heard, ${chs.retryPct}% retries, ${chs.mgmtPct}% management frames`] : [],
+          capAir !== null ? [`The frames the capture decoded on channel ${a.ch} use about ${capAir}% of the airtime${gap ? `, far less than the ${a.cuMed}% the AP reports: most of the busy time is not decodable Wi-Fi traffic` : ''}`] : []),
+        cause: gap ? 'The AP counts the channel as busy while the capture, which hears this AP well, decodes little Wi-Fi traffic: non-Wi-Fi interference (microwave ovens, video senders, wireless cameras, Bluetooth on 2.4 GHz, radar or other licensed users on 5 GHz) or Wi-Fi transmissions too weak to decode (neighbours far away, but close enough for the AP to defer to them).' : 'Too many clients or too much traffic on the channel, co-channel APs, legacy clients at low data rates, or non-Wi-Fi interference (counted as busy by the AP).',
         fix: ['Check the channel plan: move this AP or a co-channel neighbour to a quieter channel.', 'Disable the lowest data rates to reduce airtime of management frames and slow clients.', 'Check for non-Wi-Fi interference with a spectrum analyser.'],
         verify: ['show ap dot11 5ghz load-info   (Cisco 9800)'], filter: `wlan.bssid==${a.bssid} && wlan.fc.type_subtype==0x08`, times: [], rank: a.cuMed,
       });

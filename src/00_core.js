@@ -2,7 +2,7 @@
 /* PcapTriage engine: capture readers, frame decoders and shared helpers.
    Plain JavaScript, no dependencies; runs in a browser worker and in Node. */
 
-const VERSION = '2.4.1';
+const VERSION = '2.5.0';
 
 // ------------------------------------------------------------------ byte helpers
 const u16 = (b, o) => (b[o] << 8) | b[o + 1];

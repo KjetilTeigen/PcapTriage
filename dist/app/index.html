@@ -177,6 +177,8 @@ a{color:var(--link)}
 .heat .hc.e{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
 .heat .hc.few{background:transparent;box-shadow:inset 0 0 0 1px var(--line2);outline:1px dashed var(--line2);outline-offset:-3px}
 .heat .gs{margin-left:6px}
+.wtabs{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:2px;margin:8px 0 6px}.wtabs button{border:0;background:transparent;color:var(--mut);font:600 12.5px inherit;font-family:inherit;padding:7px 6px;border-radius:7px;cursor:pointer}.wtabs button.on{background:var(--sel);color:var(--ink)}.wtabs small{font:500 10.5px var(--mono);color:var(--mut2);margin-left:3px}
+.wsort{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:0 0 6px;font-size:11px}.wsort::before{content:'sort';font:600 10px var(--mono);color:var(--mut2);text-transform:uppercase;letter-spacing:.06em;margin-right:2px}.wsort button{border:1px solid var(--line);background:transparent;color:var(--mut);font:500 11.5px inherit;font-family:inherit;padding:2px 8px;border-radius:12px;cursor:pointer}.wsort button.on{border-color:var(--blue);color:var(--ink);background:var(--sel)}
 .hmseg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px}
 .hmseg button{border:0;background:transparent;color:var(--mut);font:500 12px inherit;font-family:inherit;padding:4px 10px;border-radius:6px;cursor:pointer}
 .hmseg button.on{background:var(--sel);color:var(--ink)}
@@ -378,7 +380,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:var(--chip)
 /* PcapTriage engine: capture readers, frame decoders and shared helpers.
    Plain JavaScript, no dependencies; runs in a browser worker and in Node. */
 
-const VERSION = '2.4.1';
+const VERSION = '2.5.0';
 
 // ------------------------------------------------------------------ byte helpers
 const u16 = (b, o) => (b[o] << 8) | b[o + 1];
@@ -3585,13 +3587,14 @@ class WifiAnalyzer {
     this.frames = 0; this.dedup = new Map(); this.dupes = 0; this.perSec = []; this.r = {}; this.bidx = new Map(); this.blist = [];
   }
   ap(bssid) {
-    return getOr(this.aps, bssid, () => ({ bssid, ssid: null, ch: 0, freq: 0, name: null, beacons: 0, bt: [], bv: [], cu: [], sta: null, ie: null, n: 0, data: 0, downRssi: [] }));
+    return getOr(this.aps, bssid, () => ({ bssid, ssid: null, ch: 0, freq: 0, name: null, beacons: 0, bt: [], bv: [], cu: [], cut: [], cus: [], sta: null, ie: null, n: 0, data: 0, downRssi: [] }));
   }
   cl(mac) {
     return getOr(this.clients, mac, () => ({ mac, ev: [], dt: [], db: [], dd: [], dr: [], drt: [], dm: [], dn: [], drate: [], dp: [], df: [], att: new Map(), attR: 0, attM: 0, sqMiss: [0, 0], sqSeen: [0, 0], probes: 0, caps: null, ssid: null, frames: 0, retries: 0, first: null, last: 0, nulls: 0 }));
   }
   learnCh(b, ch, src) { if (ch && ch < 200 && !this.known.has(b)) this.known.set(b, { ch, src }); }
   chOf(b) { const a = this.aps.get(b); if (a && a.ch) return a.ch; const k = this.known.get(b); return k ? k.ch : 0; }
+  airSec(chs, ts, us) { const k = Math.floor(ts - this.ctx.firstTs); if (k < 0 || k > 200000) return; const A = chs.as || (chs.as = []); while (A.length <= k) A.push(0); A[k] += us; }
   bi(b) { let i = this.bidx.get(b); if (i === undefined) { i = this.blist.length; this.blist.push(b); this.bidx.set(b, i); } return i; }
 
   blockAck(w, ts) {
@@ -3661,7 +3664,7 @@ class WifiAnalyzer {
     if ((type === 0 || type === 1) && chs && r.rate) {
       const dsss = r.freq && r.freq < 3000 && [1, 2, 5.5, 11].includes(r.rate);
       const us = (dsss ? 192 : 20) + w.length * 8 / r.rate;
-      chs.ovAir = (chs.ovAir || 0) + us;
+      chs.ovAir = (chs.ovAir || 0) + us; this.airSec(chs, ts, us);
       if (type === 0) { chs.mgmtAir = (chs.mgmtAir || 0) + us; if (dsss) { chs.bAir = (chs.bAir || 0) + us; chs.bFrames = (chs.bFrames || 0) + 1; } if (sub === 8) chs.beaconAir = (chs.beaconAir || 0) + us; }
     }
     if (type === 0) {
@@ -3676,7 +3679,7 @@ class WifiAnalyzer {
         if (!a.ie || sub === 8) a.ie = ie;
         if (sub === 8) { a.beacons++; const bi = le16(w, body + 8); if (bi >= 10 && bi <= 2000) a.bi = bi; if (a.bFirst === undefined) a.bFirst = ts; a.bLast = ts; }
         if (sig !== null && a.bt.length < 60000) { a.bt.push(ts); a.bv.push(sig); }
-        if (ie.cu !== null) { a.cu.push(ie.cu); a.sta = ie.sta; if (a.cu.length > 20000) a.cu.shift(); }
+        if (ie.cu !== null) { if (a.cu.length < 60000) { a.cu.push(ie.cu); a.cut.push(ts); a.cus.push(ie.sta); } a.sta = ie.sta; }
         if (chs) { if (sub === 8) chs.beacons++; chs.bssids.add(a2); }
         if (sub === 5) { const c = this.cl(a1); c.ev.push({ t: ts, n, k: 'probeResp', b: a2, sig }); }
         return;
@@ -3760,7 +3763,7 @@ class WifiAnalyzer {
     }
     if (isNull) { c.nulls++; return; }
     if (r.uhrUsers && c.aid) { const u = r.uhrUsers.find((x) => x[0] === c.aid); if (u) { r.mcs = u[1]; r.nss = u[2]; r.rate = phyRate('uhr', r.mcs, r.nss, r.bw, false); } }
-    { const pre = r.phy === 'uhr' ? 56 : r.phy === 'eht' ? 52 : r.phy === 'he' ? 48 : r.phy === 'vht' ? 40 : r.phy === 'ht' ? 36 : (r.rate && r.rate <= 11 && r.freq && r.freq < 3000 && [1, 2, 5.5, 11].includes(r.rate) ? 192 : 20); const us = pre + (r.rate ? w.length * 8 / r.rate : 0); if (!c.air) c.air = [0, 0]; c.air[fromDS ? 0 : 1] += us; if (chs) chs.air = (chs.air || 0) + us; }
+    { const pre = r.phy === 'uhr' ? 56 : r.phy === 'eht' ? 52 : r.phy === 'he' ? 48 : r.phy === 'vht' ? 40 : r.phy === 'ht' ? 36 : (r.rate && r.rate <= 11 && r.freq && r.freq < 3000 && [1, 2, 5.5, 11].includes(r.rate) ? 192 : 20); const us = pre + (r.rate ? w.length * 8 / r.rate : 0); if (!c.air) c.air = [0, 0]; c.air[fromDS ? 0 : 1] += us; if (chs) { chs.air = (chs.air || 0) + us; this.airSec(chs, ts, us); } }
     // attempt chains: an attempt failed when the same MPDU (direction, TID, sequence number) is sent again
     {
       const tid = (sub & 8) && w.length >= 26 ? w[24] & 15 : 16, key = (fromDS << 21) | (tid << 16) | (le16(w, 22) >> 4), idx = c.dt.length;
@@ -4348,6 +4351,50 @@ class WifiAnalyzer {
     for (const a of this.aps.values()) if (ssids.has(a.ssid) && a.ch) needed.add(a.ch);
     for (const [, k] of this.known) needed.add(k.ch);
     if (this.wpa) { const D = this.dec; W.decrypt = { keys: this.wpa.length, handshakes: D.handshakes, frames: D.frames, noKey: D.noKey, badFrames: D.badFrames, gtks: D.gtks, macDup: D.macDup, ok: Array.from(D.okSsid), wrong: Array.from(D.badSsid).filter((x) => !D.okSsid.has(x)), badMic: D.badMic, unsupported: D.akmOnly, tkip: D.tkip }; }
+    // per AP over time: QBSS utilisation and stations, airtime measured on its channel, its clients' data, beacon level
+    {
+      const ft = this.ctx.firstTs, span = Math.max(1, this.ctx.lastTs - ft), nb = Math.min(120, Math.max(10, Math.ceil(span))), step = span / nb;
+      const chByNum = new Map(); for (const ch of this.channels.values()) chByNum.set(ch.ch, ch);
+      for (const wa of W.aps) {
+        const a = this.aps.get(wa.bssid); if (!a) continue;
+        const bi = this.bidx.get(wa.bssid);
+        if (!a.cu.length && bi === undefined && a.bt.length < 20) continue;
+        const B = Array.from({ length: nb }, () => ({ cu: [], st: [], lv: [], n: 0, r: 0, f: 0, dn: 0, un: 0, m: [], cl: new Set() }));
+        const at = (t) => Math.min(nb - 1, Math.max(0, Math.floor((t - ft) / step)));
+        for (let i = 0; i < a.cut.length; i++) { const b = B[at(a.cut[i])]; if (b.cu.length < 200) { b.cu.push(a.cu[i]); if (a.cus[i] !== null && a.cus[i] !== undefined) b.st.push(a.cus[i]); } }
+        for (let i = 0; i < a.bt.length; i++) { const b = B[at(a.bt[i])]; if (b.lv.length < 200) b.lv.push(a.bv[i]); }
+        if (bi !== undefined) for (const c of this.clients.values()) {
+          if (!c.db || !c.db.length) continue;
+          for (let i = 0; i < c.dt.length; i++) {
+            if (c.db[i] !== bi) continue;
+            const b = B[at(c.dt[i])]; b.n++; b.r += c.drt[i]; b.f += c.df[i] || 0; if (c.dd[i]) b.dn++; else b.un++; if (c.dm[i] >= 0 && b.m.length < 300) b.m.push(c.dm[i]); if (b.cl.size < 500) b.cl.add(c.mac);
+          }
+        }
+        const chs = chByNum.get(a.ch), as = chs && chs.as;
+        const attOk = wa.mcs && wa.mcs.attOk;
+        wa.timeline = { t0: 0, step: +step.toFixed(3), attOk: !!attOk, b: B.map((b, k) => {
+          let air = null;
+          if (as) { const s0 = k * step, s1 = s0 + step; let us = 0; for (let sec = Math.floor(s0); sec < Math.ceil(s1) && sec < as.length; sec++) { const ov = Math.min(s1, sec + 1) - Math.max(s0, sec); if (ov > 0) us += as[sec] * ov; } const h = this.heard(a.ch, ft + s0, ft + s1); air = h > 0.05 ? Math.min(100, +(us / 1e6 / (step * h) * 100).toFixed(1)) : null; }
+          return { cu: b.cu.length ? Math.round(median(b.cu)) : null, sta: b.st.length ? Math.round(median(b.st)) : null, lvl: b.lv.length ? Math.round(median(b.lv)) : null, air,
+            n: b.n, retry: b.n ? +(b.r / b.n * 100).toFixed(1) : null, fail: b.n && attOk ? +(b.f / b.n * 100).toFixed(1) : null, dn: b.dn, un: b.un, mcs: b.m.length ? median(b.m) : null, clients: b.cl.size };
+        }) };
+      }
+    }
+    // per channel over time: airtime measured from the captured frames, highest QBSS utilisation reported by its APs
+    {
+      const ft = this.ctx.firstTs, span = Math.max(1, this.ctx.lastTs - ft), nb = Math.min(120, Math.max(10, Math.ceil(span))), step = span / nb;
+      for (const wc of W.channels) {
+        const chs = Array.from(this.channels.values()).find((x) => x.ch === wc.ch); if (!chs) continue;
+        const aps = W.aps.filter((x) => x.ch === wc.ch && x.timeline);
+        wc.timeline = { t0: 0, step: +step.toFixed(3), b: Array.from({ length: nb }, (_, k) => {
+          const s0 = k * step, s1 = s0 + step; let us = 0;
+          if (chs.as) for (let sec = Math.floor(s0); sec < Math.ceil(s1) && sec < chs.as.length; sec++) { const ov = Math.min(s1, sec + 1) - Math.max(s0, sec); if (ov > 0) us += chs.as[sec] * ov; }
+          const h = this.heard(wc.ch, ft + s0, ft + s1), cus = aps.map((x) => x.timeline.b[k] && x.timeline.b[k].cu).filter((v) => v !== null && v !== undefined);
+          const top = aps.map((x) => ({ l: x.label, cu: x.timeline.b[k] && x.timeline.b[k].cu })).filter((x) => x.cu !== null && x.cu !== undefined).sort((p, q) => q.cu - p.cu)[0];
+          return { air: h > 0.05 ? Math.min(100, +(us / 1e6 / (step * h) * 100).toFixed(1)) : null, cu: cus.length ? Math.max(...cus) : null, cuAp: top ? top.l : null, heard: Math.round(h * 100) };
+        }) };
+      }
+    }
     W.coverage = { monitored: [...this.monitored].sort((a, b) => a - b), steady: [...this.steady].sort((a, b) => a - b), hopping: this.hopping, needed: [...needed].sort((a, b) => a - b),
       missing: [...needed].filter((x) => !this.steady.has(x)).sort((a, b) => a - b),
       unknownAps: uniq([].concat(...Array.from(this.clients.values()).filter((c) => (c.roams || []).length || (c.unseen || []).length).map((c) => (c.cov ? [...c.cov.unknown] : []).map((b) => this.label(b))))), knownFrom: Array.from(this.known).map(([b, k]) => ({ ap: this.label(b), ch: k.ch, src: k.src })) };
@@ -4697,12 +4744,17 @@ class WifiAnalyzer {
       const others = W.aps.filter((x) => x.ch === a.ch && x.bssid !== a.bssid && x.cuMed !== null);
       if (others.some((x) => x.cuMed >= 60 && x.bssid < a.bssid)) continue;
       const chs = W.channels.find((c) => c.ch === a.ch);
+      // compare with what the capture decoded: a busy channel with little decodable traffic points at non-Wi-Fi energy or weak transmitters
+      const raw = Array.from(this.channels.values()).find((x) => x.ch === a.ch), dur = Math.max(1, this.ctx.lastTs - this.ctx.firstTs);
+      const capAir = raw && this.steady.has(a.ch) ? +(((raw.air || 0) + (raw.ovAir || 0)) / 1e6 / dur * 100).toFixed(1) : null;
+      const gap = capAir !== null && a.rssiMed !== null && a.rssiMed >= -75 && capAir < a.cuMed / 3;
       ctx.add({
         sev: a.cuMed >= 70 ? 'MEDIUM' : 'LOW', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team',
         title: `Channel ${a.ch} is busy: ${a.label} reports ${a.cuMed}% channel utilisation (max ${a.cuMax}%)`,
         summary: 'Above about 60% utilisation every client on the channel waits longer to transmit, latency rises and roaming into this cell gets slower.',
-        affected: [a.bssid], evidence: [`QBSS load element in beacons of ${a.label}: median ${a.cuMed}%, ${a.sta !== null ? a.sta + ' associated stations' : ''}`].concat(chs ? [`Channel ${a.ch}: ${chs.bssids} BSSIDs heard, ${chs.retryPct}% retries, ${chs.mgmtPct}% management frames`] : []),
-        cause: 'Too many clients or too much traffic on the channel, co-channel APs, legacy clients at low data rates, or non-Wi-Fi interference (counted as busy by the AP).',
+        affected: [a.bssid], evidence: [`QBSS load element in beacons of ${a.label}: median ${a.cuMed}%, ${a.sta !== null ? a.sta + ' associated stations' : ''}`].concat(chs ? [`Channel ${a.ch}: ${chs.bssids} BSSIDs heard, ${chs.retryPct}% retries, ${chs.mgmtPct}% management frames`] : [],
+          capAir !== null ? [`The frames the capture decoded on channel ${a.ch} use about ${capAir}% of the airtime${gap ? `, far less than the ${a.cuMed}% the AP reports: most of the busy time is not decodable Wi-Fi traffic` : ''}`] : []),
+        cause: gap ? 'The AP counts the channel as busy while the capture, which hears this AP well, decodes little Wi-Fi traffic: non-Wi-Fi interference (microwave ovens, video senders, wireless cameras, Bluetooth on 2.4 GHz, radar or other licensed users on 5 GHz) or Wi-Fi transmissions too weak to decode (neighbours far away, but close enough for the AP to defer to them).' : 'Too many clients or too much traffic on the channel, co-channel APs, legacy clients at low data rates, or non-Wi-Fi interference (counted as busy by the AP).',
         fix: ['Check the channel plan: move this AP or a co-channel neighbour to a quieter channel.', 'Disable the lowest data rates to reduce airtime of management frames and slow clients.', 'Check for non-Wi-Fi interference with a spectrum analyser.'],
         verify: ['show ap dot11 5ghz load-info   (Cisco 9800)'], filter: `wlan.bssid==${a.bssid} && wlan.fc.type_subtype==0x08`, times: [], rank: a.cuMed,
       });
@@ -6138,7 +6190,7 @@ function after() {
   $$('table.t').forEach(sortable);
 }
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-tab],[data-go],[data-act],[data-sev],[data-area],[data-roam],[data-client],[data-wseg],[data-nseg],[data-wsel],[data-nsel],[data-roamof],[data-hm],[data-ask],[data-csv],[data-copy],[data-recent],[data-del],[data-sample],[data-fid],[data-mcsm]');
+  const t = e.target.closest('[data-tab],[data-go],[data-act],[data-sev],[data-area],[data-roam],[data-client],[data-wseg],[data-nseg],[data-wsel],[data-nsel],[data-roamof],[data-hm],[data-ask],[data-csv],[data-copy],[data-recent],[data-del],[data-sample],[data-fid],[data-mcsm],[data-wlist],[data-wsort]');
   const menu = $('.menu');
   if (menu && !e.target.closest('.menu') && !(t && t.dataset.act === 'menu')) menu.remove();
   if (!t) return;
@@ -6158,6 +6210,8 @@ document.addEventListener('click', (e) => {
   else if (d.wseg) { S.wseg = d.wseg; S.tab = 'wifi'; render(); }
   else if (d.nseg) { S.nseg = d.nseg; render(); }
   else if (d.mcsm) { S.mcsm = d.mcsm; render(); }
+  else if (d.wlist) { S.wlist = d.wlist; render(); }
+  else if (d.wsort) { if ((S.wlist || 'c') === 'c') S.wsortC = d.wsort; else S.wsortA = d.wsort; render(); }
   else if (d.fid) openFinding(d.fid);
   else if (d.copy) copy(d.copy, t);
   else if (d.recent) DB.get(d.recent).then((x) => x && showReport(x.result, x.name, false));
@@ -6921,10 +6975,18 @@ function vWifi() {
   const q = S.wq || '';
   const cm = W.clients.filter((c) => !q || (c.mac + ' ' + alias(c.mac) + ' ' + (c.vendor || '') + ' ' + (c.ssid || '') + ' ' + (c.hostname || '')).toLowerCase().includes(q));
   const am = W.aps.filter((a) => !q || (a.bssid + ' ' + a.label + ' ' + (a.name || '') + ' ' + (a.ssid || '') + ' ch' + a.ch).toLowerCase().includes(q));
-  const menu = `${msearch('wq', q, 'Search clients and APs')}
+  // one list at a time: clients or access points, each with its own sort order
+  if (sel && sel.startsWith('a:')) S.wlist = 'a'; else if (sel && sel.startsWith('c:')) S.wlist = 'c';
+  const wl = S.wlist || 'c', srt = (wl === 'c' ? S.wsortC : S.wsortA) || (wl === 'c' ? 'retry' : 'frames');
+  const byName = (x, y) => String(x).localeCompare(String(y));
+  const cs = cm.slice().sort((x, y) => srt === 'frames' ? y.frames - x.frames : srt === 'level' ? (y.upRssi ?? -999) - (x.upRssi ?? -999) : srt === 'name' ? byName(alias(x.mac) + x.mac, alias(y.mac) + y.mac) : (y.retryPct * y.frames) - (x.retryPct * x.frames));
+  const as = am.slice().sort((x, y) => srt === 'util' ? (y.cuMed ?? -1) - (x.cuMed ?? -1) : srt === 'retry' ? ((y.mcs && y.mcs.downRetry) || 0) - ((x.mcs && x.mcs.downRetry) || 0) : srt === 'level' ? (y.rssiMed ?? -999) - (x.rssiMed ?? -999) : srt === 'ch' ? (x.ch || 0) - (y.ch || 0) || byName(x.label, y.label) : (y.dataFrames || 0) - (x.dataFrames || 0));
+  const menu = `${msearch('wq', q, wl === 'c' ? 'Search clients: MAC, name, vendor, SSID' : 'Search APs: name, BSSID, SSID, channel')}
     <div class="msec">Wi-Fi</div>${mitem('wsel', 'sum', sel || 'sum', 'Summary', 'frames per AP and client, tables')}${mitem('wsel', 'air', sel, 'Airtime and channels', W.channels.length + ' channels')}${mitem('wsel', 'coverage', sel, 'Channel coverage', W.coverage && W.coverage.complete ? 'complete' : 'incomplete')}
-    <div class="msec">Clients <span>${cm.length}</span></div>${cm.map((c) => mitem('wsel', 'c:' + c.mac, sel, aliases[c.mac] ? esc(aliases[c.mac]) : `<span class="mono">${esc(c.mac)}</span>`, esc([c.vendor, c.ssid, c.phy !== '-' ? c.phy + (c.nss ? ' ' + c.nss + 'SS' : '') : ''].filter(Boolean).join(' - ')), sevDot(worstSev(findingsFor([c.mac]))), c.frames.toLocaleString())).join('') || '<div class="mut2 mnone">No match</div>'}
-    <div class="msec">Access points <span>${am.length}</span></div>${am.map((a) => mitem('wsel', 'a:' + a.bssid, sel, esc(a.label), esc([a.ssid === '' ? '(hidden)' : a.ssid, 'ch ' + (a.ch || '?'), a.rssiMed !== null ? a.rssiMed + ' dBm' : ''].filter(Boolean).join(' - ')), sevDot(worstSev(findingsFor([a.bssid, a.label]))), (a.dataFrames || 0).toLocaleString())).join('') || '<div class="mut2 mnone">No match</div>'}`;
+    <div class="wtabs" role="tablist">${[['c', 'Clients', cm.length], ['a', 'Access points', am.length]].map(([k, l, n]) => `<button role="tab" class="${wl === k ? 'on' : ''}" data-wlist="${k}" aria-selected="${wl === k}">${l} <small>${n}</small></button>`).join('')}</div>
+    <div class="wsort">${(wl === 'c' ? [['retry', 'retries'], ['frames', 'frames'], ['level', 'level'], ['name', 'name']] : [['frames', 'frames'], ['util', 'utilisation'], ['retry', 'retries'], ['level', 'level'], ['ch', 'channel']]).map(([k, l]) => `<button class="${srt === k ? 'on' : ''}" data-wsort="${k}">${l}</button>`).join('')}</div>
+    ${wl === 'c' ? cs.map((c) => mitem('wsel', 'c:' + c.mac, sel, aliases[c.mac] ? esc(aliases[c.mac]) : `<span class="mono">${esc(c.mac)}</span>`, esc([c.vendor, c.ssid, c.phy !== '-' ? c.phy + (c.nss ? ' ' + c.nss + 'SS' : '') : '', srt === 'level' && c.upRssi !== null ? c.upRssi + ' dBm' : '', srt === 'retry' ? c.retryPct + '% retries' : ''].filter(Boolean).join(' - ')), sevDot(worstSev(findingsFor([c.mac]))), c.frames.toLocaleString())).join('') || '<div class="mut2 mnone">No match</div>'
+      : as.map((a) => mitem('wsel', 'a:' + a.bssid, sel, esc(a.label), esc([a.ssid === '' ? '(hidden)' : a.ssid, 'ch ' + (a.ch || '?'), a.rssiMed !== null ? a.rssiMed + ' dBm' : '', a.cuMed !== null && a.cuMed !== undefined ? a.cuMed + '% util' : '', srt === 'retry' && a.mcs ? (a.mcs.downRetry ?? '-') + '% down retries' : ''].filter(Boolean).join(' - ')), sevDot(worstSev(findingsFor([a.bssid, a.label]))), (a.dataFrames || 0).toLocaleString())).join('') || '<div class="mut2 mnone">No match</div>'}`;
   let detail;
   if (!sel || sel === 'sum') detail = wSummary(W);
   else if (sel === 'air') detail = wAir(W);
@@ -6957,7 +7019,7 @@ function wAir(W) {
       ${barRow('Channel utilisation', c.cuMed, c.cuMed >= 60 ? 'var(--warn)' : 'var(--blue)', c.cuMed === null ? 'n/a' : c.cuMed + ' %')}
       ${barRow('Retries', c.retryPct, c.retryPct >= 20 ? 'var(--bad)' : c.retryPct >= 10 ? 'var(--warn)' : 'var(--good)', c.retryPct + ' %')}
       ${barRow('Management frames', c.mgmtPct, 'var(--mut2)', c.mgmtPct + ' %')}
-      <div class="kv" style="margin-top:6px"><div><span>frames</span><span>${c.frames.toLocaleString()}</span></div><div><span>data airtime</span><span>${c.dataAirPct !== null && c.dataAirPct !== undefined ? c.dataAirPct + ' %' : '-'}</span></div><div><span>MB</span><span>${c.mb}</span></div><div><span>beacons</span><span>${c.beacons}</span></div><div><span>deauth/disassoc</span><span style="color:${c.deauth > 20 ? 'var(--bad2)' : 'inherit'}">${c.deauth}</span></div></div></div>`).join('')}${W.channels.length % 2 ? '<div class="card cfill"></div>' : ''}</div>`;
+      <div class="kv" style="margin-top:6px"><div><span>frames</span><span>${c.frames.toLocaleString()}</span></div><div><span>data airtime</span><span>${c.dataAirPct !== null && c.dataAirPct !== undefined ? c.dataAirPct + ' %' : '-'}</span></div><div><span>MB</span><span>${c.mb}</span></div><div><span>beacons</span><span>${c.beacons}</span></div><div><span>deauth/disassoc</span><span style="color:${c.deauth > 20 ? 'var(--bad2)' : 'inherit'}">${c.deauth}</span></div></div></div>`).join('')}${W.channels.length % 2 ? '<div class="card cfill"></div>' : ''}</div>${W.channels.map(chTimeline).join('')}`;
 }
 function roamTable(list, title) {
   if (!list.length) return '';
@@ -7056,6 +7118,74 @@ function wClient(W, c) {
     <div class="cols c2"><div>${pieCard('Data frames per AP', 'last column: retry %', items, { unit: 'frames' })}</div><div>${behaviourCard(c) || `<div class="card"><h2>Client</h2><div class="kv" style="grid-template-columns:1fr"><div><span>Vendor</span><span>${esc(c.vendor || '-')}</span></div><div><span>Seen</span><span>${c.first ?? '-'} to ${c.last ?? '-'} s</span></div></div></div>`}</div></div>
     ${mcsCard(c)}${retryTimeline(c, W)}${perApRetryCard(c)}${probeCard(c, W)}${capsCard(c)}${issuesCard(findingsFor([c.mac]))}${roamTable(rs, 'Roams of this client')}`;
 }
+// ---------------------------------------------------------------- generic timeline chart (AP and channel pages)
+// panels: { label, h, bars: (b) => value, barColor: (v, b) => css, line: (b) => value, lineColor, max, unit }
+function tlCard(title, sub, T, panels, tipFn, legend, marksFn) {
+  if (!T || !T.b || !T.b.length) return '';
+  const nb = T.b.length, dur = T.step * nb;
+  const build = (w) => {
+    const Wd = Math.max(280, w), side = Wd >= 560, lw = side ? 112 : 0, x0 = lw + 34, cw = (Wd - x0 - 4) / nb;
+    let y = 0, out = '';
+    for (const P of panels) {
+      const vals = T.b.map((b) => [P.bars ? P.bars(b) : null, P.line ? P.line(b) : null]);
+      const dataMax = Math.max(0, ...vals.flat().filter((v) => v !== null && v !== undefined));
+      if (P.skipEmpty && !dataMax) continue;
+      const lo = P.lo ?? 0, hi = P.max !== undefined ? P.max : Math.max(1, Math.ceil(dataMax * 1.1)), h = P.h || 70;
+      const yy = y + (side ? 0 : 14), base = h - 6, ys = (v) => base - (Math.max(lo, Math.min(hi, v)) - lo) / Math.max(1e-9, hi - lo) * (base - 6);
+      out += side ? `<text x="${lw - 8}" y="${yy + h / 2 + 4}" text-anchor="end" class="tlab">${P.label}</text>` : `<text x="${x0}" y="${y + 10}" class="tlab">${P.label}</text>`;
+      let g = (P.ticks || [lo, Math.round((lo + hi) / 2), hi]).map((v) => `<line x1="${x0}" x2="${Wd - 4}" y1="${ys(v).toFixed(1)}" y2="${ys(v).toFixed(1)}" stroke="var(--line)"/><text x="${x0 - 5}" y="${(ys(v) + 3.5).toFixed(1)}" text-anchor="end" class="tax">${v}</text>`).join('');
+      if (P.bars) vals.forEach(([v], i) => { if (v === null || v === undefined || v <= 0) return; const top = ys(v); g += `<rect x="${(x0 + i * cw).toFixed(1)}" y="${top.toFixed(1)}" width="${Math.max(1, cw - 1).toFixed(1)}" height="${Math.max(1.5, base - top).toFixed(1)}" fill="${P.barColor ? P.barColor(v, T.b[i]) : 'var(--c1)'}"${P.line ? ' fill-opacity=".55"' : ''}/>`; });
+      if (P.line) { let d = '', on = false; vals.forEach(([, v], i) => { if (v === null || v === undefined) { on = false; return; } d += `${on ? 'L' : 'M'}${(x0 + i * cw + cw / 2).toFixed(1)},${ys(v).toFixed(1)} `; on = true; }); g += `<path d="${d}" fill="none" stroke="${P.lineColor || 'var(--c3)'}" stroke-width="2" stroke-linejoin="round"/>`; }
+      if (P.limit !== undefined) g += `<line x1="${x0}" x2="${Wd - 4}" y1="${ys(P.limit).toFixed(1)}" y2="${ys(P.limit).toFixed(1)}" stroke="var(--bad)" stroke-opacity=".6" stroke-dasharray="3 3"/>`;
+      if (marksFn) g += marksFn(base, (t) => x0 + (t - T.t0) / dur * (Wd - x0 - 4));
+      out += `<g transform="translate(0,${yy})">${g}</g>`;
+      y = yy + h + 8;
+    }
+    out += `<text x="${x0}" y="${y + 8}" class="tax">${T.t0.toFixed(0)} s</text><text x="${Wd - 4}" y="${y + 8}" text-anchor="end" class="tax">${(T.t0 + dur).toFixed(0)} s</text>`;
+    const H = y + 14;
+    out += `<line class="xh" x1="0" x2="0" y1="0" y2="${H - 16}" stroke="var(--ink)" stroke-opacity=".55" stroke-width="1" style="display:none"/><rect class="xb" x="0" y="0" width="0" height="${H - 16}" fill="var(--ink)" fill-opacity=".06" style="display:none"/>`;
+    FIT_GEO = { x0, cw, n: nb };
+    return `<svg class="tlc" width="${Wd}" height="${H}" viewBox="0 0 ${Wd} ${H}" style="display:block;max-width:100%;height:auto" role="img" aria-label="${esc(title)} over time">${out}</svg>`;
+  };
+  const tips = T.b.map((b, i) => tipFn(b, T.t0 + i * T.step, T.t0 + (i + 1) * T.step));
+  return `<div class="card"><h2>${esc(title)} <span class="lbl">${nb} intervals of ${T.step.toFixed(T.step < 10 ? 1 : 0)} s${sub ? ' - ' + sub : ''} - hover for details</span></h2>${fit(build, 640, tips)}${legend ? `<div class="mcsleg mono mut2">${legend}</div>` : ''}</div>`;
+}
+const pcol = (v) => (v >= 25 ? 'var(--bad)' : v >= 10 ? 'var(--warn)' : 'var(--mut2)');
+const ucol = (v) => (v >= 70 ? 'var(--bad)' : v >= 50 ? 'var(--warn)' : 'var(--c1)');
+function apTimeline(W, a) {
+  const T = a.timeline; if (!T) return '';
+  const F = T.attOk && S.mcsm !== 'retry', loss = (b) => (F ? b.fail : b.retry);
+  const rs = W.roams.filter((r) => r.from.bssid === a.bssid || r.to.bssid === a.bssid);
+  const hasCu = T.b.some((b) => b.cu !== null), hasAir = T.b.some((b) => b.air !== null), hasData = T.b.some((b) => b.n);
+  const panels = [];
+  if (hasCu || hasAir) panels.push({ label: 'UTILISATION %', h: 96, max: 100, ticks: [0, 50, 100], limit: hasCu ? 70 : undefined, bars: hasCu ? (b) => b.cu : (b) => b.air, barColor: (v) => ucol(v), line: hasCu && hasAir ? (b) => b.air : null, lineColor: 'var(--c3)' });
+  if (T.b.some((b) => b.sta !== null) || hasData) panels.push({ label: 'STATIONS', h: 60, bars: hasData ? (b) => b.clients : null, barColor: () => 'var(--mut2)', line: T.b.some((b) => b.sta !== null) ? (b) => b.sta : null, lineColor: 'var(--c7)' });
+  if (hasData) panels.push({ label: F ? 'FAILED %' : 'RETRY %', h: 70, max: 100, ticks: [0, 25, 50, 100], bars: (b) => (b.n ? loss(b) : null), barColor: (v) => pcol(v) });
+  if (T.b.some((b) => b.lvl !== null)) panels.push({ label: 'BEACON DBM', h: 60, lo: -95, max: -25, ticks: [-90, -60, -30], line: (b) => b.lvl, lineColor: 'var(--c3)' });
+  const marks = (h, X) => rs.map((r) => `<line x1="${X(r.t).toFixed(1)}" x2="${X(r.t).toFixed(1)}" y1="2" y2="${h - 2}" stroke="${r.to.bssid === a.bssid ? 'var(--good)' : 'var(--warn)'}" stroke-opacity=".7" stroke-dasharray="3 2"/>`).join('');
+  const tip = (b, t0, t1) => {
+    const rr = rs.filter((r) => r.t >= t0 && r.t < t1), pc = (v) => (v === null || v === undefined ? '-' : v + '%');
+    if (b.cu === null && b.air === null && !b.n && b.lvl === null && !rr.length) return null;
+    return `<div class="tth">${t0.toFixed(1)} - ${t1.toFixed(1)} s</div>
+      <div><span>Channel utilisation</span><b>${pc(b.cu)}</b> <span class="mut2">QBSS, reported by the AP</span></div>
+      <div><span>Airtime captured</span><b>${pc(b.air)}</b> <span class="mut2">frames decoded on ch ${a.ch}</span></div>
+      ${b.cu !== null && b.air !== null && b.cu >= 30 && b.air < b.cu / 3 ? `<div class="ttr" style="color:var(--warn)">The AP reports ${b.cu}% busy, the capture decoded ${b.air}%: likely non-Wi-Fi energy or weak transmissions</div>` : ''}
+      <div><span>Stations</span><b>${b.sta ?? '-'}</b> <span class="mut2">QBSS; ${b.clients} with data</span></div>
+      <div><span>Data frames</span><b>${b.n.toLocaleString()}</b> <span class="mut2">down ${b.dn}, up ${b.un}</span></div>
+      <div><span>${F ? 'Failed attempts' : 'Retry flag'}</span><b>${pc(loss(b))}</b>${F ? ` <span class="mut2">retry flag ${pc(b.retry)}</span>` : ''}</div>
+      <div><span>Median MCS</span><b>${b.mcs ?? '-'}</b></div><div><span>Beacon level</span><b>${b.lvl !== null ? b.lvl + ' dBm' : '-'}</b></div>
+      ${rr.map((r) => `<div class="ttr">${r.to.bssid === a.bssid ? 'Roam in' : 'Roam out'} ${r.t.toFixed(1)} s: ${esc(alias(r.client))}${esc(r.client)} ${esc(r.from.label)} -> ${esc(r.to.label)}</div>`).join('')}`;
+  };
+  const leg = `<span><i style="background:var(--c1)"></i>under 50%</span><span><i style="background:var(--warn)"></i>50-70%</span><span><i style="background:var(--bad)"></i>70% or more</span><span>bars: ${hasCu ? 'channel utilisation reported by the AP (QBSS load)' : 'airtime of the captured frames (the AP sends no QBSS load)'}</span>${hasCu && hasAir ? '<span><i style="background:var(--c3);height:2px"></i>airtime of the frames the capture decoded</span>' : ''}<span><i style="background:var(--c7);height:2px"></i>stations (QBSS)</span>${hasData ? '<span><i style="background:var(--mut2)"></i>clients with data</span>' : ''}<span>dashed: roams in (green) and out (amber)</span>`
+    + (hasCu && hasAir ? '<span style="flex-basis:100%">The AP counts everything it hears as busy, including other networks and non-Wi-Fi energy; the capture only counts frames it could decode. A large gap between the two points at non-Wi-Fi interference or at transmissions too weak for the adapter.</span>' : '');
+  return tlCard('Utilisation and retries over time', `ch ${a.ch}`, T, panels, tip, leg, marks);
+}
+function chTimeline(c) {
+  const T = c.timeline; if (!T || !T.b.some((b) => b.air !== null || b.cu !== null)) return '';
+  const panels = [{ label: 'UTILISATION %', h: 80, max: 100, ticks: [0, 50, 100], limit: 70, bars: (b) => b.cu, barColor: (v) => ucol(v), line: (b) => b.air, lineColor: 'var(--c3)' }];
+  const tip = (b, t0, t1) => (b.air === null && b.cu === null ? null : `<div class="tth">ch ${c.ch}: ${t0.toFixed(1)} - ${t1.toFixed(1)} s</div><div><span>Highest QBSS utilisation</span><b>${b.cu !== null ? b.cu + '%' : '-'}</b>${b.cuAp ? ` <span class="mut2">${esc(b.cuAp)}</span>` : ''}</div><div><span>Airtime captured</span><b>${b.air !== null ? b.air + '%' : '-'}</b></div><div><span>Adapter listened</span><b>${b.heard}%</b> <span class="mut2">of the interval</span></div>`);
+  return tlCard(`Channel ${c.ch} utilisation over time`, esc(c.band), T, panels, tip, '<span><i style="background:var(--c1)"></i>under 50%</span><span><i style="background:var(--warn)"></i>50-70%</span><span><i style="background:var(--bad)"></i>70% or more</span><span>bars: highest QBSS utilisation of the APs on the channel</span><span><i style="background:var(--c3);height:2px"></i>airtime of the frames the capture decoded</span>');
+}
 function wAp(W, a) {
   const items = (a.perClient || []).map((p) => ({ label: alias(p.mac) + p.mac, n: p.n, extra: p.retry, attr: `data-wsel="c:${p.mac}"`, html: aliases[p.mac] ? esc(aliases[p.mac]) : `<span class="mono">${esc(p.mac)}</span>` }));
   const rs = W.roams.filter((r) => r.from.bssid === a.bssid || r.to.bssid === a.bssid);
@@ -7066,7 +7196,7 @@ function wAp(W, a) {
       <div><span>BSSID</span><span class="mono">${esc(a.bssid)}</span></div><div><span>SSID</span><span>${esc(a.ssid === '' ? '(hidden)' : a.ssid || '-')}</span></div><div><span>Channel</span><span>${a.ch || '-'} (${esc(a.band)}, ${a.width} MHz)</span></div>
       <div><span>PHY / streams</span><span>${esc(a.phy)}${a.nss ? ' / ' + a.nss : ''}</span></div><div><span>Security / PMF</span><span>${esc(a.security)} / ${esc(a.pmf)}</span></div><div><span>802.11k / v / r</span><span class="mono">${kvrS(a)}</span></div>
       <div><span>Beacon level (median / max)</span><span class="mono">${a.rssiMed ?? '-'} / ${a.rssiMax ?? '-'} dBm</span></div><div><span>Channel utilisation (median / max)</span><span class="mono">${a.cuMed ?? '-'} / ${a.cuMax ?? '-'} %</span></div><div><span>Stations (QBSS)</span><span class="mono">${a.sta ?? '-'}</span></div><div><span>Beacons</span><span class="mono">${(a.beacons || 0).toLocaleString()}</span></div></div></div></div></div>
-    ${a.mcs ? mcsCard(a, { ap: true }) : ''}${issuesCard(findingsFor([a.bssid, a.label]))}${roamTable(rs, 'Roams into and out of this AP')}`;
+    ${apTimeline(W, a)}${a.mcs ? mcsCard(a, { ap: true }) : ''}${issuesCard(findingsFor([a.bssid, a.label]))}${roamTable(rs, 'Roams into and out of this AP')}`;
 }
 
 // ---------------------------------------------------------------- Network

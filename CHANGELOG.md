@@ -2,6 +2,16 @@
 
 All notable changes to PcapTriage. Versions follow semantic versioning.
 
+## 2.5.0
+
+### Added
+- Utilisation and retries over time on each AP page: QBSS channel utilisation and station count, airtime of the frames the capture decoded on the AP's channel, clients with data, failed-attempt or retry rate, beacon level, roams in and out, with hover details.
+- Utilisation over time per channel in the airtime view.
+- The busy-channel finding compares the QBSS utilisation with the decoded airtime and points at non-Wi-Fi interference or weak transmitters when most of the busy time is not decodable traffic.
+
+### Changed
+- The Wi-Fi list has separate tabs for clients and access points, each with its own search and sort order.
+
 ## 2.4.1
 
 ### Changed
