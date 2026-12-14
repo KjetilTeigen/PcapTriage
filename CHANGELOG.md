@@ -2,6 +2,28 @@
 
 All notable changes to PcapTriage. Versions follow semantic versioning.
 
+## 2.4.0
+
+### Added
+- **Local WPA2-Personal decryption**: passphrase on the start page or `--psk` in the CLI; PSK and PSK-SHA256 key derivation checked against the handshake MIC, group key from message 3, CCMP-128 with MIC check, A-MSDU. Decrypted traffic runs through the full IP analysis. Wrong passphrases are reported. Pure JavaScript crypto, tested against Node.js crypto and published vectors.
+- **802.11 retries counted once**: retries of a frame already delivered (and frames heard by two adapters) are not passed to the IP analysis, so TCP retransmissions are end-to-end.
+- **TCP against Wi-Fi**: per client, TCP retransmissions split into during roams, during 802.11 retry bursts and while Wi-Fi was clean, with a finding and a lane on the retries-over-time chart.
+- **Failed attempts per MCS**: attempt chains are followed by sequence number and each failed attempt is counted at its own rate; the MCS card can switch between failed attempts and the retry flag, and the rules use failed attempts when the chains are in the capture (fallback retries at low MCS no longer look like interference).
+- **Client capabilities**: full decode of the (re)association or probe request, shown per client and downloadable as JSON or text, plus a CSV for all clients.
+- **Scanning behaviour**: probe requests per channel over time, scan bursts, SSIDs asked for, and a finding for clients that scan often while connected.
+- **What the capture could see**: scanning adapters (dwell, switches per second, listening share per channel), beacon reception per AP, data frames missed per client, a Capture setup card, interface hardware and OS from pcapng. Roam outages and failed handshakes on scanned channels are marked uncertain or unconfirmed; RTS without CTS is downgraded when the answering station is weak or missed at the adapter.
+- **Report per client** as an HTML document or PDF.
+- **Open anonymized**: sanitize in memory before the analysis (start page button, an "always" switch, or re-open from the export menu); the report shows an "anonymized" badge.
+- Hover and tap tooltips with a crosshair on the retries-over-time chart.
+- Synthetic WPA2 sample with the published passphrase `pcaptriage-demo`, and a rate-fallback client in the Wi-Fi sample.
+- ROADMAP.md.
+
+### Changed
+- New start page: open or open anonymized side by side, decryption and anonymization options next to the open buttons, redesigned sanitize card with switches.
+- Charts are drawn at the width they get on screen, so text keeps its size on wide displays.
+- The installed app checks for a new version when it starts, when it returns to the foreground and every 30 minutes, and offers to reload.
+- The sanitizer also replaces WPS device names, serial numbers and UUIDs and multi-link (MLD) addresses.
+
 ## 2.3.1
 
 ### Fixed

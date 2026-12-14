@@ -79,8 +79,11 @@ def radiotap(ch, sig, t, rate=None, ht=None, vht=None, he=None, eht=None, fcs=Fa
 SEQ = {}
 
 
-def seq(mac):
-    SEQ[mac] = (SEQ.get(mac, random.randint(0, 4000)) + 1) & 0xFFF
+def seq(mac, again=False):
+    start = random.randint(0, 4000)        # always drawn, so the random stream does not depend on the key
+    if again and mac in SEQ:
+        return SEQ[mac]                    # a retry reuses the sequence number of the frame it repeats
+    SEQ[mac] = (SEQ.get(mac, start) + 1) & 0xFFF
     return SEQ[mac]
 
 
@@ -91,7 +94,9 @@ def m2b(m):
 def hdr(ftype, sub, a1, a2, a3, flags=0, sn=None, qos=False, dur=0):
     fc0 = (sub << 4) | (ftype << 2)
     h = struct.pack("<BBH", fc0, flags, dur) + m2b(a1) + m2b(a2) + m2b(a3)
-    h += struct.pack("<H", ((sn if sn is not None else seq(a2)) << 4))
+    # data frames count per transmitter and receiver (as QoS data does per TID), null frames separately
+    key = a2 if ftype != 2 else a2 + a1 + ("n" if sub in (4, 12) else "")
+    h += struct.pack("<H", ((sn if sn is not None else seq(key)) << 4))
     if qos:
         h += struct.pack("<H", 0x0000)
     return h
@@ -136,7 +141,7 @@ def he_caps(nss):
     for s in range(nss):
         m &= ~(3 << (2 * s))
         m |= 2 << (2 * s)
-    return ie(255, bytes([35]) + b"\x01\x08\x00\x1a\x40\x00" + b"\x22\x20\x02\xc0\x0f\x03\x95\x18\x00\xcc\x00" + struct.pack("<HH", m, m))
+    return ie(255, bytes([35]) + b"\x01\x08\x00\x1a\x40\x00" + b"\x46\x20\x02\xc0\x0f\x03\x95\x18\x00\xcc\x00" + struct.pack("<HH", m, m))
 
 
 def ht_op(ch):
@@ -621,6 +626,44 @@ for cl in (I, J, K, L, M):
                     emit(t + 0.0002, ap.ch, cl.up_sig(t, ap), ba, rate=24)
                     agg = []
             t += random.expovariate(1 / (0.07 if cl is L else 0.05))
+
+# ---- N: realistic retry chains with rate fallback (same sequence number, lower MCS on each retry)
+N = Client("N", "02:3c:a4:00:00:17", "ExampleIoT", 2, "he", False, True, True, pos=40, akm=2)
+note(10.0, "Client N (02:3c:a4:00:00:17, 802.11ax 2SS) on AP-1B: RATE FALLBACK: downlink first attempts at MCS 8-9 fail ~35%, the retry goes out at MCS 5 (fails ~10%) and then MCS 2; with the retry flag MCS 2 and 5 look ~100% retried although those attempts get through")
+tt = connect(10.0, N, APN["AP-1B"])
+N.segments.append([tt, DUR, APN["AP-1B"]])
+for (t0, t1, ap) in N.segments:
+    b = ap.bssid[N.ssid]
+    t, sn = t0, random.randint(0, 4095)
+    snu = (sn + 1000) & 0xFFF
+    while t < t1:
+        down = random.random() < 0.65
+        size = random.randint(300, 1200)
+        payload = b"\x00\x00\x00\x20\x00\x00\x00\x00" + rb(size) + rb(8)
+        if down:
+            sn = (sn + 1) & 0xFFF
+        else:
+            snu = (snu + 1) & 0xFFF
+        if down:
+            chain = [random.choice([8, 9, 9]), 5, 2] if random.random() < 0.85 else [random.choice([3, 4]), 2]
+            fails = [0.35, 0.10, 0.0] if chain[0] >= 8 else [0.03, 0.0]
+            for k, mcs in enumerate(chain):
+                h = hdr(2, 8, N.mac, b, b, flags=0x02 | 0x40 | (0x08 if k else 0), sn=sn, qos=True)
+                emit(t, ap.ch, down_sig(ap, t), h + payload, he=(mcs, 2))
+                t += 0.0004
+                if random.random() >= fails[k]:
+                    break
+        else:
+            mcs = random.choice([4, 5, 6, 7])
+            k = 0
+            while True:
+                h = hdr(2, 8, b, N.mac, b, flags=0x01 | 0x40 | (0x08 if k else 0), sn=snu, qos=True)
+                emit(t, ap.ch, N.up_sig(t, ap), h + payload, he=(mcs, 2))
+                t += 0.0004
+                if random.random() >= 0.05 or k >= 2:
+                    break
+                k += 1
+        t += random.expovariate(1 / 0.05)
 
 # ---------------------------------------------------------------- pcapng writer
 def opt(code, val):

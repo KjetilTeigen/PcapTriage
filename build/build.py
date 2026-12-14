@@ -10,7 +10,7 @@ import json, os, re, shutil, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC, DIST, ASSETS = os.path.join(ROOT, "src"), os.path.join(ROOT, "dist"), os.path.join(ROOT, "assets")
-ENGINE_FILES = ["00_core.js", "10_tcp.js", "20_app.js", "25_net.js", "30_voip_vpn.js", "32_ctrl.js", "35_wifi.js", "40_main.js", "45_sanitize.js"]
+ENGINE_FILES = ["00_core.js", "10_tcp.js", "20_app.js", "25_net.js", "30_voip_vpn.js", "32_ctrl.js", "35_wifi.js", "36_caps.js", "38_crypto.js", "40_main.js", "45_sanitize.js"]
 
 
 def read(p):

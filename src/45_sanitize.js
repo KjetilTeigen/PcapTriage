@@ -265,6 +265,17 @@ function sanitizer(opts) {
           if (id === 0) mapName(b, q + 2, l, 'ssid');
           else if (id === 52) for (let r = q + 2; r + 13 <= q + 2 + l;) { mapMac(b, r + 2); r += 2 + b[r + 1]; }
           else if (id === 133 && l >= 26) mapName(b, q + 12, 15, 'host');
+          else if (id === 255 && l >= 11 && b[q + 2] === 107 && (b[q + 3] & 7) === 0) mapMac(b, q + 6);   // multi-link: MLD address
+          else if (id === 221 && l >= 4 && b[q + 2] === 0x00 && b[q + 3] === 0x50 && b[q + 4] === 0xf2 && b[q + 5] === 4) {
+            // WPS: the device name is often the owner's name; serial numbers and UUIDs identify the device
+            for (let a = q + 6; a + 4 <= q + 2 + l;) {
+              const ty = (b[a] << 8) | b[a + 1], ln = Math.min((b[a + 2] << 8) | b[a + 3], q + 2 + l - a - 4), v = a + 4;
+              if (ty === 0x1011 && ln) mapName(b, v, ln, 'host');
+              else if (ty === 0x1042) for (let i = 0; i < ln; i++) b[v + i] = 0x30;
+              else if (ty === 0x1047 || ty === 0x1048) for (let i = 0; i < ln; i++) b[v + i] = ((key >>> ((i & 3) * 8)) ^ 0x5a ^ i) & 255;
+              a += 4 + ln;
+            }
+          }
           q += 2 + l;
         }
         if (sub === 2 && body + 10 <= end) mapMac(b, body + 4);

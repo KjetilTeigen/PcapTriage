@@ -35,6 +35,7 @@ function analyzer(opts, progress, total) {
   ctx.seenSrc = (ip) => { const h = ctx.hosts.get(ip); return !!(h && h.txPkts); };
 
   const tcp = new TcpAnalyzer(ctx), http = new HttpAnalyzer(ctx), tls = new TlsAnalyzer(ctx), dns = new DnsAnalyzer(ctx), dhcp = new DhcpAnalyzer(ctx);
+  ctx.wpa = opts.wpa || null;
   const wifi = new WifiAnalyzer(ctx), ctrl = new CtrlAnalyzer(ctx);
   const arp = new ArpAnalyzer(ctx), icmp = new IcmpAnalyzer(ctx), ntp = new NtpAnalyzer(ctx), voip = new VoipAnalyzer(ctx), vpn = new VpnAnalyzer(ctx);
   ctx.app = { onTcpData: (c, di, p, ts, n, s) => { http.onTcpData(c, di, p, ts, n, s); voip.onTcpData(c, di, p, ts, n, s); ctrl.onTcpData(c, di, p, ts, n); } };
@@ -49,7 +50,7 @@ function analyzer(opts, progress, total) {
 
   let reader = null;
   const pcom = [];
-  let malformed = 0, malformedFirst = null;
+  let malformed = 0, malformedFirst = null, macDupSkipped = 0;
   const onFrame = (ts, d, orig, lt, iface, com) => {
     try { frame(ts, d, orig, lt, iface, com); } catch (e) { malformed++; if (malformedFirst === null) malformedFirst = { n, msg: String(e && e.message || e) }; }
   };
@@ -79,6 +80,14 @@ function analyzer(opts, progress, total) {
     }
     if (lt === 127 || lt === 105) wifi.process(d, lt, ts, n, iface);
     else if (lt === 9 || lt === 50 || lt === 204) ctrl.raw(d, lt, ts, n);
+    if (lt === 127 || lt === 105) {
+      if (wifi.macRetry) { macDupSkipped++; return; }
+      if (wifi.plain) { const L = wifi.plain, sta = wifi.plainSta; wifi.plain = null; for (const e of L) l3(e, 1, ts, e.length, sta); return; }
+    }
+    l3(d, lt, ts, orig, null);
+  };
+  const l3 = (d, lt, ts, orig, sta) => {
+    p.len = orig;
     if (!decodeFrame(d, lt, p)) {
       undecoded++;
       if (p.wlanProtected) wlanProtected++;
@@ -108,7 +117,7 @@ function analyzer(opts, progress, total) {
       if (p.csum !== 0 && p.ipTot <= 1500 && !l4Checksum(p)) inc(badCsum, p.src);
     }
     if (p.proto !== 6) ctrl.ip(p, ts, n); else if (p.tcpFlags & 6) ctrl.tcpSyn(p, ts, n);
-    if (p.proto === 6 && p.sport >= 0) tcp.process(p, n, ts);
+    if (p.proto === 6 && p.sport >= 0) { p.tcpRetx = false; tcp.process(p, n, ts); if (sta) { wifi.tcpSeg(sta); if (p.tcpRetx) wifi.tcpRetx(sta, ts); } }
     else if (p.proto === 17 && p.sport >= 0) {
       if (p.dport >= 33434 && p.dport <= 33600) icmp.probe(p, ts);
       dns.process(p, ts, n); dhcp.process(p, ts, n); ntp.process(p, ts, n); voip.process(p, ts, n); vpn.process(p, ts, n);
@@ -160,7 +169,7 @@ function analyzer(opts, progress, total) {
   tcp.finish();
   http.finish();
   tls.finish(tcp);
-  dns.finish(); dhcp.finish(); arp.finish(); icmp.finish(); ntp.finish(); voip.finish(); vpn.finish(); ctrl.finish(); wifi.finish();
+  dns.finish(); dhcp.finish(); arp.finish(); icmp.finish(); ntp.finish(); voip.finish(); vpn.finish(); ctrl.finish(); ctx.ifaceInfo = info.interfaces || []; wifi.finish();
 
   // ---- broadcast / multicast load
   const bpeak = Math.max(0, ...bcastPerSec.values());
@@ -210,7 +219,7 @@ function analyzer(opts, progress, total) {
       affected: [], evidence: [], cause: 'The capture used a short snap length.', fix: ['Capture with full frames (-s 0).'], verify: [], filter: 'frame.cap_len < frame.len', times: [], rank: 0 });
   }
   if (wlanProtected) {
-    ctx.add({ sev: 'INFO', area: 'capture', domain: 'Capture artefact', owner: 'Whoever made the capture', title: `${wlanProtected} encrypted 802.11 data frames: Wi-Fi analysis only`, summary: 'This is a Wi-Fi monitor-mode capture. Roaming, association and airtime are analysed from the 802.11 headers; IP-level checks need decrypted or wired captures.',
+    ctx.add({ sev: 'INFO', area: 'capture', domain: 'Capture artefact', owner: 'Whoever made the capture', title: `${wlanProtected} encrypted 802.11 data frames: Wi-Fi analysis only`, summary: opts.wpa && opts.wpa.length ? 'Some 802.11 data frames stayed encrypted: they belong to clients whose 4-way handshake is not in the capture, to a different passphrase, or to SAE (WPA3) or 802.1X networks, which cannot be decrypted from a passphrase.' : 'This is a Wi-Fi monitor-mode capture. Roaming, association and airtime are analysed from the 802.11 headers. For WPA2-Personal networks, enter the passphrase to decrypt locally and include the IP analysis; the 4-way handshake of each client must be in the capture.',
       affected: [], evidence: [], cause: 'WPA2/WPA3 encryption.', fix: ['Capture on the wired side, or decrypt in Wireshark first and export.'], verify: [], filter: 'wlan.fc.protected==1', times: [], rank: 0 });
   }
 

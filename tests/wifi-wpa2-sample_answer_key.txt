@@ -1,0 +1,3 @@
+whole file  Passphrase pcaptriage-demo, SSID ExampleWPA2 (published on purpose: synthetic sample)
+  t~  1.1s  Client A (02:3c:a4:00:01:0a): 802.11 retry bursts 12-20 s; frames hitting the retry limit are dropped, so TCP retransmissions line up with Wi-Fi retries
+  t~  1.6s  Client B (02:3c:a4:00:01:0b): clean radio, 6% of segments lost upstream of the AP 24-34 s: TCP retransmissions while Wi-Fi is clean
