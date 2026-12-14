@@ -164,8 +164,12 @@ a{color:var(--link)}
 .heat .hr{display:grid;align-items:center;border:0;background:transparent;color:inherit;font:inherit;padding:0;cursor:pointer;border-radius:4px}
 .heat .hr:hover{background:var(--chip)}
 .heat .hl{font-size:12px;text-align:left;padding:0 6px}
-.heat .hc{display:flex;align-items:center;justify-content:center;height:24px;border-radius:3px;font:500 10.5px var(--mono);font-style:normal;background:var(--panel2)}
+.heat .hc{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;height:34px;border-radius:3px;font:600 11px var(--mono);font-style:normal;background:var(--panel2);overflow:hidden;line-height:1.05}
+.heat .hc .hbar{position:absolute;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--hc) 34%,transparent);border-top:2px solid var(--hc)}
+.heat .hc .hv,.heat .hc .hn{position:relative;color:var(--ink)}
+.heat .hc .hn{font:500 9px var(--mono);color:var(--mut);margin-top:1px}
 .heat .hc.e{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.heat .hc.few{background:transparent;box-shadow:inset 0 0 0 1px var(--line2);outline:1px dashed var(--line2);outline-offset:-3px}
 .heat .gs{margin-left:6px}
 .hmseg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px}
 .hmseg button{border:0;background:transparent;color:var(--mut);font:500 12px inherit;font-family:inherit;padding:4px 10px;border-radius:6px;cursor:pointer}
@@ -368,7 +372,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:var(--chip)
 /* PcapTriage engine: capture readers, frame decoders and shared helpers.
    Plain JavaScript, no dependencies; runs in a browser worker and in Node. */
 
-const VERSION = '2.4.0';
+const VERSION = '2.4.1';
 
 // ------------------------------------------------------------------ byte helpers
 const u16 = (b, o) => (b[o] << 8) | b[o + 1];
@@ -6840,11 +6844,15 @@ function retryHeat(W, o = {}) {
   const dir = S.hm || 'all';
   const ents = o.aps ? W.aps.filter((a) => a.mcs).map((a) => ({ mac: a.bssid, mcs: a.mcs, ap: a })) : W.clients;
   const pick = (c) => (dir === 'all' ? (c.mcs ? c.mcs.down.concat(c.mcs.up) : []) : c.mcs ? c.mcs[dir] : []);
+  // failed attempts (counted at the rate that failed) when the capture holds the attempt chains, else the retry flag
+  const anyAtt = ents.some((c) => c.mcs && c.mcs.attOk), F = anyAtt && S.mcsm !== 'retry';
   const rows = [];
   for (const c of ents) {
     const cells = new Map(); let n = 0, r = 0;
-    for (const b of pick(c)) { const k = b.nss === 0 ? 'L' : Math.min(b.nss, 4) + '|' + b.mcs; const e = cells.get(k) || { n: 0, r: 0 }; e.n += b.n; e.r += b.r; cells.set(k, e); n += b.n; r += b.r; }
-    if (n >= (o.min || 50)) rows.push({ c, cells, n, r, retry: r / n * 100 });
+    const useF = F && c.mcs && c.mcs.attOk;
+    for (const b of pick(c)) { const k = b.nss === 0 ? 'L' : Math.min(b.nss, 4) + '|' + b.mcs; const e = cells.get(k) || { n: 0, r: 0, rf: 0, f: 0 }; const bad = useF ? b.f || 0 : b.r; e.n += b.n; e.r += bad; e.rf += b.r; e.f += b.f || 0; cells.set(k, e); n += b.n; r += bad; }
+    let mx = 0; for (const e of cells.values()) mx = Math.max(mx, e.n);
+    if (n >= (o.min || 50)) rows.push({ c, cells, n, r, retry: r / n * 100, mx, useF });
   }
   if (!rows.length) return '';
   rows.sort((a, b) => b.r - a.r);
@@ -6854,20 +6862,25 @@ function retryHeat(W, o = {}) {
   const cols = []; if (leg) cols.push({ k: 'L', g: 'legacy', t: 'L' });
   for (const ns of Object.keys(maxM).map(Number).sort((a, b) => a - b)) for (let m = 0; m <= maxM[ns]; m++) cols.push({ k: ns + '|' + m, g: ns + 'SS', t: String(m), first: m === 0 });
   const groups = []; for (const c of cols) { const last = groups[groups.length - 1]; if (last && last.g === c.g) last.n++; else groups.push({ g: c.g, n: 1 }); }
-  const cell = (e, col) => {
+  // colour = loss at that rate (blue got through, amber, red), bar height = frames at that rate against the row's busiest rate
+  const lossCol = (p) => (p < 10 ? 'var(--c1)' : p < 25 ? 'var(--warn)' : 'var(--bad)');
+  const fmtN = (n) => (n >= 10000 ? Math.round(n / 1000) + 'k' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n));
+  const cell = (e, col, x) => {
     if (!e || !e.n) return `<i class="hc e${col.first ? ' gs' : ''}"></i>`;
-    const pct = e.r / e.n * 100, a = Math.min(100, Math.round(pct * 2)), dim = e.n < 10;
-    return `<i class="hc${col.first ? ' gs' : ''}" style="background:color-mix(in srgb,var(--bad) ${dim ? Math.round(a / 3) : a}%,var(--panel2));color:${a > 55 && !dim ? '#fff' : 'var(--ink)'}" title="${col.g === 'legacy' ? 'legacy rates' : col.g + ' MCS ' + col.t}: ${e.n.toLocaleString()} frames, ${e.r.toLocaleString()} retried (${pct.toFixed(1)}%)">${dim ? '' : Math.round(pct)}</i>`;
+    const pct = e.r / e.n * 100, few = e.n < 10, h = Math.max(8, Math.round(Math.sqrt(e.n / (x.mx || 1)) * 100));
+    const tip = `${col.g === 'legacy' ? 'legacy rates' : col.g + ' MCS ' + col.t}: ${e.n.toLocaleString()} frames (${(e.n / x.n * 100).toFixed(1)}% of this ${o.aps ? 'AP' : 'client'}), ${e.rf.toLocaleString()} with the retry flag (${(e.rf / e.n * 100).toFixed(1)}%)${x.useF ? `, ${e.f.toLocaleString()} failed attempts (${(e.f / e.n * 100).toFixed(1)}%)` : ''}`;
+    if (few) return `<i class="hc few${col.first ? ' gs' : ''}" title="${tip}"></i>`;
+    return `<i class="hc${col.first ? ' gs' : ''}" title="${tip}"><b class="hbar" style="height:${h}%;--hc:${lossCol(pct)}"></b><span class="hv">${Math.round(pct)}</span><span class="hn">${fmtN(e.n)}</span></i>`;
   };
   const gt = `minmax(150px,220px) 64px 52px repeat(${cols.length},minmax(22px,1fr))`;
-  const seg = `<span class="hmseg">${[['all', 'All'], ['down', 'Downlink'], ['up', 'Uplink']].map(([k, l]) => `<button class="${dir === k ? 'on' : ''}" data-hm="${k}">${l}</button>`).join('')}</span>`;
+  const seg = (anyAtt ? `<span class="hmseg">${[['fail', 'Failed attempts'], ['retry', 'Retry flag']].map(([k, l]) => `<button class="${(k === 'fail') === F ? 'on' : ''}" data-mcsm="${k}">${l}</button>`).join('')}</span>` : '') + `<span class="hmseg">${[['all', 'All'], ['down', 'Downlink'], ['up', 'Uplink']].map(([k, l]) => `<button class="${dir === k ? 'on' : ''}" data-hm="${k}">${l}</button>`).join('')}</span>`;
   return `<div class="card"><h2>${o.aps ? 'Retries per AP and MCS' : 'Retries per client and MCS'} <span style="display:flex;gap:10px;align-items:center">${seg}</span></h2>
     <div class="tw" style="border:0"><div class="heat" style="grid-template-columns:${gt}">
-      <span class="hh"></span><span class="hh n">frames</span><span class="hh n">retry</span>${groups.map((g) => `<span class="hh hg" style="grid-column:span ${g.n}">${g.g}</span>`).join('')}
+      <span class="hh"></span><span class="hh n">frames</span><span class="hh n">${F ? 'failed' : 'retry'}</span>${groups.map((g) => `<span class="hh hg" style="grid-column:span ${g.n}">${g.g}</span>`).join('')}
       <span class="hh"></span><span class="hh"></span><span class="hh"></span>${cols.map((c) => `<span class="hh hm${c.first ? ' gs' : ''}">${c.t}</span>`).join('')}
-      ${shown.map((x) => `<button class="hr" data-wsel="${o.aps ? 'a:' : 'c:'}${x.c.mac}" style="grid-column:1 / -1;grid-template-columns:subgrid"><span class="ell hl">${o.aps ? esc(x.c.ap.label) + ` <span class="mut2">${esc(x.c.ap.ssid || '')} ch ${x.c.ap.ch || '?'}</span>` : aliases[x.c.mac] ? esc(aliases[x.c.mac]) : `<span class="mono">${esc(x.c.mac)}</span>`}</span><span class="mono n">${x.n.toLocaleString()}</span><span class="mono n" style="color:${x.retry >= 25 ? 'var(--bad2)' : x.retry >= 10 ? 'var(--warn)' : 'var(--mut)'}">${x.retry.toFixed(1)}%</span>${cols.map((col) => cell(x.cells.get(col.k), col)).join('')}</button>`).join('')}
+      ${shown.map((x) => `<button class="hr" data-wsel="${o.aps ? 'a:' : 'c:'}${x.c.mac}" style="grid-column:1 / -1;grid-template-columns:subgrid"><span class="ell hl">${o.aps ? esc(x.c.ap.label) + ` <span class="mut2">${esc(x.c.ap.ssid || '')} ch ${x.c.ap.ch || '?'}</span>` : aliases[x.c.mac] ? esc(aliases[x.c.mac]) : `<span class="mono">${esc(x.c.mac)}</span>`}</span><span class="mono n">${x.n.toLocaleString()}</span><span class="mono n" style="color:${x.retry >= 25 ? 'var(--bad2)' : x.retry >= 10 ? 'var(--warn)' : 'var(--mut)'}">${x.retry.toFixed(1)}%</span>${cols.map((col) => cell(x.cells.get(col.k), col, x)).join('')}</button>`).join('')}
     </div></div>
-    <div class="mcsleg mono mut2"><span>cell: retry % at that MCS, colour from 0% to 50% or more</span><span>faint: fewer than 10 frames</span><span>HT MCS 8-15 shown as 2SS MCS 0-7</span><span>sorted by retried frames</span>${rows.length > shown.length ? `<span>${shown.length} of ${rows.length} clients</span>` : ''}${o.more ? `<button class="lnk" data-wsel="sum">All clients in Wi-Fi</button>` : ''}</div></div>`;
+    <div class="mcsleg mono mut2"><span><i style="background:var(--c1)"></i>under 10% ${F ? 'failed' : 'retried'}</span><span><i style="background:var(--warn)"></i>10-25%</span><span><i style="background:var(--bad)"></i>25% or more</span><span>bar height: frames at that MCS (busiest MCS of the row = full)</span><span>big number: ${F ? 'failed attempts' : 'retry'} %, small: frames</span><span><i style="background:transparent;outline:1px dashed var(--line2)"></i>fewer than 10 frames</span><span>HT MCS 8-15 shown as 2SS MCS 0-7</span><span>sorted by ${F ? 'failed attempts' : 'retried frames'}</span>${rows.length > shown.length ? `<span>${shown.length} of ${rows.length} clients</span>` : ''}${o.more ? `<button class="lnk" data-wsel="sum">All clients in Wi-Fi</button>` : ''}</div></div>`;
 }
 
 // ---------------------------------------------------------------- list-and-detail layout
