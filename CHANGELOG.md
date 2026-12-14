@@ -2,6 +2,12 @@
 
 All notable changes to PcapTriage. Versions follow semantic versioning.
 
+## 2.4.1
+
+### Changed
+- Retries per client and MCS heatmap: bar height now shows the number of frames at each rate, colour shows the loss (blue, amber, red), and each cell prints both the loss percentage and the frame count. Cells with fewer than 10 frames are outlined instead of faintly filled, so a busy rate with low loss no longer looks like an almost empty one.
+- The heatmap counts failed attempts by default when the capture holds the attempt chains, with the same failed attempts / retry flag switch as the MCS view.
+
 ## 2.4.0
 
 ### Added
