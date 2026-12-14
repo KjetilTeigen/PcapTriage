@@ -52,5 +52,25 @@
     "of the airtime at a median rate",
     "high MCS fails in both directions",
     "high MCS fails in the downlink"
-  ]
+  ],
+  "wifi-wpa2-sample.pcapng.gz": [
+    "Decrypted",
+    "mostly while 802.11 retries were high",
+    "mostly while Wi-Fi was clean",
+    "Packet loss on traffic from 198.51.100.10"
+  ],
+  "_options": {
+    "wifi-wpa2-sample.pcapng.gz": {
+      "wpa": [
+        "pcaptriage-demo"
+      ]
+    }
+  },
+  "_generated": {
+    "hop.pcapng": [
+      "was scanning 4 channels",
+      "only partly captured",
+      "Capture plan"
+    ]
+  }
 }

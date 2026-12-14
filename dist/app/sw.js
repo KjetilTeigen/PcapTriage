@@ -1,5 +1,5 @@
 /* PcapTriage service worker: offline app shell, on-demand samples, share target. */
-const VERSION = '2.3.1-5e5440c847';
+const VERSION = '2.4.0-cde202ed8d';
 const SHELL_CACHE = 'pt-shell-' + VERSION;
 const RUNTIME_CACHE = 'pt-runtime';
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png"];

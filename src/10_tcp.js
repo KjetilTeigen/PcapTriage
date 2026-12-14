@@ -115,7 +115,7 @@ class TcpAnalyzer {
         if (e > d.next) d.next = e;
       }
       if (cls === 'retrans') {
-        d.retrans++; d.retransBytes += len;
+        d.retrans++; d.retransBytes += len; p.tcpRetx = true;
         if (o.curDup >= 2 && o.lastAck === s) d.fastRetrans++;
         if (o.maxAck !== null && o.maxAck >= e) d.spurious++;
         if (d.retransTimes.length < 5000) { d.retransTimes.push(ts); d.retransN.push(n); }

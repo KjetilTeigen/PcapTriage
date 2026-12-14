@@ -32,6 +32,14 @@ jobs:
         run: node tests/run.js
       - name: Sanitizer test
         run: node tests/sanitize.js
+      - name: Scanning adapter test
+        run: |
+          python3 tools/make_wifi_sample.py --hop /tmp/hop.pcapng
+          node tests/run.js /tmp/hop.pcapng
+      - name: Decryption test (CLI)
+        run: |
+          node dist/pcaptriage-cli.js assets/samples/wifi-wpa2-sample.pcapng.gz --psk pcaptriage-demo --quiet --json /tmp/wpa2.json
+          node -e "const r=require('/tmp/wpa2.json'); const D=r.wifi.decrypt; if(!D || D.frames < 9000 || D.wrong.length) process.exit(1)"
       - name: CLI smoke test
         run: |
           node dist/pcaptriage-cli.js assets/samples/office-network-sample.pcapng.gz --quiet --json /tmp/office.json

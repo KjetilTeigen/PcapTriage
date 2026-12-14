@@ -132,10 +132,23 @@ a{color:var(--link)}
 @media (min-width:760px){.askbar{display:block}.askib{display:none}}
 .askf{display:flex;gap:8px;align-items:center}.askf .msearch{margin:0}
 .askr{display:flex!important;align-items:center;gap:12px;width:100%}.askr .grow{flex:1 1 auto;min-width:0;display:block!important}.askr .mono{flex:0 0 auto;text-align:right}
+.capsec{margin-top:10px}.capsec .lbl{margin-bottom:4px}.capkv{grid-template-columns:1fr!important}.capkv>div{display:grid!important;grid-template-columns:minmax(130px,220px) 1fr;gap:12px;align-items:baseline}.capkv>div>span:last-child{text-align:left!important;white-space:normal!important;overflow-wrap:anywhere;font-family:inherit!important;color:var(--ink)}
+.fit{width:100%;position:relative;min-width:0}
+.tlab{font:600 10px var(--mono);fill:var(--mut2);letter-spacing:.06em}
+.tax{font-size:10.5px;fill:var(--mut2);font-family:var(--mono)}
+.ttip{position:fixed;z-index:60;display:none;pointer-events:none;min-width:200px;max-width:340px;background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:8px 10px;font-size:12px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+.ttip>div{display:flex;gap:8px;align-items:baseline;padding:1px 0}
+.ttip>div>span:first-child{color:var(--mut);min-width:108px}
+.ttip .tth{font:600 12px var(--mono);color:var(--ink);margin-bottom:3px}
+.ttip .ttr{font-size:11.5px;display:block}
+.ttip .sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
 .tlp{display:grid;grid-template-columns:86px minmax(0,1fr);align-items:center;gap:6px}
 .tlp svg{width:100%;height:auto;display:block}
 .tll{font:600 10px var(--mono);color:var(--mut2);text-transform:uppercase;letter-spacing:.06em;text-align:right}
 @media (max-width:520px){.tlp{grid-template-columns:minmax(0,1fr)}.tll{text-align:left}}
+.caprow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px;padding:9px 0;border-top:1px solid var(--line)}@media (max-width:700px){.caprow{grid-template-columns:1fr;gap:4px}}
+.capchs{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.capch{position:relative;overflow:hidden;font:500 11px var(--mono);border:1px solid var(--line2);border-radius:6px;padding:2px 6px;min-width:52px}.capch i{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--blue) 22%,transparent)}.capch small{color:var(--mut2);margin-left:4px;position:relative}
+.anb{font:600 10.5px var(--mono);color:var(--good);border:1px solid color-mix(in srgb,var(--good) 50%,transparent);border-radius:6px;padding:1px 6px;vertical-align:middle;letter-spacing:.04em}
 .pcom{max-height:420px;overflow:auto;display:flex;flex-direction:column;gap:6px;font-size:13px}.pcom>div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}@media (max-width:600px){.pcom>div{grid-template-columns:1fr;gap:2px}}
 .mcs2{display:grid;gap:14px}
 .mcs2{align-items:start}
@@ -174,6 +187,39 @@ a{color:var(--link)}
 .pill.good,.pill.PASS{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
 .solid{color:#0B0E13!important;font-weight:600}
 .dot{width:8px;height:8px;border-radius:4px;display:inline-block;flex:0 0 auto}
+
+/* start page */
+.st-hero{text-align:center;padding:34px 8px 6px;max-width:760px;margin:0 auto}
+.st-logo{width:68px;height:68px;margin:0 auto;border-radius:18px;display:grid;place-items:center;background:linear-gradient(145deg,color-mix(in srgb,var(--blue) 22%,var(--panel)),var(--panel));border:1px solid var(--line2)}
+.st-logo svg{width:38px;height:38px}
+.st-hero h1{font-size:30px;margin:16px 0 8px;letter-spacing:-.02em}
+.st-hero p{color:var(--mut);margin:0 auto;max-width:560px;font-size:15px;line-height:1.5}
+.st-pills{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:14px 0 4px}
+.st-pills span{font:500 11.5px var(--mono);color:var(--mut);border:1px solid var(--line2);border-radius:20px;padding:4px 10px;background:var(--panel)}
+.st-open{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px auto 10px;max-width:620px}
+.st-btn{display:flex;align-items:center;gap:12px;text-align:left;min-height:64px;padding:10px 16px;border-radius:14px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:inherit;cursor:pointer;transition:.15s}
+.st-btn:hover{border-color:var(--blue);background:var(--sel)}
+.st-btn span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.st-btn b{font-size:15.5px}.st-btn small{font-size:12px;color:var(--mut)}
+.st-btn.pri{background:var(--blue);border-color:var(--blue);color:#06101c}.st-btn.pri small{color:#06101c;opacity:.75}.st-btn.pri:hover{filter:brightness(1.07)}
+.st-btn.sm{min-height:46px;margin-top:6px}.st-btn.sm b{font-size:14px}
+.st-tog{max-width:620px;margin:4px auto 0;text-align:left}
+.tg{display:flex;align-items:flex-start;gap:10px;padding:8px 2px;cursor:pointer}
+.tg input{position:absolute;opacity:0;width:1px;height:1px}
+.tgk{flex:0 0 auto;width:36px;height:21px;border-radius:12px;background:var(--line2);position:relative;transition:.15s;margin-top:1px}
+.tgk::after{content:'';position:absolute;left:3px;top:3px;width:15px;height:15px;border-radius:50%;background:var(--ink);transition:.15s}
+.tg input:checked+.tgk{background:var(--blue)}.tg input:checked+.tgk::after{left:18px;background:#06101c}
+.tg input:focus-visible+.tgk{outline:2px solid var(--blue);outline-offset:2px}
+.tgl{display:flex;flex-direction:column;gap:1px;font-size:13.5px}.tgl b{font-weight:600}.tgl small{color:var(--mut2);font-size:12px}
+.st-hero .drop{max-width:620px;margin:10px auto}
+.st-san{}
+.st-wpa{max-width:620px;margin:6px auto 0;text-align:left;border:1px solid var(--line2);border-radius:12px;padding:8px 12px;background:var(--panel)}.st-wpa summary{cursor:pointer;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600}.st-wpa summary span{font-weight:400;font-size:12px}.st-wpa textarea{width:100%;margin:8px 0 6px;min-height:44px;border:1px solid var(--line2);background:var(--panel2);color:var(--ink);border-radius:9px;padding:8px 10px;font:13px var(--mono);resize:vertical}
+.st-san-h{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.st-san-h>div:first-child{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--good) 14%,var(--panel2));color:var(--good);flex:0 0 auto}
+.st-san-b{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}
+.st-what ul{margin:4px 0 0;padding-left:18px;color:var(--mut);font-size:13px;line-height:1.55}
+.st-opts{display:flex;flex-direction:column;gap:0;border-left:1px solid var(--line);padding-left:18px}
+@media (max-width:720px){.st-open,.st-san-b{grid-template-columns:1fr}.st-opts{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:10px}.st-hero h1{font-size:25px}}
 /* start */
 .hero{text-align:center;padding:28px 8px 8px}
 .hero h1{font-size:26px;margin:14px 0 6px;letter-spacing:-.01em}
@@ -322,7 +368,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:var(--chip)
 /* PcapTriage engine: capture readers, frame decoders and shared helpers.
    Plain JavaScript, no dependencies; runs in a browser worker and in Node. */
 
-const VERSION = '2.3.1';
+const VERSION = '2.4.0';
 
 // ------------------------------------------------------------------ byte helpers
 const u16 = (b, o) => (b[o] << 8) | b[o + 1];
@@ -519,11 +565,13 @@ function readPcapng(u8, dv, st, onFrame, info, final) {
       opts(off + 16, off + len - 4, (c, p, l) => {
         if (c === 2) itf.name = optStr(p, l);
         if (c === 3) itf.desc = optStr(p, l);
+        if (c === 15) itf.hw = optStr(p, l);
+        if (c === 12) itf.os = optStr(p, l);
         if (c === 9) { const v = u8[p]; itf.res = (v & 0x80) ? Math.pow(2, v & 0x7f) : Math.pow(10, v); }
         if (c === 14) itf.tsoff = Number(dv.getBigInt64(p, le));
       });
       ifs.push(itf);
-      info.interfaces.push({ linktype: itf.linktype, name: itf.name, desc: itf.desc });
+      info.interfaces.push({ linktype: itf.linktype, name: itf.name, desc: itf.desc, hardware: itf.hw || '', os: itf.os || '' });
     } else if (type === 6 || type === 2) {
       const iface = type === 6 ? dv.getUint32(off + 8, le) : dv.getUint16(off + 8, le);
       const th = dv.getUint32(off + 12, le), tl = dv.getUint32(off + 16, le);
@@ -891,7 +939,7 @@ class TcpAnalyzer {
         if (e > d.next) d.next = e;
       }
       if (cls === 'retrans') {
-        d.retrans++; d.retransBytes += len;
+        d.retrans++; d.retransBytes += len; p.tcpRetx = true;
         if (o.curDup >= 2 && o.lastAck === s) d.fastRetrans++;
         if (o.maxAck !== null && o.maxAck >= e) d.spurious++;
         if (d.retransTimes.length < 5000) { d.retransTimes.push(ts); d.retransN.push(n); }
@@ -3379,22 +3427,27 @@ const PHYC = { legacy: 0, ht: 1, vht: 2, he: 3, eht: 4, uhr: 5 }, PHYN = ['legac
 // rates and retries per PHY, spatial streams and MCS; key -> [frames, retried, rateSum]
 function mcsAdd(m, c, i) {
   const k = c.dm[i] >= 0 ? (c.dp[i] || 1) * 10000 + c.dn[i] * 100 + c.dm[i] : -Math.round((c.drate[i] || 0) * 10);
-  const e = m.get(k); if (e) { e[0]++; e[1] += c.drt[i]; e[2] += c.drate[i] || 0; } else m.set(k, [1, c.drt[i], c.drate[i] || 0]);
+  const f = c.df[i] || 0, e = m.get(k); if (e) { e[0]++; e[1] += c.drt[i]; e[2] += c.drate[i] || 0; e[3] += f; } else m.set(k, [1, c.drt[i], c.drate[i] || 0, f]);
 }
 function mcsList(m) {
-  return Array.from(m).map(([k, [n, r, rs]]) => (k >= 0 ? { phy: PHYN[Math.floor(k / 10000)], nss: Math.floor(k % 10000 / 100), mcs: k % 100, n, r, retry: +(r / n * 100).toFixed(1), rate: +(rs / n).toFixed(1) }
-    : { phy: 'legacy', nss: 0, mcs: -k / 10, n, r, retry: +(r / n * 100).toFixed(1), rate: -k / 10 })).sort((a, b) => a.nss - b.nss || PHYC[a.phy] - PHYC[b.phy] || a.mcs - b.mcs);
+  return Array.from(m).map(([k, [n, r, rs, f]]) => (k >= 0 ? { phy: PHYN[Math.floor(k / 10000)], nss: Math.floor(k % 10000 / 100), mcs: k % 100, n, r, retry: +(r / n * 100).toFixed(1), f: f || 0, fail: +((f || 0) / n * 100).toFixed(1), rate: +(rs / n).toFixed(1) }
+    : { phy: 'legacy', nss: 0, mcs: -k / 10, n, r, retry: +(r / n * 100).toFixed(1), f: f || 0, fail: +((f || 0) / n * 100).toFixed(1), rate: -k / 10 })).sort((a, b) => a.nss - b.nss || PHYC[a.phy] - PHYC[b.phy] || a.mcs - b.mcs);
 }
+// retries counted where they happen: failed attempts at the rate of the attempt when the capture holds the attempt chains,
+// otherwise the retry flag (which counts a frame at the rate it was resent at, often after a rate fallback)
+const rk = (M) => (M && M.attOk ? 'f' : 'r');
 function mcsSummary(MC) {
   for (const dir of ['down', 'up']) {
     const L = MC[dir].filter((x) => x.nss > 0), tot = L.reduce((a, x) => a + x.n, 0);
     const byN = {};
-    for (const x of L) { const b = byN[x.nss] || (byN[x.nss] = { n: 0, r: 0, mcs: [] }); b.n += x.n; b.r += x.r; for (let j = 0; j < Math.min(x.n, 500); j++) b.mcs.push(x.mcs); }
-    MC[dir + 'Nss'] = Object.fromEntries(Object.entries(byN).map(([k, b]) => [k, { share: tot ? +(b.n / tot * 100).toFixed(1) : 0, retry: +(b.r / b.n * 100).toFixed(1), n: b.n, mcsMed: median(b.mcs) }]));
+    for (const x of L) { const b = byN[x.nss] || (byN[x.nss] = { n: 0, r: 0, f: 0, mcs: [] }); b.n += x.n; b.r += x.r; b.f += x.f || 0; for (let j = 0; j < Math.min(x.n, 500); j++) b.mcs.push(x.mcs); }
+    MC[dir + 'Nss'] = Object.fromEntries(Object.entries(byN).map(([k, b]) => [k, { share: tot ? +(b.n / tot * 100).toFixed(1) : 0, retry: +(b.r / b.n * 100).toFixed(1), fail: +(b.f / b.n * 100).toFixed(1), n: b.n, mcsMed: median(b.mcs) }]));
     MC[dir + 'Total'] = tot;
     const all = MC[dir].reduce((a, x) => a + x.n, 0), rr = MC[dir].reduce((a, x) => a + x.r, 0);
     MC[dir + 'Retry'] = all ? +(rr / all * 100).toFixed(1) : null;
     MC[dir + 'Frames'] = all; MC[dir + 'Retried'] = rr;
+    const ff = MC[dir].reduce((a, x) => a + (x.f || 0), 0);
+    MC[dir + 'Failed'] = ff; MC[dir + 'Fail'] = all ? +(ff / all * 100).toFixed(1) : null;
   }
   return MC;
 }
@@ -3512,6 +3565,12 @@ function secLabel(ie) {
 class WifiAnalyzer {
   constructor(ctx) {
     this.ctx = ctx; this.aps = new Map(); this.clients = new Map(); this.channels = new Map(); this.deauths = []; this.ifaces = new Map();
+    // passphrases for local decryption: "pass", "pass:ssid", "wpa-pwd:pass:ssid" (Wireshark style) or "wpa-psk:<64 hex>"
+    this.wpa = (ctx.wpa || []).map((x) => { let v = String(x); if (/^wpa-(pwd|psk):/i.test(v)) v = v.replace(/^wpa-(pwd|psk):/i, ''); const hex = /^[0-9a-f]{64}$/i.test(v); const i = hex ? -1 : v.indexOf(':'); return { pass: i >= 0 ? v.slice(0, i) : v, ssid: i >= 0 ? v.slice(i + 1) : null, hex }; }).filter((e) => e.hex || (e.pass.length >= 8 && e.pass.length <= 63));
+    if (!this.wpa.length) this.wpa = null;
+    this.ptk = new Map(); this.hs = new Map(); this.gtk = new Map(); this.pmkCache = new Map();
+    this.dec = { handshakes: 0, badMic: 0, okSsid: new Set(), badSsid: new Set(), frames: 0, noKey: 0, badFrames: 0, gtks: 0, akmOnly: 0, tkip: 0, macDup: 0 };
+    this.plain = null; this.macRetry = false;
     this.known = new Map(); this.rtsBy = new Map(); this.lastRts = null;
     this.frames = 0; this.dedup = new Map(); this.dupes = 0; this.perSec = []; this.r = {}; this.bidx = new Map(); this.blist = [];
   }
@@ -3519,7 +3578,7 @@ class WifiAnalyzer {
     return getOr(this.aps, bssid, () => ({ bssid, ssid: null, ch: 0, freq: 0, name: null, beacons: 0, bt: [], bv: [], cu: [], sta: null, ie: null, n: 0, data: 0, downRssi: [] }));
   }
   cl(mac) {
-    return getOr(this.clients, mac, () => ({ mac, ev: [], dt: [], db: [], dd: [], dr: [], drt: [], dm: [], dn: [], drate: [], dp: [], probes: 0, caps: null, ssid: null, frames: 0, retries: 0, first: null, last: 0, nulls: 0 }));
+    return getOr(this.clients, mac, () => ({ mac, ev: [], dt: [], db: [], dd: [], dr: [], drt: [], dm: [], dn: [], drate: [], dp: [], df: [], att: new Map(), attR: 0, attM: 0, sqMiss: [0, 0], sqSeen: [0, 0], probes: 0, caps: null, ssid: null, frames: 0, retries: 0, first: null, last: 0, nulls: 0 }));
   }
   learnCh(b, ch, src) { if (ch && ch < 200 && !this.known.has(b)) this.known.set(b, { ch, src }); }
   chOf(b) { const a = this.aps.get(b); if (a && a.ch) return a.ch; const k = this.known.get(b); return k ? k.ch : 0; }
@@ -3544,6 +3603,7 @@ class WifiAnalyzer {
   }
   process(d, lt, ts, n, iface) {
     const r = this.r;
+    this.plain = null; this.macRetry = false;
     let w, off = 0;
     if (lt === 127) { if (!parseRadiotap(d, r)) return; off = r.len; }
     else { r.sig = null; r.noise = null; r.rate = null; r.mcs = -1; r.freq = 0; r.fcs = false; r.phy = 'legacy'; r.nss = 1; r.bw = 20; }
@@ -3552,13 +3612,20 @@ class WifiAnalyzer {
     const fc0 = w[0], fc1 = w[1], type = (fc0 >> 2) & 3, sub = fc0 >> 4;
     const retry = (fc1 & 8) !== 0, prot = (fc1 & 0x40) !== 0, order = (fc1 & 0x80) !== 0;
     const ch = r.freq ? freqToCh(r.freq) : 0;
-    const itf = getOr(this.ifaces, iface, () => ({ id: iface, chs: new Map(), frames: 0 }));
-    itf.frames++; if (ch) inc(itf.chs, ch);
+    const itf = getOr(this.ifaces, iface, () => ({ id: iface, chs: new Map(), frames: 0, vis: [], sw: 0 }));
+    itf.frames++;
+    if (ch) {
+      inc(itf.chs, ch);
+      // listening spans: a span ends when the adapter shows up on another channel or goes quiet for 250 ms
+      const V = itf.vis, lv = V.length ? V[V.length - 1] : null;
+      if (lv && lv[0] === ch && ts - lv[2] < 0.25) lv[2] = ts;
+      else { if (lv && lv[0] !== ch) itf.sw++; if (V.length < 200000) V.push([ch, ts, ts]); else { lv[0] = ch; lv[1] = ts; lv[2] = ts; } }
+    }
     // same frame heard by two adapters
     if (w.length >= 24 && type !== 1) {
       const k = fc0 + '|' + fc1 + '|' + mac(w, 10) + '|' + le16(w, 22) + '|' + w.length;
       const pr = this.dedup.get(k);
-      if (pr && pr.iface !== iface && ts - pr.ts < 0.002) { this.dupes++; return; }
+      if (pr && pr.iface !== iface && ts - pr.ts < 0.002) { this.dupes++; this.macRetry = true; return; }
       this.dedup.set(k, { ts, iface });
       if (this.dedup.size > 20000) { let k = 0; for (const kk of this.dedup.keys()) { this.dedup.delete(kk); if (++k >= 8000) break; } }
     }
@@ -3571,7 +3638,7 @@ class WifiAnalyzer {
     if (type === 1 && sub === 9 && w.length >= 28) this.blockAck(w, ts);
     if (type === 1 && chs && w.length >= 10) {
       const ra = mac(w, 4);
-      if (sub === 11 && w.length >= 16) { const ta = mac(w, 10); chs.rts = (chs.rts || 0) + 1; const T = getOr(this.rtsBy, ta, () => ({ rts: 0, ans: 0, ch: chs.ch })); T.rts++; this.lastRts = { ta, ts, T }; }
+      if (sub === 11 && w.length >= 16) { const ta = mac(w, 10); chs.rts = (chs.rts || 0) + 1; const T = getOr(this.rtsBy, ta, () => ({ rts: 0, ans: 0, ch: chs.ch, ras: new Map() })); T.rts++; if (T.ras.size < 64 || T.ras.has(ra)) inc(T.ras, ra); this.lastRts = { ta, ts, T }; }
       else if (sub === 12) {
         const L = this.lastRts;
         if (L && L.ta === ra && ts - L.ts < 0.002) { L.T.ans++; chs.rtsAns = (chs.rtsAns || 0) + 1; this.lastRts = null; }
@@ -3597,14 +3664,14 @@ class WifiAnalyzer {
         a.ch = ie.ch || ch || a.ch; a.freq = r.freq || a.freq;
         if (ie.name) a.name = ie.name;
         if (!a.ie || sub === 8) a.ie = ie;
-        if (sub === 8) a.beacons++;
+        if (sub === 8) { a.beacons++; const bi = le16(w, body + 8); if (bi >= 10 && bi <= 2000) a.bi = bi; if (a.bFirst === undefined) a.bFirst = ts; a.bLast = ts; }
         if (sig !== null && a.bt.length < 60000) { a.bt.push(ts); a.bv.push(sig); }
         if (ie.cu !== null) { a.cu.push(ie.cu); a.sta = ie.sta; if (a.cu.length > 20000) a.cu.shift(); }
         if (chs) { if (sub === 8) chs.beacons++; chs.bssids.add(a2); }
         if (sub === 5) { const c = this.cl(a1); c.ev.push({ t: ts, n, k: 'probeResp', b: a2, sig }); }
         return;
       }
-      if (sub === 4) { if (chs) chs.probes++; if (!(parseInt(a2.slice(0, 2), 16) & 1)) { const c = this.cl(a2); c.probes++; c.ev.push({ t: ts, n, k: 'probe', sig }); } return; }
+      if (sub === 4) { if (chs) chs.probes++; if (!(parseInt(a2.slice(0, 2), 16) & 1)) { const c = this.cl(a2); c.probes++; c.ev.push({ t: ts, n, k: 'probe', sig, ch, ssid: (() => { const L = w[body + 1]; return w[body] === 0 && L ? ascii(w, body + 2, Math.min(L, 32)) : ''; })() }); if (!c.capsRaw || (c.capsRaw.kind === 'probe request' && w.length - body >= c.capsRaw.b.length)) c.capsRaw = { kind: 'probe request', b: w.slice(body), ie: 0, fixed: 0, n, t: ts }; } return; }
       const bssid = a3;
       const fromAp = a2 === bssid;
       const sta = fromAp ? a1 : a2;
@@ -3622,6 +3689,7 @@ class WifiAnalyzer {
         e.ssid = ie.ssid; e.akm = ie.rsn && ie.rsn.akms.length ? ie.rsn.akms[0] : 0; e.pmkid = ie.rsn ? ie.rsn.pmkid : 0; e.wpa = ie.wpa; e.ft = ie.ft || [3, 4, 9, 13, 25].includes(e.akm);
         c.caps = { uhr: ie.uhr, mld: ie.mld || null, smps: ie.smps, k: ie.rm, v: ie.btm, r: ie.md || e.ft, ht: ie.ht, vht: ie.vht, he: ie.he, eht: ie.eht, akm: e.akm, pmf: ie.rsn ? ie.rsn.pmf : false, wpa: ie.wpa };
         if (ie.ssid) c.ssid = ie.ssid;
+        c.capsRaw = { kind: sub === 2 ? 'reassociation request' : 'association request', b: w.slice(body), ie: sub === 2 ? 10 : 4, fixed: 0, hasFixed: true, n, t: ts, bssid };
       } else if ((sub === 1 || sub === 3) && fromAp && w.length >= body + 6) { e.k = 'assocResp'; e.re = sub === 3; e.status = le16(w, body + 2); if (!e.status) c.aid = le16(w, body + 4) & 0x3fff; }
       else if (sub === 12 || sub === 10) { e.k = sub === 12 ? 'deauth' : 'disassoc'; e.reason = w.length >= body + 2 ? le16(w, body) : 0; this.deauths.push({ t: ts, n, src: a2, dst: a1, bssid, reason: e.reason, sig, dis: sub === 10, bcast: false, ch, fromAp }); if (chs) chs.deauth++; }
       else if ((sub === 13 || sub === 14) && !prot && w.length >= body + 2) {
@@ -3648,7 +3716,10 @@ class WifiAnalyzer {
     if (toDS && fromDS) return;
     if (!toDS && !fromDS) return;
     const bssid = toDS ? a1 : a2, sta = toDS ? a2 : a1;
-    if (parseInt(sta.slice(0, 2), 16) & 1) return;
+    if (parseInt(sta.slice(0, 2), 16) & 1) {
+      if (this.wpa && prot && fromDS && !(sub & 4)) { const hg = 24 + ((sub & 8) ? 2 : 0) + ((sub & 8) && order ? 4 : 0), pt = this.decrypt(w, hg, (sub & 8) ? 24 : -1, sta, bssid, true); if (pt) { this.plain = this.emitPlain(pt, w, hg, (sub & 8) ? 24 : -1, toDS, fromDS); this.plainSta = null; } }
+      return;
+    }
     const c = this.cl(sta);
     c.frames++; if (retry) c.retries++;
     if (c.first === null) c.first = ts;
@@ -3670,6 +3741,7 @@ class WifiAnalyzer {
         else m = ack ? 5 : 6;
         e.k = 'eapol'; e.m = m;
         e.replay = u32(w, q + 4 + 5 + 4);
+        if (this.wpa) this.keyMsg(w, q, m, sta, bssid, ki, ts);
       } else if (et === 0 && w.length >= q + 8) { e.k = 'eap'; e.code = w[q + 4]; e.etype = w.length > q + 8 ? w[q + 8] : 0; }
       else if (et === 1) e.k = 'eapolStart';
       else return;
@@ -3679,9 +3751,111 @@ class WifiAnalyzer {
     if (isNull) { c.nulls++; return; }
     if (r.uhrUsers && c.aid) { const u = r.uhrUsers.find((x) => x[0] === c.aid); if (u) { r.mcs = u[1]; r.nss = u[2]; r.rate = phyRate('uhr', r.mcs, r.nss, r.bw, false); } }
     { const pre = r.phy === 'uhr' ? 56 : r.phy === 'eht' ? 52 : r.phy === 'he' ? 48 : r.phy === 'vht' ? 40 : r.phy === 'ht' ? 36 : (r.rate && r.rate <= 11 && r.freq && r.freq < 3000 && [1, 2, 5.5, 11].includes(r.rate) ? 192 : 20); const us = pre + (r.rate ? w.length * 8 / r.rate : 0); if (!c.air) c.air = [0, 0]; c.air[fromDS ? 0 : 1] += us; if (chs) chs.air = (chs.air || 0) + us; }
+    // attempt chains: an attempt failed when the same MPDU (direction, TID, sequence number) is sent again
+    {
+      const tid = (sub & 8) && w.length >= 26 ? w[24] & 15 : 16, key = (fromDS << 21) | (tid << 16) | (le16(w, 22) >> 4), idx = c.dt.length;
+      if (sub & 8) {   // QoS data: sequence numbers the capture never saw = frames the adapter missed
+        const k2 = (fromDS << 5) | tid, L = c.sqL || (c.sqL = new Map()), last = L.get(k2), sq = le16(w, 22) >> 4;
+        const ahead = last ? (sq - last[0]) & 4095 : 1;
+        if (!retry || (ahead > 0 && ahead < 64)) {   // a retry that runs ahead fills the gap of a first attempt the adapter missed
+          if (last && ts - last[1] < 0.5 && ahead > 1 && ahead < 64) c.sqMiss[fromDS] += ahead - 1;
+          if (!retry) c.sqSeen[fromDS]++;
+          L.set(k2, [sq, ts]);
+        }
+      }
+      if (retry) { c.attR++; const pi = c.att.get(key); if (pi !== undefined && ts - c.dt[pi] < 1) { if (!c.df[pi]) { c.df[pi] = 1; } c.attM++; this.macRetry = true; this.dec.macDup++; } c.att.delete(key); }
+      c.att.set(key, idx);
+      if (c.att.size > 12000) { let k = 0; for (const kk of c.att.keys()) { c.att.delete(kk); if (++k >= 4000) break; } }
+      c.df.push(0);
+    }
     c.dt.push(ts); c.db.push(this.bi(bssid)); c.dd.push(fromDS); c.dr.push(sig === null ? 0 : sig); c.drt.push(retry ? 1 : 0); c.dm.push(r.mcs); c.dn.push(r.nss); c.drate.push(r.rate || 0); c.dp.push(PHYC[r.phy] || 0);
     if (fromDS && sig !== null) { const a = this.ap(bssid); if (a.downRssi.length < 50000) a.downRssi.push(sig); }
     const a = this.aps.get(bssid); if (a) a.data++;
+    // decrypted payload for the IP analysis; an 802.11 retry of a frame already delivered is not passed on twice
+    if (this.wpa && prot && !this.macRetry) {
+      const qo = (sub & 8) ? 24 : -1, pt = this.decrypt(w, hl, qo, sta, bssid, false);
+      if (pt) {
+        if (pt.length >= 8 && pt[0] === 0xaa && pt[6] === 0x88 && pt[7] === 0x8e && pt.length >= 8 + 99 && pt[9] === 3) {   // protected EAPOL: group key rekey
+          const fw = bcat(w.subarray(0, hl), pt), ki = (fw[hl + 13] << 8) | fw[hl + 14];
+          if (!(ki & 0x08)) this.keyMsg(fw, hl + 8, 5, sta, bssid, ki, ts);
+        } else { this.plain = this.emitPlain(pt, w, hl, qo, toDS, fromDS); this.plainSta = sta; }
+      }
+    }
+  }
+  tcpRetx(sta, ts) { const c = this.clients.get(sta); if (c) { if (!c.tcpRx) c.tcpRx = []; if (c.tcpRx.length < 100000) c.tcpRx.push(ts); } }
+  tcpSeg(sta) { const c = this.clients.get(sta); if (c) c.tcpSegs = (c.tcpSegs || 0) + 1; }
+  // ---------------------------------------------------------------- local decryption (WPA2-PSK, PSK-SHA256, CCMP-128)
+  pmkFor(bssid) {
+    const a = this.aps.get(bssid), ssid = a ? a.ssid : null, out = [];
+    for (const e of this.wpa) {
+      if (e.ssid !== null && ssid !== null && e.ssid !== ssid) continue;
+      const s = e.ssid !== null ? e.ssid : ssid; if (s === null && !e.hex) continue;
+      const k = e.pass + '\u0000' + s;
+      let pmk = this.pmkCache.get(k); if (!pmk) { pmk = wpaPmk(e.pass, s || ''); this.pmkCache.set(k, pmk); }
+      out.push({ pmk, ssid: s });
+    }
+    return out;
+  }
+  keyMsg(w, q, m, sta, bssid, ki, ts) {
+    const D = this.dec, key = sta + '|' + bssid, ver = ki & 7;
+    const len = Math.min(w.length - q, 4 + ((w[q + 2] << 8) | w[q + 3])), frame = w.slice(q, q + len);
+    const nonce = w.slice(q + 17, q + 49), hs = getOr(this.hs, key, () => ({}));
+    const kdl = (w[q + 97] << 8) | w[q + 98], kd = w.slice(q + 99, q + 99 + kdl);
+    if (m === 1 || m === 3) { hs.anonce = nonce; hs.an = Array.from(nonce.subarray(0, 8)).join(','); }
+    if (m === 2) { hs.snonce = nonce; hs.m2 = frame; }
+    const tryDerive = (fr) => {
+      if (!hs.anonce || !hs.snonce) return false;
+      if (ver !== 2 && ver !== 3) { if (ver === 0) D.akmOnly++; else D.tkip++; return false; }
+      const A = macBytes(bssid), Sp = macBytes(sta), lt = (x, y) => { for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] < y[i]; return false; };
+      const data = bcat(lt(A, Sp) ? A : Sp, lt(A, Sp) ? Sp : A, lt(hs.anonce, hs.snonce) ? hs.anonce : hs.snonce, lt(hs.anonce, hs.snonce) ? hs.snonce : hs.anonce);
+      const z = fr.slice(); z.fill(0, 81, 97);
+      for (const c of this.pmkFor(bssid)) {
+        const ptk = ver === 3 ? kdf256(c.pmk, 'Pairwise key expansion', data, 384) : wpaPrf(c.pmk, 'Pairwise key expansion', data, 384);
+        const kck = ptk.subarray(0, 16), mic = ver === 3 ? aesCmac(kck, z) : hmac(sha1, kck, z).subarray(0, 16);
+        let ok = true; for (let i = 0; i < 16; i++) if (mic[i] !== fr[81 + i]) { ok = false; break; }
+        if (ok) {
+          const P = getOr(this.ptk, key, () => ({ list: [], checked: 0 }));
+          P.list.unshift({ rk: aesKey(ptk.subarray(32, 48)), t: ts }); P.list.length = Math.min(P.list.length, 3); P.kek = ptk.slice(16, 32); P.checked = 0;
+          if (hs.done !== hs.an) D.handshakes++; hs.done = hs.an; D.okSsid.add(c.ssid || ''); return true;
+        }
+      }
+      D.badMic++; const a = this.aps.get(bssid); D.badSsid.add(a && a.ssid !== null ? a.ssid : bssid);
+      return false;
+    };
+    if (m === 2 && hs.done !== hs.an) tryDerive(frame);
+    if (m === 3 && (!this.ptk.has(key) || hs.done !== hs.an) && hs.snonce) tryDerive(frame);
+    // GTK from message 3 or a group key message
+    if ((m === 3 || m === 5) && (ki & 0x1000) && kdl >= 24) {
+      const P = this.ptk.get(key);
+      if (P && P.kek) {
+        const kp = aesUnwrap(P.kek, kd);
+        if (kp) for (let p = 0; p + 2 <= kp.length;) {
+          const t = kp[p], l = kp[p + 1];
+          if (t === 0xdd && l >= 6 && kp[p + 2] === 0x00 && kp[p + 3] === 0x0f && kp[p + 4] === 0xac && kp[p + 5] === 1) { getOr(this.gtk, bssid, () => new Map()).set(kp[p + 6] & 3, aesKey(kp.slice(p + 8, p + 8 + 16))); D.gtks++; }
+          if (t === 0xdd && l === 0) break;
+          p += 2 + l;
+        }
+      }
+    }
+  }
+  decrypt(w, hl, qo, sta, bssid, group) {
+    const D = this.dec;
+    if (w.length < hl + 17 || !(w[hl + 3] & 0x20)) { D.noKey++; return null; }
+    let rks;
+    if (group) { const G = this.gtk.get(bssid), k = G && G.get(w[hl + 3] >> 6); rks = k ? [k] : null; }
+    else { const P = this.ptk.get(sta + '|' + bssid); rks = P ? P.list.map((x) => x.rk) : null; }
+    if (!rks) { D.noKey++; return null; }
+    for (const rk of rks) { const p = ccmpDecrypt(rk, w, hl, qo, true); if (p) { D.frames++; return p; } }
+    D.badFrames++; return null;
+  }
+  emitPlain(pt, w, hl, qo, toDS, fromDS) {
+    const a1 = w.subarray(4, 10), a2 = w.subarray(10, 16), a3 = w.subarray(16, 22);
+    const da = toDS ? a3 : a1, sa = toDS ? a2 : a3, out = [];
+    const eth = (dst, src, llc) => { if (llc.length < 8 || llc[0] !== 0xaa || llc[1] !== 0xaa) return; const f = new Uint8Array(12 + llc.length - 6); f.set(dst, 0); f.set(src, 6); f.set(llc.subarray(6), 12); out.push(f); };
+    if (qo >= 0 && (w[qo] & 0x80)) {   // A-MSDU: several MSDUs, each with its own DA, SA and length
+      for (let p = 0; p + 14 <= pt.length;) { const l = (pt[p + 12] << 8) | pt[p + 13]; if (p + 14 + l > pt.length) break; eth(pt.subarray(p, p + 6), pt.subarray(p + 6, p + 12), pt.subarray(p + 14, p + 14 + l)); p += (14 + l + 3) & ~3; }
+    } else eth(da, sa, pt);
+    return out;
   }
 
   // ---------------------------------------------------------------- helpers
@@ -3723,6 +3897,24 @@ class WifiAnalyzer {
       return { id: i.id, ch: i.chs.size ? mode(i.chs) : 0, chs, frames: i.frames, hopping: hop };
     });
     this.monitored = monitored; this.steady = steady; this.hopping = hopping;
+    // channel scanning adapters: dwell per channel, cycle, share of time on each channel
+    const dur = Math.max(0.001, this.ctx.lastTs - this.ctx.firstTs), chVis = new Map();
+    for (const i of this.ifaces.values()) {
+      const wi = W.ifaces.find((x) => x.id === i.id); if (!wi || !wi.hopping) continue;
+      const dw = [], byCh = new Map();
+      i.vis.forEach((v, k) => { if (k > 0 && k < i.vis.length - 1) dw.push((v[2] - v[1]) * 1000); const L = getOr(byCh, v[0], () => []); L.push(v); getOr(chVis, v[0], () => []).push([v[1], v[2]]); });
+      const share = {}, cyc = [];
+      for (const [cc, L] of byCh) { share[cc] = +(L.reduce((a, v) => a + (v[2] - v[1]), 0) / dur * 100).toFixed(1); for (let k = 1; k < L.length; k++) cyc.push((L[k][1] - L[k - 1][1]) * 1000); }
+      wi.scan = { switches: i.sw, perSec: +(i.sw / dur).toFixed(1), dwellMs: dw.length ? Math.round(median(dw)) : null, cycleMs: cyc.length ? Math.round(median(cyc)) : null, share };
+    }
+    for (const L of chVis.values()) L.sort((a, b) => a[0] - b[0]);
+    // share of [t0, t1] during which some adapter listened on channel ch (1 for channels with a fixed adapter)
+    this.heard = (cc, t0, t1) => {
+      if (!cc || this.steady.has(cc)) return 1;
+      const L = chVis.get(cc); if (!L || t1 <= t0) return L ? 1 : 0;
+      let h = 0; for (const [a, b] of L) { if (b < t0) continue; if (a > t1) break; h += Math.min(b + 0.05, t1) - Math.max(a, t0); }
+      return Math.max(0, Math.min(1, h / (t1 - t0)));
+    };
     // ---------- sessions and roams per client
     let roamId = 0;
     const apSsid = (b) => (this.aps.get(b) || {}).ssid;
@@ -3809,9 +4001,11 @@ class WifiAnalyzer {
           const firstNew = s.firstData;
           let outage = firstNew !== null ? firstNew - lastOld : null;
           if (via) outage = null;
-          const uncertain = !via && !failed && outage !== null && outage > 3 && !cov.complete;
+          const chNew = (this.aps.get(s.b) || {}).ch, chOld = (this.aps.get(prevOk.b) || {}).ch;
+          const hearNew = outage !== null ? this.heard(chNew, lastOld, firstNew) : 1, hearOld = outage !== null ? this.heard(chOld, lastOld - 0.5, lastOld + 0.5) : 1;
+          const uncertain = !via && !failed && outage !== null && ((outage > 3 && !cov.complete) || (outage > 0.15 && (hearNew < 0.7 || hearOld < 0.7)));
           const ref = attempt.req ? attempt.req.t : attempt.resp.t;
-          const R = { id: 'R' + (++roamId), client: c.mac, from: via || prevOk.b, viaFrom: via ? prevOk.b : null, partial: !!via, uncertain, to: s.b, attemptTo: attempt.b, t: ref, lastOld, firstNew, outage, failed, type: s.type, ft: s.ft, forced: !!forced,
+          const R = { id: 'R' + (++roamId), client: c.mac, from: via || prevOk.b, viaFrom: via ? prevOk.b : null, partial: !!via, uncertain, heardPct: Math.round(Math.min(hearNew, hearOld) * 100), to: s.b, attemptTo: attempt.b, t: ref, lastOld, firstNew, outage, failed, type: s.type, ft: s.ft, forced: !!forced,
             lastOldI, reconnect: failed || (forced && !(s.req && s.req.re)), failKind: failed ? attempt.failKind : null, failEnd: failed ? attempt.endReason : null, attempt, sess: s, prevSess: prevOk };
           roams.push(R);
         }
@@ -3912,7 +4106,7 @@ class WifiAnalyzer {
         if (s.ft && !R.failed) parts.push('fast transition (802.11r), no 4-way handshake');
         if (s.type === 'PMK cache / OKC') parts.push('cached PMK, 4-way only');
         if (R.partial) parts.unshift(`came from ${this.label(R.from)}${this.chOf(R.from) ? ' (channel ' + this.chOf(R.from) + ')' : ''}, named as current AP in the reassociation but not captured; it had left ${this.label(R.viaFrom)} earlier, so the outage start cannot be measured`);
-        if (R.uncertain) parts.unshift(`the ${fmtS(R.outage)} gap may include time on an AP that was not captured (this client also used ${[...cov2(c)].join(', ')})`);
+        if (R.uncertain) parts.unshift(R.heardPct < 70 ? `the ${fmtS(R.outage)} gap is not measurable: the capture adapter was scanning and listened on the AP channels only ${R.heardPct}% of that time, so the missing frames are expected` : `the ${fmtS(R.outage)} gap may include time on an AP that was not captured (this client also used ${[...cov2(c)].join(', ')})`);
         if (!parts.length) parts.push(R.probes ? `roamed after a ${R.probes}-probe scan` : 'roamed without scanning');
         R.note = parts.join('; ').replace(/^./, (x) => x.toUpperCase()) + '.';
         // charts: levels -2..+2 s around the reassociation request
@@ -3986,13 +4180,17 @@ class WifiAnalyzer {
       if (!a.beacons && !a.data && !a.bt.length) continue;
       const ie = a.ie;
       W.aps.push({ vendor: vendor(a.bssid) === 'locally administered' ? '' : vendor(a.bssid), bssid: a.bssid, ssid: a.ssid, name: a.name, label: this.label(a.bssid), ch: a.ch, band: bandOf(a.freq), width: ie ? ie.width : 20, beacons: a.beacons,
+        beaconInt: a.bi || null, beaconRx: (() => { if (!a.bi || a.beacons < 20 || a.bLast <= a.bFirst) return null; const span = a.bLast - a.bFirst, h = this.heard(a.ch, a.bFirst, a.bLast), exp = span * h / (a.bi * 0.001024) + 1; return exp >= 30 ? Math.min(100, +(a.beacons / exp * 100).toFixed(1)) : null; })(),
         rssiMed: a.bv.length ? Math.round(median(a.bv)) : null, rssiMax: a.bv.length ? Math.max(...a.bv.slice(0, 50000)) : null, cuMed: a.cu.length ? median(a.cu) : null, cuMax: a.cu.length ? Math.max(...a.cu) : null,
         sta: a.sta, k: ie ? ie.rm : false, v: ie ? ie.btm : false, r: ie ? ie.md : false, security: secLabel(ie), pmf: ie && ie.rsn ? (ie.rsn.pmfReq ? 'required' : ie.rsn.pmf ? 'capable' : 'off') : '-',
         phy: ie ? (ie.uhr ? 'bn' : ie.eht ? 'be' : ie.he ? 'ax' : ie.vht ? 'ac' : ie.ht ? 'n' : 'a/g') : '?', data: a.data, n: a.n,
         nss: ie ? Math.max(ie.he || 0, ie.vht || 0, ie.ht || 0) || null : null,
         ...(() => { const A = apAgg.get(a.bssid); if (!A) return { dataFrames: 0, perClient: [], mcs: null };
           const pc = Array.from(A.cl).map(([mac, v]) => ({ mac, n: v[0], retry: +(v[1] / v[0] * 100).toFixed(1) })).sort((x, y) => y.n - x.n);
-          return { dataFrames: pc.reduce((t, x) => t + x.n, 0), perClient: pc, mcs: mcsSummary({ down: mcsList(A.down), up: mcsList(A.up), apNss: ie ? Math.max(ie.he || 0, ie.vht || 0, ie.ht || 0) : 0 }) }; })() });
+          let aR = 0, aM = 0; for (const m of A.cl.keys()) { const cc = this.clients.get(m); if (cc) { aR += cc.attR; aM += cc.attM; } }
+          const MS = mcsSummary({ down: mcsList(A.down), up: mcsList(A.up), apNss: ie ? Math.max(ie.he || 0, ie.vht || 0, ie.ht || 0) : 0 });
+          MS.attCov = aR ? Math.round(aM / aR * 100) : null; MS.attOk = aR >= 30 && aM / aR >= 0.6;
+          return { dataFrames: pc.reduce((t, x) => t + x.n, 0), perClient: pc, mcs: MS }; })() });
     }
     W.aps.sort((x, y) => (y.rssiMed || -999) - (x.rssiMed || -999));
     for (const c of this.clients.values()) {
@@ -4029,21 +4227,25 @@ class WifiAnalyzer {
       // retries over time: buckets across the client's active span
       if (c.dt.length >= 20) {
         const t0 = c.dt[0], t1 = c.dt[c.dt.length - 1], span = Math.max(1, t1 - t0), nb = Math.min(120, Math.max(10, Math.ceil(span))), step = span / nb;
-        const B = Array.from({ length: nb }, () => ({ n: 0, r: 0, m: [], lv: [], ap: new Map(), dn: 0, dr: 0, un: 0, ur: 0 }));
+        const B = Array.from({ length: nb }, () => ({ n: 0, r: 0, m: [], lv: [], ap: new Map(), dn: 0, dr: 0, un: 0, ur: 0, df: 0, uf: 0, tcp: 0 }));
         for (let i = 0; i < c.dt.length; i++) {
           const k = Math.min(nb - 1, Math.floor((c.dt[i] - t0) / step)), b = B[k];
           b.n++; b.r += c.drt[i]; if (c.dm[i] >= 0 && b.m.length < 400) b.m.push(c.dm[i]);
           if (!c.dd[i] && c.dr[i] && b.lv.length < 400) b.lv.push(c.dr[i]);
-          if (c.dd[i]) { b.dn++; b.dr += c.drt[i]; } else { b.un++; b.ur += c.drt[i]; }
+          if (c.dd[i]) { b.dn++; b.dr += c.drt[i]; b.df += c.df[i] || 0; } else { b.un++; b.ur += c.drt[i]; b.uf += c.df[i] || 0; }
           inc(b.ap, c.db[i]);
         }
-        c.timeline = { t0: +(t0 - this.ctx.firstTs).toFixed(3), step: +step.toFixed(3), b: B.map((b) => ({ n: b.n, retry: b.n ? +(b.r / b.n * 100).toFixed(1) : null, down: b.dn ? +(b.dr / b.dn * 100).toFixed(1) : null, up: b.un ? +(b.ur / b.un * 100).toFixed(1) : null, mcs: median(b.m), lvl: b.lv.length ? Math.round(median(b.lv)) : null, ap: b.ap.size ? this.blist[mode(b.ap)] : null })) };
+        for (const t of c.tcpRx || []) { const k = Math.floor((t - t0) / step); if (k >= 0 && k < nb) B[k].tcp++; }
+        c.timeline = { t0: +(t0 - this.ctx.firstTs).toFixed(3), step: +step.toFixed(3), b: B.map((b) => ({ n: b.n, retry: b.n ? +(b.r / b.n * 100).toFixed(1) : null, down: b.dn ? +(b.dr / b.dn * 100).toFixed(1) : null, up: b.un ? +(b.ur / b.un * 100).toFixed(1) : null, mcs: median(b.m), lvl: b.lv.length ? Math.round(median(b.lv)) : null, ap: b.ap.size ? this.blist[mode(b.ap)] : null, dn: b.dn, un: b.un, fd: b.dn ? +(b.df / b.dn * 100).toFixed(1) : null, fu: b.un ? +(b.uf / b.un * 100).toFixed(1) : null, tcp: c.tcpSegs ? b.tcp : null })) };
       }
       const servAp = aps.length ? this.aps.get(aps[0]) : null;
       const apNss = servAp && servAp.ie ? Math.max(servAp.ie.he || 0, servAp.ie.vht || 0, servAp.ie.ht || 0) : 0;
       const capNss = (c.caps && (c.caps.he || c.caps.vht || c.caps.ht)) || 0;
       const MC = mcsSummary({ down: mcsList(mx.down), up: mcsList(mx.up), capNss, apNss, expected: capNss && apNss ? Math.min(capNss, apNss) : capNss || apNss || 0,
         smps: c.caps && c.caps.smps !== undefined ? ['static', 'dynamic', 'reserved', 'disabled'][c.caps.smps] : null });
+      // share of retried frames whose earlier attempt is in the capture: failed-attempt counts are reliable when most are
+      MC.attCov = c.attR ? Math.round(c.attM / c.attR * 100) : null; MC.attOk = c.attR >= 30 && c.attM / c.attR >= 0.6;
+      c.att = null;
       c.mcsInfo = MC;
       // ---- how this client roams
       const seenR = roams.filter((r) => !r.partial && !r.forced && !r.failed);
@@ -4080,6 +4282,29 @@ class WifiAnalyzer {
         airtime: c.air ? { down: +(c.air[0] / 1000).toFixed(1), up: +(c.air[1] / 1000).toFixed(1) } : null,
         ba: c.ba ? Object.fromEntries(['down', 'up'].map((k) => [k, c.ba[k][0] ? { n: c.ba[k][0], acked: c.ba[k][1], holes: c.ba[k][2], loss: +(c.ba[k][2] / Math.max(1, c.ba[k][1] + c.ba[k][2]) * 100).toFixed(1) } : null])) : null,
         mld: caps.mld || null,
+        tcp: c.tcpSegs ? (() => {
+          const rx = c.tcpRx || [], rs = c.roams || [], T = c.timeline;
+          let roam = 0, rf = 0, clean = 0;
+          for (const t of rx) {
+            if (rs.some((r) => r.lastOld !== null && t >= r.lastOld - 0.3 && t <= (r.firstNew || r.lastOld) + 1)) { roam++; continue; }
+            let bad = false;
+            if (T) { const k = Math.floor((t - ctx.firstTs - T.t0) / T.step), b = T.b[k]; if (b) { const v = c.mcsInfo && c.mcsInfo.attOk ? Math.max(b.fd || 0, b.fu || 0) : b.retry || 0; bad = v >= 25; } }
+            if (bad) rf++; else clean++;
+          }
+          return { segments: c.tcpSegs, retrans: rx.length, pct: +(rx.length / c.tcpSegs * 100).toFixed(2), duringRoams: roam, duringWifiRetries: rf, whileWifiClean: clean };
+        })() : null,
+        capLoss: (() => { const f = (k) => (c.sqSeen[k] >= 200 ? +(c.sqMiss[k] / (c.sqSeen[k] + c.sqMiss[k]) * 100).toFixed(1) : null); return { down: f(1), up: f(0) }; })(),
+        probeScan: (() => {
+          const P = c.ev.filter((e) => e.k === 'probe'); if (!P.length) return null;
+          const byCh = new Map(); for (const e of P) { const x = getOr(byCh, e.ch || 0, () => ({ ch: e.ch || 0, n: 0, first: e.t, last: e.t, ssids: new Set() })); x.n++; x.last = e.t; if (e.ssid) x.ssids.add(e.ssid); }
+          const bursts = []; let cur = null;
+          for (const e of P) { if (cur && e.t - cur.t1 < 1.5) { cur.t1 = e.t; cur.n++; cur.chs.add(e.ch || 0); } else { cur = { t0: e.t, t1: e.t, n: 1, chs: new Set([e.ch || 0]) }; bursts.push(cur); } }
+          const gapsB = bursts.slice(1).map((b, i) => b.t0 - bursts[i].t0);
+          return { total: P.length, channels: Array.from(byCh.values()).sort((a, b) => a.ch - b.ch).map((x) => ({ ch: x.ch, n: x.n, first: +(x.first - ctx.firstTs).toFixed(2), last: +(x.last - ctx.firstTs).toFixed(2), ssids: Array.from(x.ssids).slice(0, 8) })),
+            bursts: bursts.length, every: gapsB.length ? +median(gapsB).toFixed(1) : null, points: P.slice(0, 3000).map((e) => [+(e.t - ctx.firstTs).toFixed(3), e.ch || 0, e.sig ?? null]),
+            burstList: bursts.slice(0, 400).map((b) => ({ t: +(b.t0 - ctx.firstTs).toFixed(2), dur: Math.round((b.t1 - b.t0) * 1000), n: b.n, chs: Array.from(b.chs).sort((x, y) => x - y) })) };
+        })(),
+        capsDetail: (() => { const X = c.capsRaw; if (!X) return null; try { const d = decodeCaps(X.b, X.ie, X.b.length, X.hasFixed ? 0 : null); d.source = X.kind; d.frame = X.n; d.time = +(X.t - this.ctx.firstTs).toFixed(3); if (X.bssid) d.bssid = X.bssid; const apx = X.bssid ? this.aps.get(X.bssid) : null; d.summary = capsSummary(d, apx && apx.ie ? { nss: Math.max(apx.ie.he || 0, apx.ie.vht || 0, apx.ie.ht || 0), width: apx.ie.width } : null); return d; } catch (e) { return null; } })(),
         mcs: c.mcsInfo, perAp: c.perAp || [], perApRetry: c.perApRetry || [], timeline: c.timeline || null, cov: { used: [...cv.used].sort((a, b) => a - b), unmon: [...cv.unmon].sort((a, b) => a - b), hopOnly: [...cv.hopOnly], unknown: [...cv.unknown].map((b) => this.label(b)), complete: cv.complete },
         unseen: (c.unseen || []).length, gaps: (c.gaps || []).map((g) => ({ t0: +(g.t0 - ctx.firstTs).toFixed(2), t1: +(g.t1 - ctx.firstTs).toFixed(2), ap: this.label(g.b) })) });
     }
@@ -4096,7 +4321,7 @@ class WifiAnalyzer {
       to: { bssid: R.to, label: this.label(R.to), ch: (this.aps.get(R.to) || {}).ch, level: R.targetAtRoam !== null ? Math.round(R.targetAtRoam) : null },
       attemptTo: R.attemptTo !== R.to ? this.label(R.attemptTo) : null, verdict: R.verdict, flags: R.flags, tone: R.tone, note: R.note, outage: R.outage !== null ? Math.round(R.outage * 1000) : null,
       phases: R.phases, lateBy: Math.round(R.lateBy * 1000), retryPct: Math.round(R.retryPct), probes: R.probes, trigger: R.trigger, type: R.type, prev: R.prev !== null ? +R.prev.toFixed(1) : null,
-      chart: R.chart, bins: R.bins, link: R.link, frames: R.frames, n: R.attempt.req ? R.attempt.req.n : R.attempt.resp.n, partial: R.partial, uncertain: R.uncertain, viaFrom: R.viaFrom ? this.label(R.viaFrom) : null }));
+      chart: R.chart, bins: R.bins, link: R.link, frames: R.frames, n: R.attempt.req ? R.attempt.req.n : R.attempt.resp.n, partial: R.partial, uncertain: R.uncertain, heardPct: R.heardPct, viaFrom: R.viaFrom ? this.label(R.viaFrom) : null }));
     // roams that happened out of sight of the capture
     for (const c of this.clients.values()) for (const u of (c.unseen || [])) {
       const chT = this.chOf(u.to), chF = this.chOf(u.from);
@@ -4112,6 +4337,7 @@ class WifiAnalyzer {
     for (const c of this.clients.values()) { if (!(c.roams || []).length && !(c.unseen || []).length) continue; (c.cov ? [...c.cov.used, ...c.cov.unmon] : []).forEach((x) => needed.add(x)); if (c.ssid) ssids.add(c.ssid); }
     for (const a of this.aps.values()) if (ssids.has(a.ssid) && a.ch) needed.add(a.ch);
     for (const [, k] of this.known) needed.add(k.ch);
+    if (this.wpa) { const D = this.dec; W.decrypt = { keys: this.wpa.length, handshakes: D.handshakes, frames: D.frames, noKey: D.noKey, badFrames: D.badFrames, gtks: D.gtks, macDup: D.macDup, ok: Array.from(D.okSsid), wrong: Array.from(D.badSsid).filter((x) => !D.okSsid.has(x)), badMic: D.badMic, unsupported: D.akmOnly, tkip: D.tkip }; }
     W.coverage = { monitored: [...this.monitored].sort((a, b) => a - b), steady: [...this.steady].sort((a, b) => a - b), hopping: this.hopping, needed: [...needed].sort((a, b) => a - b),
       missing: [...needed].filter((x) => !this.steady.has(x)).sort((a, b) => a - b),
       unknownAps: uniq([].concat(...Array.from(this.clients.values()).filter((c) => (c.roams || []).length || (c.unseen || []).length).map((c) => (c.cov ? [...c.cov.unknown] : []).map((b) => this.label(b))))), knownFrom: Array.from(this.known).map(([b, k]) => ({ ap: this.label(b), ch: k.ch, src: k.src })) };
@@ -4134,11 +4360,11 @@ class WifiAnalyzer {
       const failed = rs.filter((r) => r.failed);
       if (failed.length) {
         const r = failed[0];
-        const fk = r.failKind;
+        const fk = r.failKind, unc = !!(r.attempt && r.attempt.unconfirmed);
         ctx.add({
-          sev: 'HIGH', area: 'roam', domain: fk === 'wrongPsk' || fk === 'eapFail' ? 'Wi-Fi security' : 'Wi-Fi client', owner: fk === 'noM2' ? 'Endpoint / Wi-Fi team' : 'Wi-Fi team',
+          sev: unc ? 'MEDIUM' : 'HIGH', area: 'roam', domain: fk === 'wrongPsk' || fk === 'eapFail' ? 'Wi-Fi security' : 'Wi-Fi client', owner: fk === 'noM2' ? 'Endpoint / Wi-Fi team' : 'Wi-Fi team',
           title: `Failed roam${failed.length > 1 ? 's' : ''} for ${cname(m)}: ${fk === 'noM2' ? 'client never answers EAPOL M1' : fk === 'wrongPsk' ? 'key rejected after M2' : fk === 'eapFail' ? '802.1X fails on the new AP' : 'key handshake does not complete'} (${failed.length} of ${rs.length} roams, worst outage ${fmtS(Math.max(...failed.map((x) => x.outage || 0)))})`,
-          summary: `${r.note}`,
+          summary: `${r.note}${unc ? ' Unconfirmed: the new AP channel was only covered by a scanning adapter and no deauthentication with a key-handshake reason was seen, so the missing messages may simply not have been captured.' : ''}`,
           affected: [m, r.from, r.attemptTo],
           evidence: failed.slice(0, 5).map((x) => `${T(x.t)}: ${lab(x.from)} -> ${lab(x.attemptTo)}, reassociation frame ${x.attempt.req ? x.attempt.req.n : x.attempt.resp.n}, M1 x${x.attempt.m[1]}, M2 x${x.attempt.m[2]}${x.failEnd ? ', ' + x.failEnd.k + ' reason ' + x.failEnd.reason + ' (' + (DEAUTH_REASON[x.failEnd.reason] || '?') + ') in frame ' + x.failEnd.n : ''}, outage ${x.outage !== null ? Math.round(x.outage * 1000) + ' ms' : 'not recovered'}`),
           cause: fk === 'noM2' ? 'The client associated to the new AP but ignored the first message of the 4-way handshake. Typical causes: the client driver is still busy with the old AP or scanning, it is in power save and missed M1, it holds a stale PMK/PTK state, or a firmware bug in its roaming code. The AP gives up after its retries and deauthenticates with reason 15, forcing a full reconnect.' :
@@ -4254,8 +4480,8 @@ class WifiAnalyzer {
     }
     // high MCS failing downlink only (the client cannot demodulate: client antennas, MIMO placement, cable loss, SWR) or both ways
     const hiBoth = new Set();
-    const hiStat = (c) => { const M = c.mcsInfo; if (!M) return null;
-      const part = (L, f) => { const x = (L || []).filter(f), n = x.reduce((a, b) => a + b.n, 0), r = x.reduce((a, b) => a + b.r, 0); return { n, p: n ? r / n * 100 : null }; };
+    const hiStat = (c) => { const M = c.mcsInfo; if (!M) return null; const K = rk(M);
+      const part = (L, f) => { const x = (L || []).filter(f), n = x.reduce((a, b) => a + b.n, 0), r = x.reduce((a, b) => a + b[K], 0); return { n, p: n ? r / n * 100 : null }; };
       return { dH: part(M.down, (b) => b.nss > 0 && b.mcs >= 6), uH: part(M.up, (b) => b.nss > 0 && b.mcs >= 6) }; };
     const apHi = new Map();   // AP -> [eligible clients, clients failing downlink high MCS]
     for (const c of this.clients.values()) {
@@ -4264,22 +4490,23 @@ class WifiAnalyzer {
       const a = apHi.get(ap) || [0, 0]; a[0]++; if (st.dH.p >= 25) a[1]++; apHi.set(ap, a);
     }
     for (const c of this.clients.values()) {
-      const M = c.mcsInfo; if (!M) continue;
-      const part = (L, f) => { const x = (L || []).filter(f), n = x.reduce((a, b) => a + b.n, 0), r = x.reduce((a, b) => a + b.r, 0); return { n, p: n ? r / n * 100 : null }; };
+      const M = c.mcsInfo; if (!M) continue; const K = rk(M);
+      const part = (L, f) => { const x = (L || []).filter(f), n = x.reduce((a, b) => a + b.n, 0), r = x.reduce((a, b) => a + b[K], 0); return { n, p: n ? r / n * 100 : null }; };
       const dH = part(M.down, (b) => b.nss > 0 && b.mcs >= 6), uH = part(M.up, (b) => b.nss > 0 && b.mcs >= 6), dL = part(M.down, (b) => b.nss === 0 || b.mcs <= 3), uL = part(M.up, (b) => b.nss === 0 || b.mcs <= 3);
       if (dH.n < 60 || uH.n < 60) continue;
       const nm = cname(c.mac), ap = c.perAp && c.perAp[0] ? c.perAp[0] : null;
       const loOk = (x) => x.p === null || x.n < 20 || x.p < 12;
-      const ev = [`Downlink at MCS 6 and above: ${dH.p.toFixed(1)}% retried of ${dH.n.toLocaleString()} frames; at MCS 0-3: ${dL.p !== null ? dL.p.toFixed(1) + '% of ' + dL.n.toLocaleString() : 'no frames'}`, `Uplink at MCS 6 and above: ${uH.p.toFixed(1)}% retried of ${uH.n.toLocaleString()} frames; at MCS 0-3: ${uL.p !== null ? uL.p.toFixed(1) + '% of ' + uL.n.toLocaleString() : 'no frames'}`].concat(ap ? [`Mostly on ${ap.ap}`] : []);
+      const wd = K === 'f' ? 'failed attempts' : 'retried';
+      const ev = [`Downlink at MCS 6 and above: ${dH.p.toFixed(1)}% ${wd} of ${dH.n.toLocaleString()} frames; at MCS 0-3: ${dL.p !== null ? dL.p.toFixed(1) + '% of ' + dL.n.toLocaleString() : 'no frames'}`, `Uplink at MCS 6 and above: ${uH.p.toFixed(1)}% ${wd} of ${uH.n.toLocaleString()} frames; at MCS 0-3: ${uL.p !== null ? uL.p.toFixed(1) + '% of ' + uL.n.toLocaleString() : 'no frames'}`].concat(ap ? [`Mostly on ${ap.ap}`] : []).concat(K === 'f' ? ['Counted per attempt: an attempt failed when the same frame was sent again, at the rate of that attempt'] : []);
       const peers = ap && apHi.get(ap.bssid), apWide = !!(peers && peers[0] >= 3 && peers[1] - 1 >= 2 && peers[1] / peers[0] >= 0.5);
       if (peers && peers[0] > 1) ev.push(`Clients on this AP with the same downlink pattern: ${peers[1]} of ${peers[0]}`);
-      if (dH.p >= 25 && uH.p < 12 && dH.p - uH.p >= 15 && loOk(dL) && hiBoth.add(c.mac)) ctx.add({ sev: 'MEDIUM', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team', title: `${nm}: high MCS fails in the downlink (${dH.p.toFixed(0)}% retried) while the uplink works (${uH.p.toFixed(0)}%)`,
+      if (dH.p >= 25 && uH.p < 12 && dH.p - uH.p >= 15 && loOk(dL) && hiBoth.add(c.mac)) ctx.add({ sev: 'MEDIUM', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team', title: `${nm}: high MCS fails in the downlink (${dH.p.toFixed(0)}% ${K === 'f' ? 'failed' : 'retried'}) while the uplink works (${uH.p.toFixed(0)}%)`,
         summary: apWide
           ? 'The client receives low MCS frames fine but cannot demodulate many high MCS frames from the AP, while its own high MCS frames reach the AP. Several clients on the same AP show the same pattern, so the AP transmit side (antennas, cabling, feed) is also a suspect.'
           : 'The client receives low MCS frames fine but cannot demodulate many high MCS frames from the AP, while its own high MCS frames reach the AP. The client is the receiver in the downlink, so its receive chain is the first suspect: the AP usually has more antennas and better receive sensitivity, which is why the uplink still works.',
         affected: [c.mac].concat(ap ? [ap.bssid] : []), evidence: ev, cause: 'A missing, loose or wrong antenna on the client, MIMO antennas mounted too far apart, shadowed or badly oriented so the chains see very different SNR, cable or connector loss, a poor SWR on the client antenna feed, or interference near the client only.' + (apWide ? ' With several clients affected on one AP, also check the AP antennas and cabling.' : ''),
         fix: ['Check the client antennas: all ports connected, correct model and band, connectors tight, pigtails and cables undamaged.', 'Check MIMO antenna placement on the client (spacing, orientation, metal nearby) and compare signal per chain if the client shows it.', 'Measure the client antenna feed (SWR/return loss) if external antennas are used.', 'Compare with other clients on the same AP: if many show the same pattern, check the AP antennas and cabling.'], verify: ['Capture again after the fix and compare the downlink retries at MCS 6 and above.'], filter: `wlan.addr==${c.mac} && wlan.fc.type==2 && wlan.fc.retry==1`, times: [], rank: dH.n });
-      else if (dH.p >= 25 && uH.p >= 25 && loOk(dL) && loOk(uL) && hiBoth.add(c.mac)) ctx.add({ sev: 'MEDIUM', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team', title: `${nm}: high MCS fails in both directions (down ${dH.p.toFixed(0)}%, up ${uH.p.toFixed(0)}% retried) while low MCS works`,
+      else if (dH.p >= 25 && uH.p >= 25 && loOk(dL) && loOk(uL) && hiBoth.add(c.mac)) ctx.add({ sev: 'MEDIUM', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team', title: `${nm}: high MCS fails in both directions (down ${dH.p.toFixed(0)}%, up ${uH.p.toFixed(0)}% ${K === 'f' ? 'failed' : 'retried'}) while low MCS works`,
         summary: 'Both sides lose high MCS frames but not low MCS frames. The link margin is too small for the rates in use: the client antenna chain is badly degraded (very poor SWR, a missing antenna, heavy cable loss) so even the AP cannot decode its high MCS frames, or the link is near its range limit.',
         affected: [c.mac].concat(ap ? [ap.bssid] : []), evidence: ev, cause: 'Very poor SWR or heavy cable loss on the client antenna feed, missing or damaged client antennas, or the client near the edge of coverage; aggressive rate control makes it worse.' + (apWide ? ' Several clients on this AP fail high MCS downlink too, so check the AP antennas and cabling as well.' : ''),
         fix: ['Inspect and measure the client antenna feed (antennas, SWR/return loss, connectors, cable).', 'Check coverage at the client position.', 'Compare with other clients on the same AP to rule out the AP side.', 'Limit the highest MCS if they never succeed.'], verify: ['Capture again and compare retries at MCS 6 and above in both directions.'], filter: `wlan.addr==${c.mac} && wlan.fc.type==2`, times: [], rank: dH.n + uH.n });
@@ -4295,9 +4522,10 @@ class WifiAnalyzer {
           if (!L || tot < 300) continue;
           const R = rr / tot * 100;
           if (R < 20) continue;
-          const lo = L.filter((b) => b.nss === 0 || b.mcs <= 3), hi = L.filter((b) => b.nss > 0 && b.mcs >= 6);
-          const sumN = (x) => x.reduce((a, b) => a + b.n, 0), sumR = (x) => x.reduce((a, b) => a + b.r, 0);
+          const lo = L.filter((b) => b.nss === 0 || b.mcs <= 3), hi = L.filter((b) => b.nss > 0 && b.mcs >= 6), K = rk(M);
+          const sumN = (x) => x.reduce((a, b) => a + b.n, 0), sumR = (x) => x.reduce((a, b) => a + b[K], 0), sumF = (x) => x.reduce((a, b) => a + b.r, 0);
           const loN = sumN(lo), hiN = sumN(hi), loR = loN ? sumR(lo) / loN * 100 : null, hiR = hiN ? sumR(hi) / hiN * 100 : null;
+          const loFlag = loN ? sumF(lo) / loN * 100 : null, fallback = K === 'f' && loFlag !== null && loN >= 50 && loFlag >= 40 && loR < 12;
           const mcsAll = []; for (const b of L) if (b.nss > 0) for (let j = 0; j < Math.min(b.n, 300); j++) mcsAll.push(b.mcs);
           const mMed = median(mcsAll);
           const lvl = [];
@@ -4309,7 +4537,7 @@ class WifiAnalyzer {
           else if (hiN >= 50 && hiR >= 25 && (loR === null || loR < 12)) pattern = 'high';
           else if (mMed !== null && mMed <= 2) pattern = 'weak';
           else pattern = 'mixed';
-          hits.push({ c, dir, R: +R.toFixed(1), tot, rr, loR, hiR, loN, hiN, mMed, lv, pattern, L });
+          hits.push({ c, dir, R: +R.toFixed(1), tot, rr, loR, hiR, loN, hiN, mMed, lv, pattern, L, K, loFlag, fallback });
         }
       }
       hits.sort((a, b) => b.rr - a.rr);
@@ -4329,10 +4557,11 @@ class WifiAnalyzer {
         ctx.add({
           sev: h.R >= 40 ? 'HIGH' : 'MEDIUM', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team',
           title: `${nm}: ${h.R}% of ${h.dir === 'down' ? 'downlink' : 'uplink'} frames retried (${h.rr.toLocaleString()} of ${h.tot.toLocaleString()})${h.pattern === 'flat' ? ', also at the lowest MCS' : h.pattern === 'high' ? ', mainly at high MCS' : h.pattern === 'weak' ? ', at low MCS' : ''}`,
-          summary: `Every retried frame is sent again and takes airtime from all stations on the channel. ${TXT[h.pattern]}`,
+          summary: `Every retried frame is sent again and takes airtime from all stations on the channel. ${TXT[h.pattern]}${h.fallback ? ' The retries seen at low MCS are fallbacks: rate control resends the failed frame at a lower rate, where it gets through.' : ''}`,
           affected: [h.c.mac].concat(ap ? [ap.bssid] : []),
           evidence: [`${dl}: ${h.tot.toLocaleString()} data frames, ${h.rr.toLocaleString()} retried (${h.R}%)`,
-            `Retries at MCS 0-3 and legacy rates: ${h.loR !== null ? h.loR.toFixed(1) + '% of ' + h.loN.toLocaleString() + ' frames' : 'no frames'}; at MCS 6 and above: ${h.hiR !== null ? h.hiR.toFixed(1) + '% of ' + h.hiN.toLocaleString() + ' frames' : 'no frames'}; median MCS ${h.mMed ?? '-'}`,
+            `${h.K === 'f' ? 'Failed attempts (counted at the rate of each attempt)' : 'Retries'} at MCS 0-3 and legacy rates: ${h.loR !== null ? h.loR.toFixed(1) + '% of ' + h.loN.toLocaleString() + ' frames' : 'no frames'}; at MCS 6 and above: ${h.hiR !== null ? h.hiR.toFixed(1) + '% of ' + h.hiN.toLocaleString() + ' frames' : 'no frames'}; median MCS ${h.mMed ?? '-'}`,
+            ...(h.fallback ? [`${h.loFlag.toFixed(0)}% of the frames at MCS 0-3 carry the retry flag but only ${h.loR.toFixed(0)}% of those attempts failed: they are rate fallbacks of frames that failed at a higher MCS, not a low-MCS problem`] : []),
             `Most retried rates: ${worst.map((b) => `${rn(b)} ${b.r.toLocaleString()} of ${b.n.toLocaleString()} (${b.retry}%)`).join(', ') || '-'}`,
             `Transmitter level at the capture adapter: ${h.lv !== null ? h.lv + ' dBm' : 'not measured'}${ap ? `; mostly on ${ap.ap}` : ''}`],
           cause: h.pattern === 'flat' ? 'When even the most robust rates fail, the receiver does not get a clean frame regardless of modulation: co-channel or non-Wi-Fi interference, hidden stations transmitting at the same time, a busy channel, or a faulty antenna, cable or radio on the receiving side.'
@@ -4361,7 +4590,8 @@ class WifiAnalyzer {
       const nm = cname(c.mac);
       const ev = [], why = [], kinds = new Set();
       let sev = null;
-      const fmtN = (o) => Object.entries(o || {}).map(([k, v]) => `${k}SS ${v.share}% of frames (retries ${v.retry}%, median MCS ${v.mcsMed})`).join(', ');
+      const KF = M.attOk ? 'fail' : 'retry', kw = M.attOk ? 'failed attempts' : 'retries';
+      const fmtN = (o) => Object.entries(o || {}).map(([k, v]) => `${k}SS ${v.share}% of frames (${kw} ${v[KF]}%, median MCS ${v.mcsMed})`).join(', ');
       for (const dir of ['down', 'up']) {
         const N = M[dir + 'Nss'] || {}, tot = M[dir + 'Total'];
         if (tot < 300 || M.expected < 2) continue;
@@ -4373,10 +4603,10 @@ class WifiAnalyzer {
           ev.push(`${dl}: ${fmtN(N)}`);
         }
         const multi = Object.entries(N).filter(([k]) => +k >= 2);
-        const mN = multi.reduce((a, [, v]) => a + v.n, 0), mR = multi.reduce((a, [, v]) => a + v.n * v.retry / 100, 0);
-        if (one && one.n >= 50 && mN >= 50 && mR / mN * 100 - one.retry >= 15) {
+        const mN = multi.reduce((a, [, v]) => a + v.n, 0), mR = multi.reduce((a, [, v]) => a + v.n * v[KF] / 100, 0);
+        if (one && one.n >= 50 && mN >= 50 && mR / mN * 100 - one[KF] >= 15) {
           sev = 'MEDIUM'; kinds.add('multi');
-          why.push(`multi-stream ${dl} frames are retried ${(mR / mN * 100).toFixed(0)}% of the time against ${one.retry}% for single-stream frames`);
+          why.push(`multi-stream ${dl} frames ${M.attOk ? 'fail' : 'are retried'} ${(mR / mN * 100).toFixed(0)}% of the time against ${one[KF]}% for single-stream frames`);
           if (!ev.some((x) => x.startsWith(dl))) ev.push(`${dl}: ${fmtN(N)}`);
         }
       }
@@ -4472,9 +4702,14 @@ class WifiAnalyzer {
       if (T.rts < 200) continue;
       const miss = T.rts - T.ans, pct = miss / T.rts * 100; if (pct < 10) continue;
       const nm = this.aps.has(ta) ? this.label(ta) : cname(ta);
-      ctx.add({ sev: pct >= 25 ? 'MEDIUM' : 'LOW', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team', title: `${pct.toFixed(0)}% of RTS frames from ${nm} get no CTS (${miss.toLocaleString()} of ${T.rts.toLocaleString()}, channel ${T.ch})`,
+      const raTop = T.ras ? Array.from(T.ras).sort((a, b) => b[1] - a[1])[0] : null, raM = raTop ? raTop[0] : null;
+      const raLv = raM ? (this.aps.has(raM) ? (W.aps.find((a) => a.bssid === raM) || {}).rssiMed : (W.clients.find((c) => c.mac === raM) || {}).upRssi) : null;
+      const raLoss = raM ? (W.clients.find((c) => c.mac === raM) || {}).capLoss : null;
+      const weak = (raLv !== null && raLv !== undefined && raLv < -78) || (raLoss && Math.max(raLoss.down || 0, raLoss.up || 0) >= 10) || !this.steady.has(T.ch);
+      ctx.add({ sev: weak ? 'LOW' : pct >= 25 ? 'MEDIUM' : 'LOW', area: 'air', domain: 'Wi-Fi RF', owner: 'Wi-Fi team', title: `${pct.toFixed(0)}% of RTS frames from ${nm} get no CTS (${miss.toLocaleString()} of ${T.rts.toLocaleString()}, channel ${T.ch})`,
         summary: 'An RTS without a CTS means the receiver did not hear the RTS or could not answer: a collision, a hidden station, a weak link or a busy receiver. Each attempt costs airtime and delays the data.',
-        affected: [ta], evidence: [`${T.rts.toLocaleString()} RTS sent, ${T.ans.toLocaleString()} answered by a CTS within 2 ms`], cause: 'Collisions with hidden stations or co-channel neighbours, interference, or the receiver being out of range.',
+        affected: [ta], evidence: [`${T.rts.toLocaleString()} RTS sent, ${T.ans.toLocaleString()} answered by a CTS within 2 ms`].concat(raM ? [`Most RTS go to ${this.aps.has(raM) ? this.label(raM) : cname(raM)}${raLv !== null && raLv !== undefined ? `, heard at ${raLv} dBm by the capture adapter` : ''}`] : [],
+          weak ? ['The station that should answer is weak, partly missed or on a scanned channel at the capture adapter: part of the missing CTS frames can simply be CTS the adapter did not hear'] : []), cause: 'Collisions with hidden stations or co-channel neighbours, interference, or the receiver being out of range.',
         fix: ['Check co-channel neighbours and hidden stations on this channel.', 'Review the RTS threshold: RTS for every frame adds overhead when the channel is clean.'], verify: [], filter: `wlan.fc.type_subtype==0x1b && wlan.ta==${ta}`, times: [], rank: miss });
     }
     for (const ch of W.channels) {
@@ -4511,10 +4746,77 @@ class WifiAnalyzer {
     }
     // channel coverage
     const cov = W.coverage;
-    for (const h of cov.hopping) ctx.add({ sev: 'LOW', area: 'capture', domain: 'Capture setup', owner: 'Whoever made the capture',
-      title: `Adapter ${h.id} hopped across channels ${h.chs.join(', ')}: roam timing is unreliable`, summary: 'A hopping adapter listens to one channel at a time and misses everything on the others while it is away, so roams, outages and retries on those channels are incomplete.',
-      affected: [], evidence: [`Frames from interface ${h.id} were captured on channels ${h.chs.join(', ')}`], cause: 'Channel hopping (scan mode) instead of fixed channels.',
-      fix: ['Use one adapter fixed on each channel the clients use (see the capture plan finding), and merge the captures into one pcapng.'], verify: [], filter: `frame.interface_id==${h.id}`, times: [], rank: 1 });
+    for (const h of cov.hopping) {
+      const wi = W.ifaces.find((x) => x.id === h.id) || {}, sc = wi.scan || {}, itf = (this.ctx.ifaceInfo || [])[h.id] || {};
+      const shares = Object.entries(sc.share || {}).sort((a, b) => b[1] - a[1]);
+      const unc = W.roams.filter((r) => r.uncertain && r.heardPct < 70).length;
+      ctx.add({ sev: 'LOW', area: 'capture', domain: 'Capture setup', owner: 'Whoever made the capture',
+        title: `Capture adapter ${h.id} was scanning ${h.chs.length} channels${sc.dwellMs ? ` (about ${sc.dwellMs} ms per channel)` : ''}: frames sent while it listened elsewhere are missing`,
+        summary: `A scanning (channel hopping) adapter hears one channel at a time, so it misses everything sent on the other channels while it is away. Gaps, unanswered frames and incomplete handshakes on those channels are expected and are not network faults. PcapTriage marks roam outages it could not measure as uncertain${unc ? ` (${plural(unc, 'roam')} here)` : ''} and counts retries and capture loss only from the frames that were heard.`,
+        affected: [], evidence: [`Interface ${h.id}${itf.name ? ` (${itf.name}${itf.desc ? ', ' + itf.desc : ''})` : ''} captured on channels ${h.chs.join(', ')}`,
+          sc.switches ? `${sc.switches.toLocaleString()} channel switches, ${sc.perSec} per second${sc.cycleMs ? `, back on the same channel about every ${sc.cycleMs} ms` : ''}` : null,
+          shares.length ? `Time spent listening per channel: ${shares.slice(0, 12).map(([c, p]) => `ch ${c} ${p}%`).join(', ')}` : null].filter(Boolean),
+        cause: 'The adapter was in scan or hopping mode instead of on a fixed channel (common with Kismet, airodump-ng, Airtool or Wireshark channel hopping).',
+        fix: ['For roaming, retry and outage analysis, lock one adapter to each channel the clients use (see the capture plan) and merge the captures into one pcapng.', 'Keep a scanning capture for discovery only: which APs, clients and channels exist.'],
+        verify: [], filter: `frame.interface_id==${h.id}`, times: [], rank: 1 });
+    }
+    // clients that scan often while connected: every off-channel scan pauses data for tens to hundreds of ms
+    for (const c of W.clients) {
+      const P = c.probeScan; if (!P || P.bursts < 6 || !c.frames || c.frames < 300) continue;
+      const span = (c.last ?? 0) - (c.first ?? 0); if (span < 60) continue;
+      const busy = P.burstList.filter((b) => b.t >= (c.first ?? 0) && b.t <= (c.last ?? 0));
+      const per = busy.length / (span / 60); if (busy.length < 6 || per < 2) continue;
+      const chs = Array.from(new Set(busy.flatMap((b) => b.chs))).filter(Boolean).sort((a, b) => a - b);
+      ctx.add({ sev: per >= 6 ? 'MEDIUM' : 'LOW', area: 'roam', domain: 'Wi-Fi client', owner: 'Endpoint team',
+        title: `${cname(c.mac)} scans while connected: ${busy.length} probe bursts in ${Math.round(span / 60)} min (about ${per.toFixed(1)} per minute)`,
+        summary: 'A client that sends probe requests while it is associated leaves its channel to listen on others. Data to and from it stops for the time it is away, which shows up as jitter, retries and short outages for real-time traffic (voice, AGV control, telemetry). Frequent scanning usually means the client is unhappy with its current AP or is configured to scan in the background.',
+        affected: [c.mac], evidence: [`Probe bursts every ${P.every ?? '-'} s on median, ${P.total.toLocaleString()} probe requests in total`, chs.length ? `Probes captured on channels ${chs.join(', ')} (only channels the capture covered are visible)` : 'Probes seen on the captured channels only',
+          `Level at the capture adapter ${c.upRssi ?? '-'} dBm, ${c.retryPct}% retries`],
+        cause: 'Weak or fluctuating signal near the roaming threshold, an aggressive roaming or background-scan setting in the driver, missing 802.11k neighbor reports (so the client has to scan to find candidates), or an application asking for scans (location services, Wi-Fi lists).',
+        fix: ['Check the signal at the client position: a client between two cells scans constantly.', 'Offer 802.11k neighbor reports so the client can scan only the right channels.', 'Lower the roaming aggressiveness or background scan interval in the client driver for fixed or real-time devices (AGVs, scanners, phones on calls).', 'Use a capture adapter on each channel to see probes on all channels.'],
+        verify: [], filter: `wlan.fc.type_subtype==0x04 && wlan.sa==${c.mac}`, times: busy.slice(0, 20).map((b) => b.t + ctx.firstTs), rank: per });
+    }
+    // local decryption
+    if (W.decrypt) {
+      const D = W.decrypt;
+      if (D.wrong.length) ctx.add({ sev: 'LOW', area: 'capture', domain: 'Capture setup', owner: 'Whoever made the capture', title: `The passphrase does not match ${D.wrong.slice(0, 4).join(', ')}${D.wrong.length > 4 ? ' and more' : ''}`,
+        summary: 'The key derived from the passphrase did not reproduce the integrity code (MIC) of the 4-way handshake, so the passphrase or the SSID it was combined with is wrong for these networks. Nothing was decrypted for them.',
+        affected: [], evidence: [`${plural(D.badMic, 'handshake message')} checked without a match`], cause: 'Wrong passphrase, a passphrase given for another SSID, or a network that uses SAE (WPA3), FT-PSK or 802.1X.', fix: ['Enter the passphrase as pass or pass:SSID; for several networks enter one per line.'], verify: [], filter: 'eapol', times: [], rank: 1 });
+      ctx.add({ sev: 'INFO', area: 'capture', domain: 'Capture setup', owner: 'Whoever made the capture', title: D.frames ? `Decrypted ${D.frames.toLocaleString()} 802.11 data frames on this device (${plural(D.handshakes, 'handshake')}${D.ok.length ? ', ' + D.ok.join(', ') : ''})` : 'No 802.11 data frames could be decrypted',
+        summary: D.frames ? 'The passphrase was checked against the integrity code of each 4-way handshake before it was used. Decrypted frames are analysed like a wired capture (TCP, DNS, DHCP, VoIP and so on), and 802.11 retries of a frame that was already delivered are counted once, so TCP retransmissions are real end-to-end retransmissions.' : 'Decryption needs the passphrase and the 4-way handshake of each client in the capture: start the capture before the client connects, or reconnect it while capturing.',
+        affected: [], evidence: [`${D.frames.toLocaleString()} frames decrypted, ${D.noKey.toLocaleString()} encrypted frames without a key (handshake not captured)`, D.gtks ? `${plural(D.gtks, 'group key')} recovered for broadcast and multicast frames` : 'No group key recovered (message 3 of the handshake not captured)', `${D.macDup.toLocaleString()} 802.11 retries of frames already delivered were not passed to the IP analysis`]
+          .concat(D.unsupported ? [`${plural(D.unsupported, 'handshake')} with an AKM-defined key (SAE, OWE or FT) cannot be decrypted from a passphrase`] : []).concat(D.tkip ? [`${plural(D.tkip, 'handshake')} use TKIP (WPA1), not supported`] : []),
+        cause: '', fix: [], verify: [], filter: '', times: [], rank: 0 });
+    }
+    // TCP retransmissions against what Wi-Fi was doing at that moment (decrypted captures)
+    for (const c of W.clients) {
+      const T = c.tcp; if (!T || T.retrans < 20 || T.pct < 0.5) continue;
+      const parts = [['during roams', T.duringRoams], ['while 802.11 retries were high', T.duringWifiRetries], ['while Wi-Fi was clean', T.whileWifiClean]].sort((a, b) => b[1] - a[1]);
+      const top = parts[0][0], share = (x) => Math.round(x / T.retrans * 100);
+      ctx.add({ sev: T.pct >= 3 ? 'MEDIUM' : 'LOW', area: 'wifi', domain: top === 'while Wi-Fi was clean' ? 'Network' : 'Wi-Fi RF', owner: top === 'while Wi-Fi was clean' ? 'Network team / application owner' : 'Wi-Fi team',
+        title: `${cname(c.mac)}: ${T.retrans.toLocaleString()} TCP retransmissions (${T.pct}% of segments), mostly ${top}`,
+        summary: top === 'during roams' ? 'TCP lost segments while the client changed AP: the roam outage was long enough for TCP to time out and resend.' : top === 'while 802.11 retries were high' ? 'TCP retransmissions line up with periods of heavy 802.11 retries: frames were dropped after the 802.11 retry limit, or delayed so long that TCP resent them.' : 'Wi-Fi delivered these frames without trouble when TCP resent them, so the loss is not on the radio link: look beyond the AP (switching, WAN, firewall, server) or at the client and server stacks.',
+        affected: [c.mac], evidence: parts.map(([k, v]) => `${v.toLocaleString()} (${share(v)}%) ${k}`).concat([`${T.segments.toLocaleString()} decrypted TCP segments for this client`]),
+        cause: top === 'during roams' ? 'Slow roams (full 802.1X, scanning, missing 802.11r/OKC) or failed roams.' : top === 'while 802.11 retries were high' ? 'Interference, weak signal, a client antenna problem or aggressive rate control on this link.' : 'Packet loss or congestion upstream of the AP, or a slow or overloaded server.',
+        fix: top === 'while Wi-Fi was clean' ? ['Capture on the wired side of the AP at the same time to find where segments are lost.', 'Check interface errors and drops on the AP uplink and the path to the server.'] : ['See the roaming and retry findings for this client.', 'Compare the retry timeline with these retransmissions (hover the chart).'],
+        verify: [], filter: `tcp.analysis.retransmission && wlan.addr==${c.mac}`, times: [], rank: T.retrans });
+    }
+    // frames the capture adapter missed (beacons that should have been there, sequence numbers that never showed up)
+    {
+      const apMiss = W.aps.filter((a) => a.beaconRx !== null && a.beaconRx < 85 && this.steady.has(a.ch));
+      const clMiss = W.clients.filter((c) => c.capLoss && Math.max(c.capLoss.down || 0, c.capLoss.up || 0) >= 10);
+      if (apMiss.length || clMiss.length) {
+        ctx.add({ sev: 'LOW', area: 'capture', domain: 'Capture setup', owner: 'Whoever made the capture',
+          title: `The capture adapter missed frames: ${[apMiss.length ? plural(apMiss.length, 'AP') + ' with under 85% of beacons heard' : '', clMiss.length ? plural(clMiss.length, 'client') + ' with 10% or more frames missing' : ''].filter(Boolean).join(', ')}`,
+          summary: 'Beacons arrive at a fixed interval and data frames carry sequence numbers, so the frames a capture should contain can be counted. Frames the adapter did not hear are a property of the capture, not of the network: they were usually received fine by the AP or client. Missing frames make gaps, unanswered RTS and handshake messages look worse than they were.',
+          affected: apMiss.map((a) => a.bssid).concat(clMiss.map((c) => c.mac)).slice(0, 40),
+          evidence: apMiss.slice(0, 8).map((a) => `${a.label} (ch ${a.ch}): ${a.beaconRx}% of beacons heard, median level ${a.rssiMed ?? '-'} dBm at the adapter`)
+            .concat(clMiss.slice(0, 8).map((c) => `${cname(c.mac)}: about ${c.capLoss.down ?? '-'}% of downlink and ${c.capLoss.up ?? '-'}% of uplink data frames never seen, level ${c.upRssi ?? '-'} dBm at the adapter`)),
+          cause: 'The adapter is far from these stations or behind an obstacle, its antenna or monitor-mode driver is weak, it is overloaded (USB 2 hubs, busy capture host), it hears a stronger overlapping transmission, or it was scanning.',
+          fix: ['Place the capture adapter near the client or AP under test, on a fixed channel.', 'Use a monitor-mode adapter with good receive sensitivity and USB 3, and avoid power saving on the capture host.', 'Treat outages, unanswered frames and Block Ack holes for these stations as uncertain.'],
+          verify: [], filter: '', times: [], rank: 1 });
+      }
+    }
     for (const c of this.clients.values()) {
       if (!c.cov || c.cov.complete) continue;
       const rs = c.roams || [], un = c.unseen || [];
@@ -4551,6 +4853,328 @@ function cov2(c) {
   return out;
 }
 function lowerBound(a, x) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < x) lo = m + 1; else hi = m; } return lo; }
+
+// ---------------------------------------------------------------- client capabilities
+// Full decode of the elements a station sends in its (re)association request, or in a probe request when no
+// association was captured. Output is plain JSON for the client page and the capabilities download.
+
+const CIPHER = { 1: 'WEP-40', 2: 'TKIP', 4: 'CCMP-128', 5: 'WEP-104', 6: 'BIP-CMAC-128', 8: 'GCMP-128', 9: 'GCMP-256', 10: 'CCMP-256', 11: 'BIP-GMAC-128', 12: 'BIP-GMAC-256', 13: 'BIP-CMAC-256' };
+const VENDOR_IE = { '00:17:f2': 'Apple', '00:10:18': 'Broadcom', '00:90:4c': 'Broadcom (Epigram)', '00:03:7f': 'Qualcomm Atheros', '8c:fd:f0': 'Qualcomm', '00:17:35': 'Intel', '00:0c:e7': 'MediaTek', '00:0c:43': 'Ralink / MediaTek',
+  '00:e0:4c': 'Realtek', '00:40:96': 'Cisco', '00:0b:86': 'Aruba', '00:26:86': 'Quantenna', '00:00:f0': 'Samsung', '00:13:92': 'Ruckus', '00:50:f2': 'Microsoft (WMM/WPS)', '50:6f:9a': 'Wi-Fi Alliance' };
+const EXTCAP = { 2: 'Extended channel switching', 19: 'BSS transition (802.11v)', 31: 'Interworking (802.11u)', 32: 'QoS Map', 46: 'WNM notification', 62: 'Operating mode notification', 70: 'FTM responder', 71: 'FTM initiator', 77: 'TWT requester', 78: 'TWT responder' };
+const bitAt = (b, o, k) => (b[o + (k >> 3)] >> (k & 7)) & 1;
+const oui3 = (b, o) => [b[o], b[o + 1], b[o + 2]].map((x) => x.toString(16).padStart(2, '0')).join(':');
+function mcsMapStreams(m, kind) {
+  const out = [];
+  for (let s = 0; s < 8; s++) {
+    const v = (m >> (2 * s)) & 3;
+    if (v === 3) continue;
+    out.push({ ss: s + 1, maxMcs: kind === 'he' ? [7, 9, 11][v] : [7, 8, 9][v] });
+  }
+  return out;
+}
+function bandsOfOpClass(c) { return c >= 81 && c <= 84 ? '2.4 GHz' : c >= 115 && c <= 130 ? '5 GHz' : c >= 131 && c <= 137 ? '6 GHz' : c === 180 ? '60 GHz' : null; }
+
+function decodeCaps(b, o, end, fixed) {
+  const d = { vendors: [] };
+  if (fixed) {
+    const ci = le16(b, fixed);
+    d.capInfo = { privacy: !!(ci & 0x10), shortPreamble: !!(ci & 0x20), spectrumMgmt: !!(ci & 0x100), qos: !!(ci & 0x200), shortSlot: !!(ci & 0x400), radioMeasurement: !!(ci & 0x1000) };
+    d.listenInterval = le16(b, fixed + 2);
+  }
+  const vend = new Set();
+  let p = o;
+  while (p + 2 <= end) {
+    const id = b[p], l = b[p + 1], v = p + 2;
+    if (v + l > end) break;
+    try {
+      if (id === 0) d.ssid = l ? new TextDecoder().decode(b.subarray(v, v + l)).replace(/\0+$/, '') : '';
+      else if (id === 1 || id === 50) {
+        if (!d.rates) d.rates = { supported: [], basic: [] };
+        for (let i = 0; i < l; i++) { const x = b[v + i], r = (x & 0x7f) / 2; if ((x & 0x7f) === 127) continue; d.rates.supported.push(r); if (x & 0x80) d.rates.basic.push(r); }
+      } else if (id === 33 && l >= 2) d.power = { minDbm: (b[v] << 24) >> 24, maxDbm: (b[v + 1] << 24) >> 24 };
+      else if (id === 36) { d.channels = []; for (let i = 0; i + 1 < l; i += 2) d.channels.push(b[v + i + 1] > 1 ? `${b[v + i]}-${b[v + i] + (b[v + i] > 14 ? 4 : 1) * (b[v + i + 1] - 1)}` : String(b[v + i])); }
+      else if (id === 59 && l >= 1) { const cl = []; for (let i = 0; i < l; i++) { if (b[v + i] === 130 || b[v + i] === 0) break; cl.push(b[v + i]); } d.opClasses = cl; d.bands = Array.from(new Set(cl.map(bandsOfOpClass).filter(Boolean))); }
+      else if (id === 45 && l >= 26) {
+        const ci = le16(b, v); let n = 0; for (let i = 0; i < 4; i++) if (b[v + 3 + i]) n++;
+        d.ht = { streams: n, width40: !!(ci & 2), sgi20: !!(ci & 0x20), sgi40: !!(ci & 0x40), ldpc: !!(ci & 1), txStbc: !!(ci & 0x80), rxStbc: (ci >> 8) & 3, smps: ['static', 'dynamic', 'reserved', 'disabled'][(ci >> 2) & 3], maxAmsdu: ci & 0x800 ? 7935 : 3839, ampduMaxKB: Math.round((1 << (13 + (b[v + 2] & 3))) / 1024) };
+      } else if (id === 191 && l >= 12) {
+        const ci = b[v] | (b[v + 1] << 8) | (b[v + 2] << 16) | (b[v + 3] << 24);
+        const ss = mcsMapStreams(le16(b, v + 4), 'vht');
+        d.vht = { streams: ss.length, rxMcs: ss, widths: ['80 MHz', '160 MHz', '160 and 80+80 MHz', 'reserved'][(ci >> 2) & 3], maxMpdu: [3895, 7991, 11454, 0][ci & 3], ldpc: !!(ci & 0x10), sgi80: !!(ci & 0x20), sgi160: !!(ci & 0x40), txStbc: !!(ci & 0x80),
+          suBeamformer: !!(ci & 0x800), suBeamformee: !!(ci & 0x1000), beamformeeSts: ((ci >> 13) & 7) + 1, soundingDims: ((ci >> 16) & 7) + 1, muBeamformer: !!(ci & 0x80000), muBeamformee: !!(ci & 0x100000) };
+      } else if (id === 54 && l >= 3) d.ft = { mdid: le16(b, v).toString(16).padStart(4, '0'), overDs: !!(b[v + 2] & 1) };
+      else if (id === 70 && l >= 2) d.rm = { linkMeasurement: !!(b[v] & 1), neighborReport: !!(b[v] & 2), beaconPassive: !!(b[v] & 0x10), beaconActive: !!(b[v] & 0x20), beaconTable: !!(b[v] & 0x40), channelLoad: !!(b[v + 1] & 2), lci: !!(b[v + 1] & 0x10) };
+      else if (id === 127) { d.ext = []; for (const k of Object.keys(EXTCAP)) if (+k < l * 8 && bitAt(b, v, +k)) d.ext.push(EXTCAP[k]); }
+      else if (id === 48 && l >= 2) {
+        const r = { version: le16(b, v), pairwise: [], akm: [] }; let q = v + 2; const e = v + l;
+        if (q + 4 <= e) { r.group = b[q + 3] in CIPHER && oui3(b, q) === '00:0f:ac' ? CIPHER[b[q + 3]] : oui3(b, q) + '-' + b[q + 3]; q += 4; }
+        if (q + 2 <= e) { const n = le16(b, q); q += 2; for (let i = 0; i < n && q + 4 <= e; i++, q += 4) r.pairwise.push(CIPHER[b[q + 3]] || 'type ' + b[q + 3]); }
+        if (q + 2 <= e) { const n = le16(b, q); q += 2; for (let i = 0; i < n && q + 4 <= e; i++, q += 4) r.akm.push(oui3(b, q) === '00:0f:ac' ? AKM[b[q + 3]] || 'AKM ' + b[q + 3] : oui3(b, q) + '-' + b[q + 3]); }
+        if (q + 2 <= e) { const c = le16(b, q); r.pmfCapable = !!(c & 0x80); r.pmfRequired = !!(c & 0x40); r.preauth = !!(c & 1); q += 2; }
+        if (q + 2 <= e) { r.pmkids = le16(b, q); q += 2 + 16 * r.pmkids; }
+        if (q + 4 <= e) r.groupMgmt = CIPHER[b[q + 3]] || 'type ' + b[q + 3];
+        d.rsn = r;
+      } else if (id === 255 && l >= 1) {
+        const ext = b[v];
+        if (ext === 35 && l >= 20) {
+          const P = v + 7, ss = mcsMapStreams(le16(b, v + 18), 'he'), ws = [];
+          if (bitAt(b, P, 1)) ws.push('40 MHz in 2.4 GHz'); if (bitAt(b, P, 2)) ws.push('40 and 80 MHz in 5/6 GHz'); if (bitAt(b, P, 3)) ws.push('160 MHz in 5/6 GHz'); if (bitAt(b, P, 4)) ws.push('80+80 MHz');
+          if (!ws.length) ws.push('20 MHz only');
+          d.he = { streams: ss.length, rxMcs: ss, widths: ws, ldpc: !!bitAt(b, P, 13), fullBwUlMuMimo: !!bitAt(b, P, 22), suBeamformer: !!bitAt(b, P, 31), suBeamformee: !!bitAt(b, P, 32), muBeamformer: !!bitAt(b, P, 33),
+            twtRequester: !!bitAt(b, v + 1, 1), twtResponder: !!bitAt(b, v + 1, 2), broadcastTwt: !!bitAt(b, v + 1, 20), omControl: !!bitAt(b, v + 1, 25) };
+        } else if (ext === 59) d.he6g = true;
+        else if (ext === 108 && l >= 12) { const P = v + 3; d.eht = { w320: !!bitAt(b, P, 1), suBeamformer: !!bitAt(b, P, 5), suBeamformee: !!bitAt(b, P, 6) }; }
+        else if (ext === 152 || ext === 151) d.uhr = true;
+        else if (ext === 107 && l >= 10 && (le16(b, v + 1) & 7) === 0) {
+          const ciLen = b[v + 3], links = [];
+          for (let q = v + 3 + ciLen; q + 2 <= v + l;) { const sid = b[q], sl = b[q + 1]; if (sid === 0 && sl >= 2) links.push(le16(b, q + 2) & 15); q += 2 + sl; }
+          d.mlo = { mldAddress: mac(b, v + 4), links: links.length, linkIds: links };
+        }
+      } else if (id === 221 && l >= 4) {
+        const ou = oui3(b, v), t = b[v + 3];
+        if (ou === '00:50:f2' && t === 2 && l >= 7 && b[v + 4] === 0) { const q = b[v + 6]; d.wmm = { uapsd: ['VO', 'VI', 'BK', 'BE'].filter((x, i) => q & (1 << i)) }; }
+        else if (ou === '00:50:f2' && t === 4) {
+          const w = {};
+          for (let q = v + 4; q + 4 <= v + l;) { const ty = (b[q] << 8) | b[q + 1], ln = (b[q + 2] << 8) | b[q + 3], val = () => ascii(b, q + 4, Math.min(ln, v + l - q - 4)).replace(/\0.*$/, '').trim(); if (ty === 0x1011) w.deviceName = val(); else if (ty === 0x1021) w.manufacturer = val(); else if (ty === 0x1023) w.model = val(); else if (ty === 0x1024) w.modelNumber = val(); q += 4 + ln; }
+          if (Object.keys(w).length) d.wps = w;
+        } else if (ou === '50:6f:9a' && t === 0x16) {
+          const m = { cellular: null, oce: false };
+          for (let q = v + 4; q + 2 <= v + l;) { const ai = b[q], al = b[q + 1]; if (ai === 3 && al >= 1) m.cellular = { 1: 'available', 2: 'not available', 3: 'not capable' }[b[q + 2]] || null; if (ai === 101) m.oce = true; q += 2 + al; }
+          d.mbo = m;
+        } else if (ou === '50:6f:9a' && t === 0x10 && l >= 5) d.hs20 = { release: ((b[v + 4] >> 4) & 15) + 1 };
+        if (VENDOR_IE[ou] && ou !== '00:50:f2' && ou !== '50:6f:9a') vend.add(VENDOR_IE[ou]); else if (!VENDOR_IE[ou]) vend.add(vendor(ou + ':00:00:00') || ou);
+      }
+    } catch (e) { /* truncated element */ }
+    p = v + l;
+  }
+  d.vendors = Array.from(vend).filter((x) => x && x !== 'unknown' && x !== 'locally administered');
+  return d;
+}
+
+// one-line summaries per area, also used by the text download
+function capsSummary(d, ap) {
+  const L = [];
+  const gen = d.uhr ? 'Wi-Fi 8 (802.11bn draft)' : d.eht ? 'Wi-Fi 7 (802.11be)' : d.he ? 'Wi-Fi 6' + (d.he6g ? 'E' : '') + ' (802.11ax)' : d.vht ? 'Wi-Fi 5 (802.11ac)' : d.ht ? 'Wi-Fi 4 (802.11n)' : 'legacy (802.11a/b/g)';
+  const ss = Math.max(d.he ? d.he.streams : 0, d.vht ? d.vht.streams : 0, d.ht ? d.ht.streams : 0) || 1;
+  L.push(['Generation', gen]);
+  L.push(['Spatial streams', String(ss)]);
+  const wv = Math.max(20, d.ht && d.ht.width40 ? 40 : 20, d.vht ? (/160/.test(d.vht.widths) ? 160 : 80) : 0,
+    d.he ? Math.max(...d.he.widths.map((x) => (/160/.test(x) ? 160 : /80/.test(x) ? 80 : /40/.test(x) ? 40 : 20))) : 0, d.eht && d.eht.w320 ? 320 : 0);
+  const w = wv + ' MHz';
+  L.push(['Widest channel', w]);
+  if (d.bands && d.bands.length) L.push(['Bands', d.bands.join(', ')]);
+  if (ap) {
+    const apSs = ap.nss || 1, apW = ap.width || 20, cw = parseInt(w, 10);
+    L.push(['With this AP', `${Math.min(ss, apSs)} stream${Math.min(ss, apSs) > 1 ? 's' : ''} at up to ${Math.min(apW, cw)} MHz (AP: ${apSs} streams, ${apW} MHz)`]);
+  }
+  return L;
+}
+
+// ---------------------------------------------------------------- crypto for local WPA2/WPA3-transition PSK decryption
+// Pure JavaScript, synchronous, no dependencies: SHA-1, SHA-256, HMAC, PBKDF2, AES-128 (encrypt and decrypt),
+// AES-CMAC, AES key unwrap (RFC 3394) and CCMP-128 (AES-CCM, 8-byte MIC). Keys never leave this device.
+
+const rotl = (x, n) => (x << n) | (x >>> (32 - n));
+function sha1(m) {
+  const ml = m.length, nb = ((ml + 8) >> 6) + 1 << 6, b = new Uint8Array(nb);
+  b.set(m); b[ml] = 0x80;
+  const bits = ml * 8, dv = new DataView(b.buffer);
+  dv.setUint32(nb - 4, bits >>> 0); dv.setUint32(nb - 8, Math.floor(bits / 4294967296));
+  let h0 = 0x67452301, h1 = 0xefcdab89, h2 = 0x98badcfe, h3 = 0x10325476, h4 = 0xc3d2e1f0;
+  const w = new Int32Array(80);
+  for (let o = 0; o < nb; o += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getInt32(o + i * 4);
+    for (let i = 16; i < 80; i++) w[i] = rotl(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 1);
+    let a = h0, bb = h1, c = h2, d = h3, e = h4;
+    for (let i = 0; i < 80; i++) {
+      const f = i < 20 ? (bb & c) | (~bb & d) : i < 40 ? bb ^ c ^ d : i < 60 ? (bb & c) | (bb & d) | (c & d) : bb ^ c ^ d;
+      const k = i < 20 ? 0x5a827999 : i < 40 ? 0x6ed9eba1 : i < 60 ? 0x8f1bbcdc : 0xca62c1d6;
+      const t = (rotl(a, 5) + f + e + k + w[i]) | 0;
+      e = d; d = c; c = rotl(bb, 30); bb = a; a = t;
+    }
+    h0 = (h0 + a) | 0; h1 = (h1 + bb) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0; h4 = (h4 + e) | 0;
+  }
+  const out = new Uint8Array(20), ov = new DataView(out.buffer);
+  [h0, h1, h2, h3, h4].forEach((h, i) => ov.setInt32(i * 4, h));
+  return out;
+}
+const K256 = new Int32Array([0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]);
+function sha256(m) {
+  const ml = m.length, nb = ((ml + 8) >> 6) + 1 << 6, b = new Uint8Array(nb);
+  b.set(m); b[ml] = 0x80;
+  const bits = ml * 8, dv = new DataView(b.buffer);
+  dv.setUint32(nb - 4, bits >>> 0); dv.setUint32(nb - 8, Math.floor(bits / 4294967296));
+  const H = new Int32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]), w = new Int32Array(64);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let o = 0; o < nb; o += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getInt32(o + i * 4);
+    for (let i = 16; i < 64; i++) { const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3), s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10); w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0; }
+    let [a, bb, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25), ch = (e & f) ^ (~e & g), t1 = (h + S1 + ch + K256[i] + w[i]) | 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22), mj = (a & bb) ^ (a & c) ^ (bb & c), t2 = (S0 + mj) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = bb; bb = a; a = (t1 + t2) | 0;
+    }
+    H[0] += a; H[1] += bb; H[2] += c; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += h;
+  }
+  const out = new Uint8Array(32), ov = new DataView(out.buffer);
+  for (let i = 0; i < 8; i++) ov.setInt32(i * 4, H[i]);
+  return out;
+}
+const bcat = (...a) => { const n = a.reduce((t, x) => t + x.length, 0), o = new Uint8Array(n); let p = 0; for (const x of a) { o.set(x, p); p += x.length; } return o; };
+function hmac(hash, key, msg) {
+  if (key.length > 64) key = hash(key);
+  const k = new Uint8Array(64); k.set(key);
+  const ip = k.map((x) => x ^ 0x36), op = k.map((x) => x ^ 0x5c);
+  return hash(bcat(op, hash(bcat(ip, msg))));
+}
+function pbkdf2Sha1(pass, salt, iter, len) {
+  const out = new Uint8Array(len);
+  for (let blk = 1, pos = 0; pos < len; blk++) {
+    let u = hmac(sha1, pass, bcat(salt, new Uint8Array([blk >>> 24, (blk >>> 16) & 255, (blk >>> 8) & 255, blk & 255])));
+    const t = u.slice();
+    for (let i = 1; i < iter; i++) { u = hmac(sha1, pass, u); for (let j = 0; j < 20; j++) t[j] ^= u[j]; }
+    out.set(t.subarray(0, Math.min(20, len - pos)), pos); pos += 20;
+  }
+  return out;
+}
+// WPA passphrase (8-63 characters) or 64 hex digits (the PSK itself) -> PMK
+function wpaPmk(pass, ssid) {
+  if (/^[0-9a-fA-F]{64}$/.test(pass)) return Uint8Array.from(pass.match(/../g).map((h) => parseInt(h, 16)));
+  const te = new TextEncoder();
+  return pbkdf2Sha1(te.encode(pass), te.encode(ssid), 4096, 32);
+}
+
+// ---- AES-128
+const SBOX = new Uint8Array(256), INV = new Uint8Array(256);
+(() => {
+  let p = 1, q = 1;
+  do {
+    p = p ^ (p << 1) ^ (p & 0x80 ? 0x1b : 0); p &= 255;
+    q ^= q << 1; q ^= q << 2; q ^= q << 4; q &= 255; if (q & 0x80) q ^= 0x09;
+    const x = q ^ ((q << 1) | (q >> 7)) ^ ((q << 2) | (q >> 6)) ^ ((q << 3) | (q >> 5)) ^ ((q << 4) | (q >> 4));
+    SBOX[p] = (x ^ 0x63) & 255;
+  } while (p !== 1);
+  SBOX[0] = 0x63;
+  for (let i = 0; i < 256; i++) INV[SBOX[i]] = i;
+})();
+const xt = (x) => ((x << 1) ^ (x & 0x80 ? 0x1b : 0)) & 255;
+const gm = (a, b) => { let r = 0; while (b) { if (b & 1) r ^= a; a = xt(a); b >>= 1; } return r; };
+function aesKey(k) {
+  const w = new Uint8Array(176); w.set(k);
+  for (let i = 16, rc = 1; i < 176; i += 4) {
+    let t = w.slice(i - 4, i);
+    if (i % 16 === 0) { t = new Uint8Array([SBOX[t[1]] ^ rc, SBOX[t[2]], SBOX[t[3]], SBOX[t[0]]]); rc = xt(rc); }
+    for (let j = 0; j < 4; j++) w[i + j] = w[i - 16 + j] ^ t[j];
+  }
+  return w;
+}
+function aesEnc(rk, inp, out) {
+  const s = new Uint8Array(16);
+  for (let i = 0; i < 16; i++) s[i] = inp[i] ^ rk[i];
+  for (let r = 1; r <= 10; r++) {
+    const t = new Uint8Array(16);
+    for (let c = 0; c < 4; c++) for (let rr = 0; rr < 4; rr++) t[c * 4 + rr] = SBOX[s[((c + rr) % 4) * 4 + rr]];
+    if (r < 10) for (let c = 0; c < 4; c++) {
+      const a0 = t[c * 4], a1 = t[c * 4 + 1], a2 = t[c * 4 + 2], a3 = t[c * 4 + 3], x = a0 ^ a1 ^ a2 ^ a3;
+      t[c * 4] ^= x ^ xt(a0 ^ a1); t[c * 4 + 1] ^= x ^ xt(a1 ^ a2); t[c * 4 + 2] ^= x ^ xt(a2 ^ a3); t[c * 4 + 3] ^= x ^ xt(a3 ^ a0);
+    }
+    for (let i = 0; i < 16; i++) s[i] = t[i] ^ rk[r * 16 + i];
+  }
+  (out || inp).set(s);
+  return out || inp;
+}
+function aesDec(rk, inp) {
+  let s = new Uint8Array(16);
+  for (let i = 0; i < 16; i++) s[i] = inp[i] ^ rk[160 + i];
+  for (let r = 9; r >= 0; r--) {
+    const t = new Uint8Array(16);
+    for (let c = 0; c < 4; c++) for (let rr = 0; rr < 4; rr++) t[((c + rr) % 4) * 4 + rr] = INV[s[c * 4 + rr]];
+    for (let i = 0; i < 16; i++) t[i] ^= rk[r * 16 + i];
+    if (r > 0) for (let c = 0; c < 4; c++) {
+      const a = t.slice(c * 4, c * 4 + 4);
+      t[c * 4] = gm(a[0], 14) ^ gm(a[1], 11) ^ gm(a[2], 13) ^ gm(a[3], 9);
+      t[c * 4 + 1] = gm(a[0], 9) ^ gm(a[1], 14) ^ gm(a[2], 11) ^ gm(a[3], 13);
+      t[c * 4 + 2] = gm(a[0], 13) ^ gm(a[1], 9) ^ gm(a[2], 14) ^ gm(a[3], 11);
+      t[c * 4 + 3] = gm(a[0], 11) ^ gm(a[1], 13) ^ gm(a[2], 9) ^ gm(a[3], 14);
+    }
+    s = t;
+  }
+  return s;
+}
+function aesCmac(key, msg) {
+  const rk = aesKey(key), L = aesEnc(rk, new Uint8Array(16), new Uint8Array(16));
+  const dbl = (x) => { const o = new Uint8Array(16); for (let i = 0; i < 16; i++) o[i] = ((x[i] << 1) | (i < 15 ? x[i + 1] >> 7 : 0)) & 255; if (x[0] & 0x80) o[15] ^= 0x87; return o; };
+  const K1 = dbl(L), K2 = dbl(K1), n = Math.max(1, Math.ceil(msg.length / 16)), full = msg.length && msg.length % 16 === 0;
+  const X = new Uint8Array(16);
+  for (let i = 0; i < n; i++) {
+    const blk = new Uint8Array(16), part = msg.subarray(i * 16, i * 16 + 16); blk.set(part);
+    if (i === n - 1) { if (full) for (let j = 0; j < 16; j++) blk[j] ^= K1[j]; else { blk[part.length] = 0x80; for (let j = 0; j < 16; j++) blk[j] ^= K2[j]; } }
+    for (let j = 0; j < 16; j++) X[j] ^= blk[j];
+    aesEnc(rk, X);
+  }
+  return X;
+}
+function aesUnwrap(kek, c) {
+  const rk = aesKey(kek), n = c.length / 8 - 1; if (n < 1 || c.length % 8) return null;
+  const A = c.slice(0, 8), R = []; for (let i = 0; i < n; i++) R.push(c.slice(8 + i * 8, 16 + i * 8));
+  for (let j = 5; j >= 0; j--) for (let i = n; i >= 1; i--) {
+    const t = n * j + i, b = new Uint8Array(16);
+    b.set(A); for (let k = 0; k < 4; k++) b[7 - k] ^= (t >>> (8 * k)) & 255;
+    b.set(R[i - 1], 8);
+    const B = aesDec(rk, b); A.set(B.subarray(0, 8)); R[i - 1] = B.slice(8);
+  }
+  for (let k = 0; k < 8; k++) if (A[k] !== 0xa6) return null;
+  return bcat(...R);
+}
+// PRF-384/512 (IEEE 802.11 12.7.1.2) and the SHA-256 KDF (12.7.1.7.2)
+function wpaPrf(key, label, data, bits) {
+  const te = new TextEncoder(), lb = te.encode(label), out = [];
+  for (let i = 0; out.length * 20 * 8 < bits; i++) out.push(hmac(sha1, key, bcat(lb, new Uint8Array([0]), data, new Uint8Array([i]))));
+  return bcat(...out).subarray(0, bits / 8);
+}
+function kdf256(key, label, data, bits) {
+  const te = new TextEncoder(), lb = te.encode(label), out = [];
+  for (let i = 1; (out.length * 32 * 8) < bits; i++) out.push(hmac(sha256, key, bcat(new Uint8Array([i & 255, i >> 8]), lb, data, new Uint8Array([bits & 255, bits >> 8]))));
+  return bcat(...out).subarray(0, bits / 8);
+}
+// CCMP-128: decrypt one MPDU. w: 802.11 frame without FCS, hl: header length, qo: offset of QoS control or -1; returns plaintext or null
+function ccmpDecrypt(rk, w, hl, qo, check) {
+  const qos = qo >= 0, a2 = w.subarray(10, 16), pn = [w[hl], w[hl + 1], w[hl + 4], w[hl + 5], w[hl + 6], w[hl + 7]];
+  const prio = qos ? w[qo] & 15 : 0;
+  const nonce = new Uint8Array(13); nonce[0] = prio; nonce.set(a2, 1); for (let i = 0; i < 6; i++) nonce[7 + i] = pn[5 - i];
+  const c = w.subarray(hl + 8, w.length - 8), mic = w.subarray(w.length - 8), L = c.length;
+  if (L <= 0) return null;
+  const p = new Uint8Array(L), A = new Uint8Array(16), S = new Uint8Array(16);
+  A[0] = 1; A.set(nonce, 1);
+  for (let i = 0, ctr = 1; i < L; i += 16, ctr++) {
+    A[14] = ctr >> 8; A[15] = ctr & 255; aesEnc(rk, A, S);
+    for (let j = 0; j < 16 && i + j < L; j++) p[i + j] = c[i + j] ^ S[j];
+  }
+  if (check) {
+    // AAD: masked frame control, A1-A3, masked sequence control, A4 when present, masked QoS control
+    const four = (w[1] & 3) === 3, aad = [];
+    aad.push(w[0] & ((w[0] >> 2 & 3) === 2 ? 0x8f : 0xff), (w[1] & ~0x38 & (qos ? ~0x80 : 0xff)) | 0x40);
+    for (let i = 4; i < 22; i++) aad.push(w[i]);
+    aad.push(w[22] & 0x0f, 0);
+    if (four) for (let i = 24; i < 30; i++) aad.push(w[i]);
+    if (qos) aad.push(w[qo] & 0x0f, 0);
+    const X = new Uint8Array(16), B = new Uint8Array(16);
+    B[0] = 0x59; B.set(nonce, 1); B[14] = L >> 8; B[15] = L & 255; aesEnc(rk, B, X);
+    const ab = bcat(new Uint8Array([aad.length >> 8, aad.length & 255]), Uint8Array.from(aad));
+    const mac = (buf) => { for (let i = 0; i < buf.length; i += 16) { for (let j = 0; j < 16 && i + j < buf.length; j++) X[j] ^= buf[i + j]; aesEnc(rk, X); } };
+    mac(ab); mac(p);
+    A[14] = 0; A[15] = 0; aesEnc(rk, A, S);
+    for (let j = 0; j < 8; j++) if ((X[j] ^ S[j]) !== mic[j]) return null;
+  }
+  return p;
+}
+
+const macBytes = (m) => Uint8Array.from(m.split(':').map((h) => parseInt(h, 16)));
 
 // ------------------------------------------------------------------ main analysis
 const SERVICES = { 20: 'FTP data', 21: 'FTP', 22: 'SSH', 23: 'Telnet', 25: 'SMTP', 53: 'DNS', 67: 'DHCP', 69: 'TFTP', 80: 'HTTP', 88: 'Kerberos', 110: 'POP3', 123: 'NTP',
@@ -4589,6 +5213,7 @@ function analyzer(opts, progress, total) {
   ctx.seenSrc = (ip) => { const h = ctx.hosts.get(ip); return !!(h && h.txPkts); };
 
   const tcp = new TcpAnalyzer(ctx), http = new HttpAnalyzer(ctx), tls = new TlsAnalyzer(ctx), dns = new DnsAnalyzer(ctx), dhcp = new DhcpAnalyzer(ctx);
+  ctx.wpa = opts.wpa || null;
   const wifi = new WifiAnalyzer(ctx), ctrl = new CtrlAnalyzer(ctx);
   const arp = new ArpAnalyzer(ctx), icmp = new IcmpAnalyzer(ctx), ntp = new NtpAnalyzer(ctx), voip = new VoipAnalyzer(ctx), vpn = new VpnAnalyzer(ctx);
   ctx.app = { onTcpData: (c, di, p, ts, n, s) => { http.onTcpData(c, di, p, ts, n, s); voip.onTcpData(c, di, p, ts, n, s); ctrl.onTcpData(c, di, p, ts, n); } };
@@ -4603,7 +5228,7 @@ function analyzer(opts, progress, total) {
 
   let reader = null;
   const pcom = [];
-  let malformed = 0, malformedFirst = null;
+  let malformed = 0, malformedFirst = null, macDupSkipped = 0;
   const onFrame = (ts, d, orig, lt, iface, com) => {
     try { frame(ts, d, orig, lt, iface, com); } catch (e) { malformed++; if (malformedFirst === null) malformedFirst = { n, msg: String(e && e.message || e) }; }
   };
@@ -4633,6 +5258,14 @@ function analyzer(opts, progress, total) {
     }
     if (lt === 127 || lt === 105) wifi.process(d, lt, ts, n, iface);
     else if (lt === 9 || lt === 50 || lt === 204) ctrl.raw(d, lt, ts, n);
+    if (lt === 127 || lt === 105) {
+      if (wifi.macRetry) { macDupSkipped++; return; }
+      if (wifi.plain) { const L = wifi.plain, sta = wifi.plainSta; wifi.plain = null; for (const e of L) l3(e, 1, ts, e.length, sta); return; }
+    }
+    l3(d, lt, ts, orig, null);
+  };
+  const l3 = (d, lt, ts, orig, sta) => {
+    p.len = orig;
     if (!decodeFrame(d, lt, p)) {
       undecoded++;
       if (p.wlanProtected) wlanProtected++;
@@ -4662,7 +5295,7 @@ function analyzer(opts, progress, total) {
       if (p.csum !== 0 && p.ipTot <= 1500 && !l4Checksum(p)) inc(badCsum, p.src);
     }
     if (p.proto !== 6) ctrl.ip(p, ts, n); else if (p.tcpFlags & 6) ctrl.tcpSyn(p, ts, n);
-    if (p.proto === 6 && p.sport >= 0) tcp.process(p, n, ts);
+    if (p.proto === 6 && p.sport >= 0) { p.tcpRetx = false; tcp.process(p, n, ts); if (sta) { wifi.tcpSeg(sta); if (p.tcpRetx) wifi.tcpRetx(sta, ts); } }
     else if (p.proto === 17 && p.sport >= 0) {
       if (p.dport >= 33434 && p.dport <= 33600) icmp.probe(p, ts);
       dns.process(p, ts, n); dhcp.process(p, ts, n); ntp.process(p, ts, n); voip.process(p, ts, n); vpn.process(p, ts, n);
@@ -4714,7 +5347,7 @@ function analyzer(opts, progress, total) {
   tcp.finish();
   http.finish();
   tls.finish(tcp);
-  dns.finish(); dhcp.finish(); arp.finish(); icmp.finish(); ntp.finish(); voip.finish(); vpn.finish(); ctrl.finish(); wifi.finish();
+  dns.finish(); dhcp.finish(); arp.finish(); icmp.finish(); ntp.finish(); voip.finish(); vpn.finish(); ctrl.finish(); ctx.ifaceInfo = info.interfaces || []; wifi.finish();
 
   // ---- broadcast / multicast load
   const bpeak = Math.max(0, ...bcastPerSec.values());
@@ -4764,7 +5397,7 @@ function analyzer(opts, progress, total) {
       affected: [], evidence: [], cause: 'The capture used a short snap length.', fix: ['Capture with full frames (-s 0).'], verify: [], filter: 'frame.cap_len < frame.len', times: [], rank: 0 });
   }
   if (wlanProtected) {
-    ctx.add({ sev: 'INFO', area: 'capture', domain: 'Capture artefact', owner: 'Whoever made the capture', title: `${wlanProtected} encrypted 802.11 data frames: Wi-Fi analysis only`, summary: 'This is a Wi-Fi monitor-mode capture. Roaming, association and airtime are analysed from the 802.11 headers; IP-level checks need decrypted or wired captures.',
+    ctx.add({ sev: 'INFO', area: 'capture', domain: 'Capture artefact', owner: 'Whoever made the capture', title: `${wlanProtected} encrypted 802.11 data frames: Wi-Fi analysis only`, summary: opts.wpa && opts.wpa.length ? 'Some 802.11 data frames stayed encrypted: they belong to clients whose 4-way handshake is not in the capture, to a different passphrase, or to SAE (WPA3) or 802.1X networks, which cannot be decrypted from a passphrase.' : 'This is a Wi-Fi monitor-mode capture. Roaming, association and airtime are analysed from the 802.11 headers. For WPA2-Personal networks, enter the passphrase to decrypt locally and include the IP analysis; the 4-way handshake of each client must be in the capture.',
       affected: [], evidence: [], cause: 'WPA2/WPA3 encryption.', fix: ['Capture on the wired side, or decrypt in Wireshark first and export.'], verify: [], filter: 'wlan.fc.protected==1', times: [], rank: 0 });
   }
 
@@ -5170,6 +5803,17 @@ function sanitizer(opts) {
           if (id === 0) mapName(b, q + 2, l, 'ssid');
           else if (id === 52) for (let r = q + 2; r + 13 <= q + 2 + l;) { mapMac(b, r + 2); r += 2 + b[r + 1]; }
           else if (id === 133 && l >= 26) mapName(b, q + 12, 15, 'host');
+          else if (id === 255 && l >= 11 && b[q + 2] === 107 && (b[q + 3] & 7) === 0) mapMac(b, q + 6);   // multi-link: MLD address
+          else if (id === 221 && l >= 4 && b[q + 2] === 0x00 && b[q + 3] === 0x50 && b[q + 4] === 0xf2 && b[q + 5] === 4) {
+            // WPS: the device name is often the owner's name; serial numbers and UUIDs identify the device
+            for (let a = q + 6; a + 4 <= q + 2 + l;) {
+              const ty = (b[a] << 8) | b[a + 1], ln = Math.min((b[a + 2] << 8) | b[a + 3], q + 2 + l - a - 4), v = a + 4;
+              if (ty === 0x1011 && ln) mapName(b, v, ln, 'host');
+              else if (ty === 0x1042) for (let i = 0; i < ln; i++) b[v + i] = 0x30;
+              else if (ty === 0x1047 || ty === 0x1048) for (let i = 0; i < ln; i++) b[v + i] = ((key >>> ((i & 3) * 8)) ^ 0x5a ^ i) & 255;
+              a += 4 + ln;
+            }
+          }
           q += 2 + l;
         }
         if (sub === 2 && body + 10 <= end) mapMac(b, body + 4);
@@ -5296,7 +5940,7 @@ const TONE = { good: 'var(--good)', warn: 'var(--warn)', bad: 'var(--bad)', info
 const PH = { scan: '#6C7A8C', idle: '#4A5566', auth: '#8B7CF6', reassoc: '#5AA9FF', data: '#3FCF8E', reconnect: '#FF8A80' };
 const phColor = (n) => PH[n] || (/failed/.test(n) ? '#FF6B6B' : '#F5B942');
 const ICON = {
-  overview: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', issues: 'M12 3l9 16H3zM12 10v4M12 17h.01',
+  overview: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', shield: 'M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6zM9 12l2 2 4-4', issues: 'M12 3l9 16H3zM12 10v4M12 17h.01',
   roams: 'M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4', wifi: 'M12 19h.01M8.5 15.5a5 5 0 0 1 7 0M5.5 12.5a9 9 0 0 1 13 0M2.5 9.5a13 13 0 0 1 19 0',
   network: 'M4 6h16v5H4zM4 13h16v5H4zM8 8.5h.01M8 15.5h.01', open: 'M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z',
   share: 'M12 15V3M8 7l4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7', back: 'M15 6l-6 6 6 6', more: 'M12 6h.01M12 12h.01M12 18h.01',
@@ -5307,10 +5951,41 @@ const ICON = {
 const ic = (k, s = 20, w = 1.8) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
 const LOGO = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h3l2-6 3 12 3-9 2 5h5" stroke="#5AA9FF" stroke-width="2"/></svg>`;
 
+// charts are drawn at the width they get on screen, so text keeps its real size on any display
+let FIT = [], FIT_GEO = null;
+function fit(build, w0, tips) { const id = FIT.length; FIT_GEO = null; const html = build(w0); FIT.push({ build, w: w0, tips: tips || null, geo: FIT_GEO }); return `<div class="fit"${tips ? ' data-tips="1"' : ''} data-fit="${id}">${html}</div>`; }
+function fitCharts() { $$('.fit[data-fit]').forEach((el) => { const f = FIT[+el.dataset.fit]; if (!f) return; const w = Math.floor(el.clientWidth); if (w > 60 && Math.abs(w - f.w) > 1) { f.w = w; FIT_GEO = null; el.innerHTML = f.build(w); f.geo = FIT_GEO; } }); }
+let tipOn = null;
+function hideTip() { const t = $('#ttip'); if (t) t.style.display = 'none'; if (tipOn) { tipOn.querySelectorAll('.xh,.xb').forEach((x) => (x.style.display = 'none')); tipOn = null; } }
+function tipMove(e) {
+  const el = e.target && e.target.closest ? e.target.closest('.fit[data-tips]') : null;
+  if (!el) { if (tipOn) hideTip(); return; }
+  const f = FIT[+el.dataset.fit], svg = el.querySelector('svg');
+  if (!f || !f.geo || !f.tips || !svg) return;
+  const r = svg.getBoundingClientRect(), sc = r.width / (+svg.getAttribute('width') || r.width), x = (e.clientX - r.left) / sc, i = Math.floor((x - f.geo.x0) / f.geo.cw);
+  if (i < 0 || i >= f.geo.n || !f.tips[i]) { hideTip(); return; }
+  if (tipOn && tipOn !== el) hideTip();
+  tipOn = el;
+  const bx = f.geo.x0 + i * f.geo.cw, xb = svg.querySelector('.xb'), xh = svg.querySelector('.xh');
+  if (xb) { xb.setAttribute('x', bx.toFixed(1)); xb.setAttribute('width', Math.max(2, f.geo.cw).toFixed(1)); xb.style.display = ''; }
+  if (xh) { xh.setAttribute('x1', (bx + f.geo.cw / 2).toFixed(1)); xh.setAttribute('x2', (bx + f.geo.cw / 2).toFixed(1)); xh.style.display = ''; }
+  let t = $('#ttip'); if (!t) { t = document.createElement('div'); t.id = 'ttip'; t.className = 'ttip'; t.setAttribute('role', 'tooltip'); document.body.appendChild(t); }
+  t.innerHTML = f.tips[i]; t.style.display = 'block';
+  const tw = t.offsetWidth, th = t.offsetHeight;
+  let lx = e.clientX + 16; if (lx + tw > window.innerWidth - 8) lx = e.clientX - tw - 16;
+  let ly = e.clientY + 16; if (ly + th > window.innerHeight - 8) ly = window.innerHeight - th - 8;
+  t.style.left = Math.max(8, lx) + 'px'; t.style.top = Math.max(8, ly) + 'px';
+}
+document.addEventListener('pointermove', tipMove);
+document.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') tipMove(e); });
+document.addEventListener('scroll', () => hideTip(), { passive: true });
 const S = { R: null, file: '', tab: 'overview', sev: new Set(['HIGH', 'MEDIUM', 'LOW']), area: null, q: '', client: null, roam: 0, wseg: null, nseg: 'hosts', wq: '', nq: '', busy: false };
 let aliases = {};
 try { aliases = JSON.parse(localStorage.getItem('pt.aliases') || '{}'); } catch (e) { aliases = {}; }
 const alias = (m) => aliases[m] ? aliases[m] + ' ' : '';
+const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } };
+const plural = (n, w, ws) => n + ' ' + (n === 1 ? w : (ws || w + 's'));
 const cl = (m) => (aliases[m] ? `${esc(aliases[m])} <span class="mono mut2" style="font-weight:400">${esc(m)}</span>` : `<span class="mono">${esc(m)}</span>`);
 
 // ---------------------------------------------------------------- theme
@@ -5329,12 +6004,12 @@ const DB = {
 };
 
 // ---------------------------------------------------------------- engine
-function runEngine(file, name) {
+function runEngine(file, name, anon, wpa) {
   // The worker streams the file in chunks (and decompresses gzip on the fly), so captures larger than memory limits for a single buffer still work.
   return new Promise((resolve, reject) => {
     let w = null;
     try {
-      const src = ENGINE + "\nself.onmessage=async(e)=>{try{const f=e.data.file;const h=new Uint8Array(await f.slice(0,2).arrayBuffer());let st=f.stream();const gz=h[0]===0x1f&&h[1]===0x8b;if(gz){if(typeof DecompressionStream==='undefined')throw new Error('This browser cannot decompress gzip; unzip the file first.');st=st.pipeThrough(new DecompressionStream('gzip'));}const rd=st.getReader();const r=await PcapTriage.analyzeStream(()=>rd.read(),gz?f.size*3:f.size,{name:e.data.name},(x)=>self.postMessage({progress:x}));self.postMessage({result:r});}catch(err){self.postMessage({error:String(err&&err.message||err)});}};";
+      const src = ENGINE + "\nself.onmessage=async(e)=>{try{let f=e.data.file;const open=async(f)=>{const h=new Uint8Array(await f.slice(0,2).arrayBuffer());let st=f.stream();const gz=h[0]===0x1f&&h[1]===0x8b;if(gz){if(typeof DecompressionStream==='undefined')throw new Error('This browser cannot decompress gzip; unzip the file first.');st=st.pipeThrough(new DecompressionStream('gzip'));}return {rd:st.getReader(),gz};};const an=e.data.anon;if(an){const o=await open(f);const s=await PcapTriage.sanitizeStream(()=>o.rd.read(),an,(x)=>self.postMessage({progress:x*0.5}),f.size);f=new Blob(s.parts);}const o=await open(f);const r=await PcapTriage.analyzeStream(()=>o.rd.read(),o.gz?f.size*3:f.size,{name:e.data.name,wpa:an?null:e.data.wpa},(x)=>self.postMessage({progress:an?0.5+x*0.5:x}));if(an)r.file.anonymized=true;self.postMessage({result:r});}catch(err){self.postMessage({error:String(err&&err.message||err)});}};";
       w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
     } catch (e) { w = null; }
     if (!w) {
@@ -5347,7 +6022,8 @@ function runEngine(file, name) {
             buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
           }
           const PT = new Function(ENGINE + '\nreturn PcapTriage;')(); await PT.ouiReady();
-          resolve(PT.analyze(new Uint8Array(buf), { name }));
+          if (anon) { const parts = await PT.sanitizeStream((() => { let done = false; return async () => (done ? { done: true } : ((done = true), { value: new Uint8Array(buf), done: false })); })(), anon, null, buf.byteLength); buf = await new Blob(parts.parts).arrayBuffer(); }
+          const r = PT.analyze(new Uint8Array(buf), { name, wpa: anon ? null : wpa }); if (anon) r.file.anonymized = true; resolve(r);
         } catch (e) { reject(e); }
       })();
       return;
@@ -5358,7 +6034,7 @@ function runEngine(file, name) {
       else if (e.data.error) { w.terminate(); reject(new Error(e.data.error)); }
     };
     w.onerror = (e) => { w.terminate(); reject(new Error(e.message || 'worker error')); };
-    w.postMessage({ file, name });
+    w.postMessage({ file, name, anon: anon || null, wpa: wpa || null });
   });
 }
 function sanitizeFile(file) {
@@ -5381,15 +6057,20 @@ function sanitizeFile(file) {
   w.postMessage({ file, o });
 }
 function setProg(f) { const p = $('#prog div'); if (p) p.style.width = Math.round(f * 100) + '%'; }
-async function openFile(f) {
+function anonOpts() { return { keepOui: lsGet('pt_anon_oui') === '1', names: true, stripPayload: false, keepComments: false }; }
+async function openFile(f, anon) {
   if (S.busy) return;
-  S.busy = true;
-  renderAnalyzing(f.name, f.size);
+  if (anon === undefined) anon = lsGet('pt_anon') === '1';
+  S.busy = true; S.src = f;
+  const shown = anon ? 'capture (anonymized)' : f.name;
+  const wpa = (S.wpaText || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
+  if (anon && wpa.length) toast('Decryption needs the original capture: the passphrase is not used when anonymizing.');
+  renderAnalyzing(anon ? 'Anonymizing, then analysing ' + f.name : f.name, f.size);
   try {
-    const r = await runEngine(f, f.name);
+    const r = await runEngine(f, shown, anon ? anonOpts() : null, wpa.length ? wpa : null);
     setProg(1);
     S.busy = false;
-    showReport(r, f.name, true);
+    showReport(r, shown, true);
   } catch (e) {
     S.busy = false;
     renderStart('Could not analyse ' + f.name + ': ' + e.message);
@@ -5414,6 +6095,7 @@ const roamsOf = (m) => (S.R && S.R.wifi ? S.R.wifi.roams.filter((r) => r.client 
 const TABS = [['overview', 'Overview'], ['issues', 'Issues'], ['roams', 'Roams'], ['wifi', 'Wi-Fi'], ['network', 'Network']];
 function render() {
   const R = S.R;
+  FIT = []; hideTip();
   const has = { overview: !!R, issues: !!R, roams: !!(R && R.wifi && R.wifi.roams.length), wifi: !!(R && R.wifi), network: !!(R && (R.hosts.length || R.conversations.length)) };
   const badge = { issues: R ? R.findings.filter((f) => f.sev !== 'INFO').length : 0, roams: R && R.wifi ? R.wifi.roams.length : 0, wifi: R && R.wifi ? R.wifi.clients.length : 0, network: R ? R.hosts.length : 0 };
   $('#rail').innerHTML = `<div class="brand"><div class="logo">${LOGO}</div><div>PcapTriage<small>v${esc(VERSION)} - offline</small></div></div>
@@ -5430,7 +6112,7 @@ function render() {
   if (!R) { renderStart(); return; }
   const s = R.summary;
   $('#top').innerHTML = `<button class="ib" data-go="start" aria-label="Open another capture">${ic('back')}</button>
-    <div class="ttl"><h1>${esc(S.file)}</h1><div class="mono">${fmtDur(s.duration)} - ${s.frames.toLocaleString()} frames - ${esc(R.file.format || '')}</div></div>
+    <div class="ttl"><h1>${esc(S.file)}${R.file.anonymized ? ' <span class="anb" title="MACs, IPs, SSIDs and names were replaced with pseudonyms before the analysis">anonymized</span>' : ''}</h1><div class="mono">${fmtDur(s.duration)} - ${s.frames.toLocaleString()} frames - ${esc(R.file.format || '')}</div></div>
     <form class="askbar" data-askform="1"><input id="askq" type="search" placeholder="Ask: client with most retries, slowest roams, apple clients..." value="${esc(S.tab === 'ask' ? S.ask || '' : '')}" autocomplete="off" aria-label="Ask about this capture"></form>
     <button class="ib askib" data-tab="ask" aria-label="Ask about this capture">${ic('search')}</button>
     <button class="ib" data-act="menu" aria-label="Export and share">${ic('share')}</button>`;
@@ -5441,12 +6123,12 @@ function render() {
   updInstall();
 }
 function after() {
-  $$('.tl .row2').forEach((g) => (g.onclick = () => openFinding(g.dataset.id)));
+  fitCharts();
   $$('details.f').forEach((d) => d.addEventListener('toggle', () => {}));
   $$('table.t').forEach(sortable);
 }
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-tab],[data-go],[data-act],[data-sev],[data-area],[data-roam],[data-client],[data-wseg],[data-nseg],[data-wsel],[data-nsel],[data-roamof],[data-hm],[data-ask],[data-csv],[data-copy],[data-recent],[data-del],[data-sample],[data-fid]');
+  const t = e.target.closest('[data-tab],[data-go],[data-act],[data-sev],[data-area],[data-roam],[data-client],[data-wseg],[data-nseg],[data-wsel],[data-nsel],[data-roamof],[data-hm],[data-ask],[data-csv],[data-copy],[data-recent],[data-del],[data-sample],[data-fid],[data-mcsm]');
   const menu = $('.menu');
   if (menu && !e.target.closest('.menu') && !(t && t.dataset.act === 'menu')) menu.remove();
   if (!t) return;
@@ -5465,11 +6147,12 @@ document.addEventListener('click', (e) => {
   else if (d.nsel !== undefined) { S.nseg = d.nsel || 'hosts'; S.tab = 'network'; render(); mdScroll(); }
   else if (d.wseg) { S.wseg = d.wseg; S.tab = 'wifi'; render(); }
   else if (d.nseg) { S.nseg = d.nseg; render(); }
+  else if (d.mcsm) { S.mcsm = d.mcsm; render(); }
   else if (d.fid) openFinding(d.fid);
   else if (d.copy) copy(d.copy, t);
   else if (d.recent) DB.get(d.recent).then((x) => x && showReport(x.result, x.name, false));
   else if (d.del) { e.stopPropagation(); DB.del(d.del).then(() => renderStart()); }
-  else if (d.sample) loadSample(d.sample);
+  else if (d.sample) { if (d.wpa) S.wpaText = d.wpa; loadSample(d.sample); }
   else if (d.act) act(d.act, t);
 });
 const REPO = 'https://github.com/KjetilTeigen/PcapTriage';
@@ -5485,18 +6168,22 @@ document.addEventListener('keydown', (e) => {
 function mdScroll() { const det = $('.mdet'); if (!det) return; if (window.innerWidth < 960) window.scrollTo(0, 0); else { const r = det.getBoundingClientRect(); if (r.top < 0) window.scrollTo(0, window.scrollY + r.top - 80); } }
 function act(a, t) {
   if (a === 'theme') { setTheme(document.documentElement.classList.contains('light') ? 'dark' : 'light'); render(); }
-  else if (a === 'open') $('#file').click();
+  else if (a === 'open') { S.openAnon = undefined; $('#file').click(); }
+  else if (a === 'openanon') { S.openAnon = lsGet('pt_anon') !== '1'; $('#file').click(); }
+  else if (a === 'reanon') { if (S.src) openFile(S.src, true); else toast('Open the capture again to anonymize it.'); }
   else if (a === 'menu') {
     if ($('.menu')) { $('.menu').remove(); return; }
     const m = document.createElement('div');
     m.className = 'menu';
     m.innerHTML = `<button data-tab="report">${ic('doc', 18)}Create report...</button><button data-act="pdf">${ic('print', 18)}Save as PDF / print</button><button data-act="md">${ic('doc', 18)}Markdown report</button><button data-act="rdoc">${ic('doc', 18)}Report as HTML document</button><button data-act="html">${ic('doc', 18)}Interactive HTML (opens in app)</button>
-      <button data-act="json">${ic('doc', 18)}JSON data</button><button data-act="csvmenu">${ic('doc', 18)}CSV tables...</button>${navigator.canShare ? `<button data-act="share">${ic('share', 18)}Share report</button>` : ''}<button data-act="theme">${ic('sun', 18)}Light / dark</button>`;
+      ${S.src && !S.R.file.anonymized ? `<button data-act="reanon">${ic('shield', 18)}Re-open anonymized (demo)</button>` : ''}<button data-act="json">${ic('doc', 18)}JSON data</button><button data-act="csvmenu">${ic('doc', 18)}CSV tables...</button>${navigator.canShare ? `<button data-act="share">${ic('share', 18)}Share report</button>` : ''}<button data-act="theme">${ic('sun', 18)}Light / dark</button>`;
     document.body.appendChild(m);
   } else if (a === 'pdf') { $('.menu') && $('.menu').remove(); buildPrint(); window.print(); }
   else if (a === 'md') download(base() + '_report.md', markdown(), 'text/markdown');
+  else if (a === 'capsjson' || a === 'capstxt') { const c = S.R.wifi.clients.find((x) => x.mac === t.dataset.mac); if (c) { const fn = base() + '_' + c.mac.replace(/:/g, '') + '_capabilities'; if (a === 'capsjson') download(fn + '.json', JSON.stringify({ mac: c.mac, vendor: c.vendor, name: alias(c.mac) || undefined, capabilities: c.capsDetail }, null, 1), 'application/json'); else download(fn + '.txt', capsText(c), 'text/plain'); } }
   else if (a === 'json') download(base() + '_report.json', JSON.stringify(S.R, null, 1), 'application/json');
   else if (a === 'html') download(base() + '_report.html', htmlReport(), 'text/html');
+  else if (a === 'crep' || a === 'cprint') { const c = S.R.wifi.clients.find((x) => x.mac === t.dataset.mac); if (c) { if (a === 'crep') download(base() + '_client_' + c.mac.replace(/:/g, '') + '_report.html', clientReportDoc(c), 'text/html'); else { buildPrint(c); window.print(); } } }
   else if (a === 'rdoc') download(base() + '_report_document.html', reportDoc(), 'text/html');
   else if (a === 'sanitize') { const f = $('#sfile'); f.value = ''; f.onchange = () => { if (f.files[0]) sanitizeFile(f.files[0]); }; f.click(); }
   else if (a === 'csvmenu') {
@@ -5512,11 +6199,13 @@ function act(a, t) {
   else if (a === 'clrarea') { S.area = null; render(); }
   else if (a === 'clearRecent') DB.list().then((l) => Promise.all(l.map((x) => DB.del(x.id)))).then(() => renderStart());
 }
-$('#file').addEventListener('change', (e) => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ''; });
+$('#file').addEventListener('change', (e) => { if (e.target.files[0]) openFile(e.target.files[0], S.openAnon); S.openAnon = undefined; e.target.value = ''; });
+document.addEventListener('input', (e) => { if (e.target && e.target.id === 'wpa') S.wpaText = e.target.value; });
+document.addEventListener('change', (e) => { if (e.target && e.target.id === 'anonall') { lsSet('pt_anon', e.target.checked ? '1' : '0'); renderStart(); } });
 ['dragenter', 'dragover'].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); const d = $('.drop'); if (d) d.classList.add('over'); }));
 ['dragleave', 'drop'].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); const d = $('.drop'); if (d && (ev === 'drop' || !e.relatedTarget)) d.classList.remove('over'); }));
 document.addEventListener('drop', (e) => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) openFile(f); });
-let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S.R && (S.tab === 'overview')) render(); }, 200); });
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S.R) fitCharts(); }, 150); });
 
 // ---------------------------------------------------------------- start screen
 async function renderStart(err) {
@@ -5525,25 +6214,44 @@ async function renderStart(err) {
     <button class="ib" data-act="theme" aria-label="Light or dark">${ic('sun')}</button><button class="ib hide" data-act="install" id="instTop" aria-label="Install app">${ic('install')}</button>`;
   const rec = await DB.list();
   const samples = location.protocol.startsWith('http');
+  const anonOn = lsGet('pt_anon') === '1';
+  const tog = (id, label, sub, on) => `<label class="tg"><input type="checkbox" id="${id}"${on ? ' checked' : ''}><span class="tgk" aria-hidden="true"></span><span class="tgl"><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span></label>`;
   $('#view').innerHTML = `
-  <div class="hero">
-    <div class="logo" style="width:64px;height:64px;margin:0 auto;border-radius:16px"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h3l2-6 3 12 3-9 2 5h5" stroke="#5AA9FF" stroke-width="2"/></svg></div>
+  <section class="st-hero">
+    <div class="st-logo">${LOGO}</div>
     <h1>Troubleshoot a capture</h1>
-    <p>Load a .pcap, .pcapng or .gz file. PcapTriage finds network faults and Wi-Fi roaming problems with deterministic rules and tells you the cause, the owner and the fix.</p>
-    <p class="mono mut2" style="font-size:12px">Runs on this device. Nothing is uploaded. No AI.</p>
-    <button class="big" data-act="open">${ic('open', 22, 2)}Open capture</button>
+    <p>Open a .pcap, .pcapng or .gz file. PcapTriage finds network faults and Wi-Fi problems with deterministic rules and tells you the cause, the owner and the fix.</p>
+    <div class="st-pills"><span>Runs on this device</span><span>Nothing is uploaded</span><span>No AI</span><span>Free and open source</span></div>
+    <div class="st-open">
+      <button class="st-btn pri" data-act="open">${ic('open', 22, 2)}<span><b>Open capture</b><small>${anonOn ? 'anonymized first, then analysed' : 'analyse as it is'}</small></span></button>
+      <button class="st-btn" data-act="openanon">${ic('shield', 22, 2)}<span><b>${anonOn ? 'Open without anonymizing' : 'Open anonymized'}</b><small>${anonOn ? 'real names and addresses' : 'pseudonyms for names and addresses'}</small></span></button>
+    </div>
+    <details class="st-wpa"${S.wpaText ? ' open' : ''}><summary>${ic('wifi', 16)}Decrypt Wi-Fi traffic (WPA2-Personal) <span class="mut2">optional</span></summary>
+      <textarea id="wpa" rows="2" placeholder="passphrase, or passphrase:SSID - one per line" autocomplete="off" autocapitalize="off" spellcheck="false">${esc(S.wpaText || '')}</textarea>
+      <div class="mut2" style="font-size:11.5px">Kept in memory for this session only, never saved or sent. Each client's 4-way handshake must be in the capture. WPA3 (SAE) and 802.1X traffic cannot be decrypted from a passphrase.</div></details>
+    <div class="st-tog">${tog('anonall', 'Always anonymize what I open', 'for demos and screen sharing: MACs, IPs, SSIDs and names become pseudonyms before the analysis runs', anonOn)}</div>
     <div class="drop">or drop a file anywhere on this page</div>
     <div class="prog hide" id="prog"><div></div></div>
     ${err ? `<div class="err">${esc(err)}</div>` : ''}
-  </div>
-  <div class="card"><h2>Sanitize a capture <span class="lbl">for demos and sharing, on this device</span></h2>
-    <div class="mut" style="font-size:13px;margin-bottom:10px">Replaces MAC and IP addresses, SSIDs, host names, DNS names and TLS server names with consistent pseudonyms, recomputes checksums and the 802.11 FCS, and drops capture metadata (hardware, OS, interface names). The result analyses the same way as the original.</div>
-    <div class="opts">${[['skeepoui', 'Keep the vendor part of MAC addresses (first 3 bytes)', false], ['snames', 'Replace SSIDs, host names, DNS and TLS names', true], ['sstrip', 'Remove TCP and UDP payloads (keeps headers, DNS and DHCP)', false], ['scomments', 'Keep packet comments', false], ['smap', 'Also download the mapping file (original to sanitized; keep it private)', false]].map(([id, l, on]) => `<label class="ck"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}>${l}</label>`).join('')}</div>
-    <div class="btnrow" style="margin-top:10px"><button class="pri" data-act="sanitize">${ic('open', 18)}Choose a capture to sanitize</button></div>
-    <div class="mut2" style="font-size:11.5px;margin-top:8px">Timing, sizes and traffic patterns stay as they were, and payloads are kept unless removed. Review a sanitized capture before publishing it.</div>
-    <div id="sanmsg" class="mut" style="font-size:13px;margin-top:8px"></div>
-  </div>
-  ${samples ? `<div class="card"><h2>Try a sample <span class="lbl">synthetic, no real traffic</span></h2><div class="chips"><button class="chip" data-sample="samples/office-network-sample.pcapng.gz">Office network faults</button><button class="chip" data-sample="samples/wifi-roaming-sample.pcapng.gz">Wi-Fi roaming</button></div></div>` : ''}
+  </section>
+  <section class="card st-san">
+    <div class="st-san-h"><div>${ic('shield', 26, 1.8)}</div><div><h2 style="margin:0">Sanitize a capture</h2><div class="mut" style="font-size:13px">Save an anonymized copy to share with a vendor, attach to an issue or use in a demo. Runs on this device.</div></div></div>
+    <div class="st-san-b">
+      <div class="st-what"><div class="lbl">Replaced with consistent pseudonyms</div><ul><li>MAC addresses, also inside ARP, DHCP, neighbour discovery and payloads</li><li>IPv4 and IPv6 addresses, keeping subnets and gateways recognisable</li><li>SSIDs, AP names, DHCP host names, DNS and TLS names, names in HTTP and certificates</li><li>Addresses in SIP/SDP and syslog text</li></ul>
+        <div class="lbl" style="margin-top:8px">Kept</div><ul><li>Timing, sizes, retries, rates and signal levels</li><li>Checksum and FCS validity (recomputed)</li></ul></div>
+      <div class="st-opts">
+        ${tog('skeepoui', 'Keep vendor part of MACs', 'first 3 bytes, so vendor names still show', false)}
+        ${tog('snames', 'Replace names', 'SSIDs, host, DNS and TLS names', true)}
+        ${tog('sstrip', 'Remove payloads', 'keeps headers, DNS and DHCP', false)}
+        ${tog('scomments', 'Keep packet comments', '', false)}
+        ${tog('smap', 'Also save the mapping file', 'real to pseudonym, keep it private', false)}
+        <button class="st-btn pri sm" data-act="sanitize">${ic('open', 18, 2)}<span><b>Choose a capture to sanitize</b></span></button>
+        <div id="sanmsg" class="mut" style="font-size:13px"></div>
+      </div>
+    </div>
+    <div class="mut2" style="font-size:11.5px;margin-top:10px">Traffic patterns and payloads (unless removed) stay as they were. Review a sanitized capture before you publish it.</div>
+  </section>
+  ${samples ? `<div class="card"><h2>Try a sample <span class="lbl">synthetic, no real traffic</span></h2><div class="chips"><button class="chip" data-sample="samples/office-network-sample.pcapng.gz">Office network faults</button><button class="chip" data-sample="samples/wifi-roaming-sample.pcapng.gz">Wi-Fi roaming</button><button class="chip" data-sample="samples/wifi-wpa2-sample.pcapng.gz" data-wpa="pcaptriage-demo" title="Decrypted with the published demo passphrase pcaptriage-demo">Wi-Fi WPA2, decrypted</button></div></div>` : ''}
   ${rec.length ? `<div class="card"><h2>Recent <button class="chip" style="min-height:28px;padding:2px 10px" data-act="clearRecent">Clear</button></h2>
     ${rec.map((x) => `<div class="row" data-recent="${x.id}" style="cursor:pointer"><span class="dot" style="background:${x.verdict === 'Critical' ? 'var(--bad)' : x.verdict === 'Degraded' ? 'var(--warn)' : x.verdict === 'Minor issues' ? 'var(--blue)' : 'var(--good)'}"></span>
       <div class="grow"><div class="ell" style="font-weight:600">${esc(x.name)}</div><div class="mono mut2" style="font-size:11px">${new Date(x.date).toLocaleString()} - ${x.frames.toLocaleString()} frames - ${x.counts.HIGH} high, ${x.counts.MEDIUM} medium</div></div>
@@ -5573,6 +6281,30 @@ function ring(score, verdict) {
   const c = { Critical: 'var(--bad)', Degraded: 'var(--warn)', 'Minor issues': 'var(--blue)', Healthy: 'var(--good)' }[verdict] || 'var(--mut2)';
   const C = 2 * Math.PI * 48;
   return `<div class="ring"><svg width="112" height="112"><circle cx="56" cy="56" r="48" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="56" cy="56" r="48" fill="none" stroke="${c}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C * score / 100} ${C}"/></svg><div class="v"><div><b>${score}</b><small>health</small></div></div></div>`;
+}
+function captureCard() {
+  const R = S.R, F = R.file || {}, W = R.wifi;
+  const itfs = F.interfaces || [];
+  if (!itfs.length && !F.application && !F.hardware) return '';
+  const wi = (id) => (W && W.ifaces ? W.ifaces.find((x) => x.id === id) : null);
+  const rows = itfs.map((it, id) => {
+    const w = wi(id), sc = w && w.scan;
+    const mode = !w ? '' : w.hopping ? `scanning ${w.chs.length} channels${sc && sc.dwellMs ? `, about ${sc.dwellMs} ms per channel, ${sc.perSec} switches/s` : ''}` : w.ch ? `fixed on channel ${w.ch}` : '';
+    const share = sc ? Object.entries(sc.share).sort((a, b) => +a[0] - +b[0]).map(([c, p]) => `<span class="capch" title="Listened ${p}% of the capture on channel ${c}"><i style="width:${Math.min(100, p * 1.0)}%"></i>${c}<small>${Math.round(p)}%</small></span>`).join('') : '';
+    return `<div class="caprow"><div><b>${esc(it.name || 'interface ' + id)}</b> <span class="mono mut2" style="font-size:11px">#${id} - ${esc(it.linktypeName || '')}</span>${it.desc ? `<div class="mut" style="font-size:12.5px">${esc(it.desc)}</div>` : ''}${it.hardware ? `<div class="mut2" style="font-size:12px">${esc(it.hardware)}</div>` : ''}</div>
+      <div>${w ? `<div style="font-size:13px">${w.frames.toLocaleString()} frames${mode ? ' - ' + mode : ''}</div>` : ''}${share ? `<div class="capchs">${share}</div>` : ''}</div></div>`;
+  }).join('');
+  const bx = W ? W.aps.filter((a) => a.beaconRx !== null && a.beaconRx !== undefined) : [];
+  const bmin = bx.length ? bx.reduce((m, a) => (a.beaconRx < m.beaconRx ? a : m), bx[0]) : null, bavg = bx.length ? bx.reduce((t, a) => t + a.beaconRx, 0) / bx.length : null;
+  const cl = W ? W.clients.filter((c) => c.capLoss && (c.capLoss.down !== null || c.capLoss.up !== null)) : [];
+  const cmax = cl.length ? Math.max(...cl.map((c) => Math.max(c.capLoss.down || 0, c.capLoss.up || 0))) : null;
+  const meta = [F.application && ['Captured with', F.application], F.hardware && ['Capture host', F.hardware], F.os && ['Operating system', F.os],
+    bavg !== null && ['Beacons heard', `${bavg.toFixed(0)}% on average${bmin && bmin.beaconRx < 95 ? `, lowest ${bmin.beaconRx}% (${bmin.label}, ch ${bmin.ch})` : ''}`],
+    cmax !== null && ['Data frames missed', cmax < 1 ? 'under 1% for every client' : `up to ${cmax}% for a client (sequence numbers that never showed up)`]].filter(Boolean);
+  return `<div class="card"><h2>Capture setup <span class="lbl">what the capture could see</span></h2>
+    ${meta.length ? `<div class="kv capkv" style="margin-bottom:8px">${meta.map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}</div>` : ''}
+    ${rows}
+    ${W ? `<div class="mut2" style="font-size:11.5px;margin-top:8px">Frames the adapter did not hear are not network faults. A scanning adapter is away from each channel most of the time, and an adapter far from a station misses some of its frames, so gaps, unanswered frames and incomplete handshakes on those channels are treated as uncertain.</div>` : ''}</div>`;
 }
 function vOverview() {
   const R = S.R, s = R.summary, top = R.findings.find((f) => f.sev !== 'INFO');
@@ -5604,13 +6336,15 @@ function vOverview() {
     <div><span>Local subnet</span><span>${esc(s.lan || '-')}</span></div><div><span>Gateway</span><span>${esc(s.gateway ? (s.gateway.ip || '?') : '-')}</span></div>
     <div><span>Capture point</span><span>${esc({ client: 'near clients', server: 'near servers', middle: 'mid-path', unknown: '-' }[s.capturePoint])}</span></div><div><span>Hosts</span><span>${s.hosts}</span></div>
   </div>${R.file.comments.length ? `<div class="mut2" style="font-size:12px;margin-top:8px">${esc(R.file.comments.join(' | '))}</div>` : ''}</div>
+  ${captureCard()}
   ${R.file.packetComments && R.file.packetComments.length ? `<div class="card"><h2>Comments in the capture <span class="lbl">${R.file.packetComments.length} packet comments written by whoever made the capture</span></h2><div class="pcom">${R.file.packetComments.map((c) => `<div><span class="mono mut2">#${c.n} - ${c.t.toFixed(3)} s</span><span>${esc(c.text)}</span></div>`).join('')}</div></div>` : ''}`;
 }
 const uniqS = (a) => Array.from(new Set(a));
-function timeline() {
+function timeline() { return fit((w) => timelineSvg(w), Math.min(1100, Math.max(320, window.innerWidth - 120))); }
+function timelineSvg(w) {
   const R = S.R, dur = Math.max(1, R.summary.duration);
-  const narrow = window.innerWidth < 700;
-  const Wd = narrow ? 640 : 1100, L = narrow ? 150 : 360, PW = Wd - L - 8;
+  const narrow = w < 700;
+  const Wd = Math.max(300, w), L = narrow ? Math.min(150, Wd * 0.38) : Math.min(360, Wd * 0.33), PW = Wd - L - 8;
   const rows = R.findings.filter((f) => f.sev !== 'INFO' && f.times.length).slice(0, 24);
   const H = 66 + rows.length * 22 + 22;
   const x = (t) => L + (t / dur) * PW;
@@ -5622,14 +6356,14 @@ function timeline() {
   let ticks = '';
   for (let t = 0; t <= dur; t += step) ticks += `<line x1="${x(t)}" x2="${x(t)}" y1="6" y2="${H - 18}" stroke="var(--line)"/><text x="${x(t)}" y="${H - 4}" text-anchor="middle">${t >= 60 ? (t / 60).toFixed(t % 60 ? 1 : 0) + 'm' : t + 's'}</text>`;
   const col = { HIGH: 'var(--bad)', MEDIUM: 'var(--warn)', LOW: 'var(--blue)' };
-  const nchar = narrow ? 18 : 50;
+  const nchar = Math.max(12, Math.floor((L - 20) / 6.6));
   const body = rows.map((f, i) => {
     const y = 66 + i * 22;
     const lab = f.title.length > nchar ? f.title.slice(0, nchar - 1) + '...' : f.title;
-    return `<g class="row2" data-id="${f.id}"><title>${esc(f.title)}</title><rect class="bg" x="0" y="${y}" width="${Wd}" height="21" fill="transparent"/><circle cx="7" cy="${y + 10.5}" r="3.5" fill="${col[f.sev]}"/><text x="16" y="${y + 14}" style="fill:var(--ink)">${esc(lab)}</text>
+    return `<g class="row2" data-fid="${f.id}"><title>${esc(f.title)}</title><rect class="bg" x="0" y="${y}" width="${Wd}" height="21" fill="transparent"/><circle cx="7" cy="${y + 10.5}" r="3.5" fill="${col[f.sev]}"/><text x="16" y="${y + 14}" style="fill:var(--ink)">${esc(lab)}</text>
       ${f.times.map((t) => `<rect x="${(x(t) - 1).toFixed(1)}" y="${y + 5}" width="${Math.max(2, PW / dur * 0.25).toFixed(1)}" height="11" rx="1" fill="${col[f.sev]}" opacity=".9"/>`).join('')}</g>`;
   }).join('');
-  return `<svg class="tl" viewBox="0 0 ${Wd} ${H}" width="100%">${ticks}<text x="4" y="30">frames/s peak ${max.toLocaleString()}</text><path d="${path}" fill="color-mix(in srgb,var(--blue) 25%,transparent)" stroke="var(--blue)" stroke-width="1"/>${body}</svg>`;
+  return `<svg class="tl" viewBox="0 0 ${Wd} ${H}" width="${Wd}" height="${H}" style="display:block;max-width:100%;height:auto">${ticks}<text x="4" y="30">frames/s peak ${max.toLocaleString()}</text><path d="${path}" fill="color-mix(in srgb,var(--blue) 25%,transparent)" stroke="var(--blue)" stroke-width="1"/>${body}</svg>`;
 }
 
 // ---------------------------------------------------------------- issues
@@ -5957,93 +6691,141 @@ function mcsSlots(list) {
   return out;
 }
 const NSSC = { 0: 'var(--mut2)', 1: 'var(--c1)', 2: 'var(--c7)', 3: 'var(--c3)', 4: 'var(--c2)' };
-function mcsPanel(list, title, tot, retried, retry, nss, rows = 1) {
-  const nl = `style="min-height:${rows * 17}px"`;
-  if (!list || !list.length) return `<div class="mp"><div class="lbl ell">${title}</div><div class="mono mut mps">no data frames</div><div class="nssbar" style="background:var(--panel2)"></div><div class="mpn" ${nl}></div><div class="mut mpe">No data frames in this direction.</div></div>`;
-  const sl = mcsSlots(list), W = 340, H = 132, n = sl.length, gap = n > 34 ? 1 : 2, bw = Math.max(2, (W - gap * (n - 1)) / n), mx = Math.max(1, ...sl.map((x) => x.n));
+function mcsMode(M) { return M && M.attOk && S.mcsm !== 'retry' ? 'fail' : 'retry'; }
+function mcsBarsSvg(sl, title, w, mode) {
+  const W = Math.max(220, w), H = Math.round(Math.min(230, Math.max(150, W * 0.3))), n = sl.length, gap = n > 34 ? 1 : 2, bw = Math.max(2, (W - gap * (n - 1)) / n), mx = Math.max(1, ...sl.map((x) => x.n));
+  const top = 30, base = H - 30, ph = base - top;
+  const key = mode === 'fail' ? 'f' : 'r', pk = mode === 'fail' ? 'fail' : 'retry', what = mode === 'fail' ? 'failed attempts' : 'retried';
+  const col = (v) => (v >= 25 ? 'var(--bad2)' : v >= 10 ? 'var(--warn)' : 'var(--mut)');
   let x = 0, prev = null, groups = '', bars = '';
   sl.forEach((b) => {
     const g = b.phy + b.nss, cx = (x + bw / 2).toFixed(1);
     if (g !== prev) {
-      groups += `<text x="${x.toFixed(1)}" y="${H - 1}" font-size="9" fill="var(--mut)" font-family="var(--mono)">${b.phy === 'legacy' ? 'legacy' : (b.phy === 'ht' ? 'HT ' : b.phy.toUpperCase() + ' ') + b.nss + 'SS'}</text>`;
-      if (prev !== null) bars += `<line x1="${(x - gap / 2).toFixed(1)}" x2="${(x - gap / 2).toFixed(1)}" y1="4" y2="${H - 12}" stroke="var(--line2)" stroke-dasharray="2 2"/>`;
+      groups += `<text x="${x.toFixed(1)}" y="${H - 3}" font-size="11" fill="var(--mut)" font-family="var(--mono)">${b.phy === 'legacy' ? 'legacy' : (b.phy === 'ht' ? 'HT ' : b.phy.toUpperCase() + ' ') + b.nss + 'SS'}</text>`;
+      if (prev !== null) bars += `<line x1="${(x - gap / 2).toFixed(1)}" x2="${(x - gap / 2).toFixed(1)}" y1="${top - 10}" y2="${base + 2}" stroke="var(--line2)" stroke-dasharray="2 2"/>`;
       prev = g;
     }
     const lab = b.phy === 'legacy' ? Math.round(b.mcs) : b.phy === 'ht' ? (b.nss - 1) * 8 + b.mcs : b.mcs;
-    if (b.empty) bars += `<rect x="${x.toFixed(1)}" y="${H - 21}" width="${bw.toFixed(1)}" height="1.5" fill="var(--line2)"><title>${rateName(b)}: no frames</title></rect>`;
+    if (b.empty) bars += `<rect x="${x.toFixed(1)}" y="${base - 1.5}" width="${bw.toFixed(1)}" height="1.5" fill="var(--line2)"><title>${rateName(b)}: no frames</title></rect>`;
     else {
-      const h = Math.max(3, b.n / mx * (H - 38)), hr = b.r ? Math.max(1.5, b.r / mx * (H - 38)) : 0, y = H - 20 - h;
-      bars += `<g><title>${rateName(b)}${b.rate ? ' (' + b.rate + ' Mb/s)' : ''}: ${b.n.toLocaleString()} frames, ${b.r.toLocaleString()} retried (${b.retry}%)</title>
-        ${h - hr > 0.4 ? `<rect x="${x.toFixed(1)}" y="${(y + Math.min(h, hr)).toFixed(1)}" width="${bw.toFixed(1)}" height="${(h - Math.min(h, hr)).toFixed(1)}" rx="1.5" fill="var(--c1)"/>` : ''}
-        ${hr ? `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.min(h, hr).toFixed(1)}" rx="1.5" fill="var(--bad)"/>` : ''}
-        ${bw >= 9 ? `<text x="${cx}" y="${(y - 3).toFixed(1)}" font-size="${bw >= 15 ? 8.5 : 7.5}" text-anchor="middle" fill="${b.retry >= 25 ? 'var(--bad2)' : b.retry >= 10 ? 'var(--warn)' : 'var(--mut)'}" font-family="var(--mono)">${Math.round(b.retry)}${bw >= 12 ? '%' : ''}</text>` : ''}</g>`;
+      const bad = b[key] || 0, pct = b[pk] || 0;
+      const h = Math.max(3, b.n / mx * ph), hr = bad ? Math.max(1.5, bad / mx * ph) : 0, y = base - h;
+      let lt = Math.round(pct) + '%', fs = 11;
+      if (lt.length * fs * 0.6 > bw + 3) fs = 9.5;
+      if (lt.length * fs * 0.6 > bw + 3) { lt = String(Math.round(pct)); fs = bw >= 13 ? 9.5 : 8.5; }
+      const showL = lt.length * fs * 0.6 <= bw + 4;
+      bars += `<g><title>${rateName(b)}${b.rate ? ' (' + b.rate + ' Mb/s)' : ''}: ${b.n.toLocaleString()} frames, ${b.r.toLocaleString()} with the retry flag (${b.retry}%)${b.f !== undefined ? `, ${(b.f || 0).toLocaleString()} failed attempts (${b.fail}%)` : ''}</title>
+        ${h - hr > 0.4 ? `<rect x="${x.toFixed(1)}" y="${(y + Math.min(h, hr)).toFixed(1)}" width="${bw.toFixed(1)}" height="${(h - Math.min(h, hr)).toFixed(1)}" rx="2" fill="var(--c1)"/>` : ''}
+        ${hr ? `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.min(h, hr).toFixed(1)}" rx="2" fill="var(--bad)"/>` : ''}
+        ${showL ? `<text x="${cx}" y="${(y - 4).toFixed(1)}" font-size="${fs}" text-anchor="middle" fill="${col(pct)}" font-family="var(--mono)">${lt}</text>` : ''}</g>`;
     }
-    if (bw >= 11 || (bw >= 4.5 && lab % 2 === 0)) bars += `<text x="${cx}" y="${H - 10}" font-size="8" text-anchor="middle" fill="var(--mut2)" font-family="var(--mono)">${lab}</text>`;
+    if (bw >= 13 || (bw >= 5 && lab % 2 === 0)) bars += `<text x="${cx}" y="${base + 13}" font-size="10" text-anchor="middle" fill="var(--mut2)" font-family="var(--mono)">${lab}</text>`;
     x += bw + gap;
   });
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;max-width:100%;height:auto" role="img" aria-label="${esc(title)}: frames and ${what} per MCS"><text x="0" y="11" font-size="10.5" fill="var(--mut2)" font-family="var(--mono)">tallest bar ${mx.toLocaleString()} frames</text>${bars}${groups}</svg>`;
+}
+function mcsPanel(list, title, tot, retried, retry, nss, rows = 1, mode = 'retry', failed = 0, fail = null) {
+  const nl = `style="min-height:${rows * 17}px"`;
+  if (!list || !list.length) return `<div class="mp"><div class="lbl ell">${title}</div><div class="mono mut mps">no data frames</div><div class="nssbar" style="background:var(--panel2)"></div><div class="mpn" ${nl}></div><div class="mut mpe">No data frames in this direction.</div></div>`;
+  const sl = mcsSlots(list), F = mode === 'fail', pk = F ? 'fail' : 'retry';
+  const rcol = (v) => (v >= 25 ? 'var(--bad2)' : v >= 10 ? 'var(--warn)' : 'inherit'), rcol2 = (v) => (v >= 25 ? 'var(--bad2)' : v >= 10 ? 'var(--warn)' : 'var(--good)');
   const ents = Object.entries(nss || {});
-  return `<div class="mp"><div class="lbl ell">${title}</div><div class="mono mut mps">${tot.toLocaleString()} frames - ${(retried || 0).toLocaleString()} retried (<span style="color:${retry >= 25 ? 'var(--bad2)' : retry >= 10 ? 'var(--warn)' : 'inherit'}">${retry ?? '-'}%</span>)</div>
-    ${ents.length ? `<div class="nssbar">${ents.map(([k, v]) => `<div style="width:${v.share}%;background:${NSSC[Math.min(+k, 4)]}" title="${k} stream(s): ${v.share}% of frames, ${v.retry}% retries">${v.share >= 14 ? k + 'SS ' + Math.round(v.share) + '%' : ''}</div>`).join('')}</div>` : '<div class="nssbar" style="background:var(--panel2)" title="legacy rates only"></div>'}
-    <div class="mpn mono mut" ${nl}>${ents.map(([k, v]) => `<div><span style="color:${NSSC[Math.min(+k, 4)]}">${k}SS</span> ${v.share}% - retry <span style="color:${v.retry >= 25 ? 'var(--bad2)' : v.retry >= 10 ? 'var(--warn)' : 'var(--good)'}">${v.retry}%</span> - median MCS ${v.mcsMed}</div>`).join('')}</div>
-    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:6px" role="img" aria-label="${title}: frames and retries per MCS"><text x="0" y="8" font-size="8" fill="var(--mut2)" font-family="var(--mono)">tallest bar ${mx.toLocaleString()} frames</text>${bars}${groups}</svg></div>`;
+  return `<div class="mp"><div class="lbl ell">${title}</div><div class="mono mut mps">${tot.toLocaleString()} frames - ${F ? `${(failed || 0).toLocaleString()} failed attempts (<span style="color:${rcol(fail)}">${fail ?? '-'}%</span>), retry flag ${retry ?? '-'}%` : `${(retried || 0).toLocaleString()} retried (<span style="color:${rcol(retry)}">${retry ?? '-'}%</span>)`}</div>
+    ${ents.length ? `<div class="nssbar">${ents.map(([k, v]) => `<div style="width:${v.share}%;background:${NSSC[Math.min(+k, 4)]}" title="${k} stream(s): ${v.share}% of frames, ${v[pk]}% ${F ? 'failed attempts' : 'retries'}">${v.share >= 14 ? k + 'SS ' + Math.round(v.share) + '%' : ''}</div>`).join('')}</div>` : '<div class="nssbar" style="background:var(--panel2)" title="legacy rates only"></div>'}
+    <div class="mpn mono mut" ${nl}>${ents.map(([k, v]) => `<div><span style="color:${NSSC[Math.min(+k, 4)]}">${k}SS</span> ${v.share}% - ${F ? 'failed' : 'retry'} <span style="color:${rcol2(v[pk])}">${v[pk]}%</span> - median MCS ${v.mcsMed}</div>`).join('')}</div>
+    <div style="margin-top:6px">${fit((w) => mcsBarsSvg(sl, title, w, mode), 340)}</div></div>`;
 }
 function mcsTable(M, dn, up) {
-  const rows = new Map(), key = (b) => b.phy + '|' + b.nss + '|' + b.mcs;
+  const rows = new Map(), key = (b) => b.phy + '|' + b.nss + '|' + b.mcs, F = !!M.attOk;
   for (const [d, L] of [['d', M.down], ['u', M.up]]) for (const b of L) { const k = key(b); const e = rows.get(k) || { b, d: null, u: null }; e[d] = b; rows.set(k, e); }
-  const L = Array.from(rows.values()).sort((x, y) => x.b.nss - y.b.nss || ['legacy', 'ht', 'vht', 'he'].indexOf(x.b.phy) - ['legacy', 'ht', 'vht', 'he'].indexOf(y.b.phy) || x.b.mcs - y.b.mcs);
+  const L = Array.from(rows.values()).sort((x, y) => x.b.nss - y.b.nss || ['legacy', 'ht', 'vht', 'he', 'eht', 'uhr'].indexOf(x.b.phy) - ['legacy', 'ht', 'vht', 'he', 'eht', 'uhr'].indexOf(y.b.phy) || x.b.mcs - y.b.mcs);
   const rc = (v) => (v >= 25 ? 'var(--bad2)' : v >= 10 ? 'var(--warn)' : 'inherit');
-  const cells = (b) => (b ? `<td class="n">${b.n.toLocaleString()}</td><td class="n">${b.r.toLocaleString()}</td><td class="n" style="color:${rc(b.retry)}">${b.retry}</td>` : '<td class="n mut2">-</td><td class="n mut2">-</td><td class="n mut2">-</td>');
-  return `<table class="t mt"><thead><tr><th>Rate</th><th class="n">Streams</th><th class="n">PHY Mb/s</th><th class="n">${dn} frames</th><th class="n">retried</th><th class="n">retry %</th><th class="n">${up} frames</th><th class="n">retried</th><th class="n">retry %</th></tr></thead><tbody>
+  const cells = (b) => (b ? `<td class="n">${b.n.toLocaleString()}</td><td class="n">${b.r.toLocaleString()}</td><td class="n" style="color:${rc(b.retry)}">${b.retry}</td>${F ? `<td class="n" style="color:${rc(b.fail)}">${b.fail}</td>` : ''}` : `<td class="n mut2">-</td><td class="n mut2">-</td><td class="n mut2">-</td>${F ? '<td class="n mut2">-</td>' : ''}`);
+  const hd = (x) => `<th class="n">${x} frames</th><th class="n">retried</th><th class="n">retry %</th>${F ? '<th class="n">failed %</th>' : ''}`;
+  return `<table class="t mt"><thead><tr><th>Rate</th><th class="n">Streams</th><th class="n">PHY Mb/s</th>${hd(dn)}${hd(up)}</tr></thead><tbody>
     ${L.map(({ b, d, u }) => `<tr><td class="m">${rateName(b)}</td><td class="n">${b.nss || '-'}</td><td class="n">${(d || u).rate || '-'}</td>${cells(d)}${cells(u)}</tr>`).join('')}
-    <tr style="font-weight:600"><td>Total</td><td></td><td></td><td class="n">${(M.downFrames || 0).toLocaleString()}</td><td class="n">${(M.downRetried || 0).toLocaleString()}</td><td class="n">${M.downRetry ?? '-'}</td><td class="n">${(M.upFrames || 0).toLocaleString()}</td><td class="n">${(M.upRetried || 0).toLocaleString()}</td><td class="n">${M.upRetry ?? '-'}</td></tr></tbody></table>`;
+    <tr style="font-weight:600"><td>Total</td><td></td><td></td><td class="n">${(M.downFrames || 0).toLocaleString()}</td><td class="n">${(M.downRetried || 0).toLocaleString()}</td><td class="n">${M.downRetry ?? '-'}</td>${F ? `<td class="n">${M.downFail ?? '-'}</td>` : ''}<td class="n">${(M.upFrames || 0).toLocaleString()}</td><td class="n">${(M.upRetried || 0).toLocaleString()}</td><td class="n">${M.upRetry ?? '-'}</td>${F ? `<td class="n">${M.upFail ?? '-'}</td>` : ''}</tr></tbody></table>`;
 }
 function mcsCard(c, o = {}) {
   const M = c.mcs;
   if (!M || (!M.down.length && !M.up.length)) return '';
   const ap = o.ap, dn = ap ? 'Downlink - AP to clients' : 'Downlink - AP to client', up = ap ? 'Uplink - clients to AP' : 'Uplink - client to AP';
   const lbl = ap ? `AP streams ${M.apNss || '?'}` : `streams: client ${M.capNss || '?'}, AP ${M.apNss || '?'}${M.smps ? ' - SM power save ' + esc(M.smps) : ''}`;
+  const mode = mcsMode(M), F = mode === 'fail';
+  const seg = M.attOk ? `<div class="hmseg" role="group" aria-label="How retries are counted"><button class="${F ? 'on' : ''}" data-mcsm="fail" title="An attempt failed when the same frame was sent again; counted at the rate of the failed attempt">Failed attempts</button><button class="${F ? '' : 'on'}" data-mcsm="retry" title="Frames with the retry flag, counted at the rate they were resent at (same as wlan.fc.retry in Wireshark)">Retry flag</button></div>` : '';
+  const rows = Math.max(1, Object.keys(M.downNss || {}).length, Object.keys(M.upNss || {}).length);
   return `<div class="card"><h2>Rates and retries per MCS <span class="lbl">${lbl}</span></h2>
-    ${(() => { const rows = Math.max(1, Object.keys(M.downNss || {}).length, Object.keys(M.upNss || {}).length); return `<div class="mcs2">${mcsPanel(M.down, dn, M.downFrames, M.downRetried, M.downRetry, M.downNss, rows)}${mcsPanel(M.up, up, M.upFrames, M.upRetried, M.upRetry, M.upNss, rows)}</div>`; })()}
-    <div class="mcsleg mono mut2"><span><i style="background:var(--c1)"></i>first try</span><span><i style="background:var(--bad)"></i>retried</span><span><i style="background:var(--line2);height:2px"></i>MCS not used</span><span>above each bar: retry % at that MCS; bar height: number of frames</span><span>HT rates use the HT index (MCS 0-7 one stream, 8-15 two streams, ...)</span></div>
-    <details class="mcsd"${o.open ? ' open' : ''}><summary>Frames per MCS</summary><div class="tw" style="border:0;margin-top:6px">${mcsTable(M, ap ? 'down' : 'down', 'up')}</div></details>
-    <div class="mut2" style="font-size:11.5px;margin-top:10px">A healthy multi-stream link carries most frames at its full stream count. Most frames on one stream at a high MCS, or multi-stream frames with many retries, point at a weak antenna chain (antenna, cable, connector). High MCS failing in the downlink while the uplink works means the client cannot demodulate the AP's high rates: the client is the receiver, and its antenna chain is the weak part (a missing or loose antenna, MIMO antennas placed too far apart or shadowed so the chains see very different SNR, cable or connector loss, a poor SWR on the feed). The uplink still works because the AP has more antennas and better receive sensitivity. If even the uplink fails at high MCS while low MCS works, the client antenna feed is usually very poor (high SWR) or the link is near its limit. If many clients on one AP show the pattern, check the AP side too.</div></div>`;
+    ${seg ? `<div style="margin:-2px 0 10px">${seg}</div>` : ''}
+    <div class="mcs2">${mcsPanel(M.down, dn, M.downFrames, M.downRetried, M.downRetry, M.downNss, rows, mode, M.downFailed, M.downFail)}${mcsPanel(M.up, up, M.upFrames, M.upRetried, M.upRetry, M.upNss, rows, mode, M.upFailed, M.upFail)}</div>
+    <div class="mcsleg mono mut2"><span><i style="background:var(--c1)"></i>${F ? 'got through' : 'first try'}</span><span><i style="background:var(--bad)"></i>${F ? 'failed attempt' : 'retried'}</span><span><i style="background:var(--line2);height:2px"></i>MCS not used</span><span>above each bar: ${F ? 'share of attempts at that MCS that failed' : 'retry % at that MCS'}; bar height: number of frames</span><span>HT rates use the HT index (MCS 0-7 one stream, 8-15 two streams, ...)</span></div>
+    <details class="mcsd"${o.open ? ' open' : ''}><summary>Frames per MCS</summary><div class="tw" style="border:0;margin-top:6px">${mcsTable(M, 'down', 'up')}</div></details>
+    <div class="mut2" style="font-size:11.5px;margin-top:10px">${M.attOk ? `The retry flag marks a frame that is sent again, at the rate of the new attempt. Rate control usually steps down after a failure, so with the retry flag the low MCS values look almost always retried although those attempts got through. Failed attempts count each attempt as failed when the same frame (same sequence number) was sent again, at the rate of the attempt that failed: this is the real loss per MCS. ${M.attCov}% of the retried frames have their earlier attempt in this capture. ` : ''}A healthy multi-stream link carries most frames at its full stream count. Most frames on one stream at a high MCS, or multi-stream frames with many retries, point at a weak antenna chain (antenna, cable, connector). High MCS failing in the downlink while the uplink works means the client cannot demodulate the AP's high rates: the client is the receiver, and its antenna chain is the weak part (a missing or loose antenna, MIMO antennas placed too far apart or shadowed so the chains see very different SNR, cable or connector loss, a poor SWR on the feed). The uplink still works because the AP has more antennas and better receive sensitivity. If even the uplink fails at high MCS while low MCS works, the client antenna feed is usually very poor (high SWR) or the link is near its limit. If many clients on one AP show the pattern, check the AP side too.</div></div>`;
 }
 
-// ---------------------------------------------------------------- retries over time and per AP (per client)
+// ---------------------------------------------------------------- retries over time (per client), one chart with a shared crosshair
 function retryTimeline(c, W) {
   const T = c.timeline; if (!T || !T.b.length) return '';
-  const nb = T.b.length, Wd = 640, pad = 34, cw = (Wd - pad) / nb;
+  const nb = T.b.length;
   const apOrder = (c.perAp || []).map((p) => p.bssid), apCol = (b) => { const i = apOrder.indexOf(b); return i < 0 ? 'var(--cother)' : i < 8 ? `var(--c${i + 1})` : 'var(--cother)'; };
   const apName = (b) => { const a = W.aps.find((x) => x.bssid === b); return a ? a.label : b || '-'; };
-  const tx = (t) => pad + (t - T.t0) / (T.step * nb) * (Wd - pad);
   const roams = W.roams.filter((r) => r.client === c.mac && r.t >= T.t0 - 1);
-  const marks = (h) => roams.map((r) => `<line x1="${tx(r.t).toFixed(1)}" x2="${tx(r.t).toFixed(1)}" y1="2" y2="${h - 2}" stroke="${r.tone === 'bad' ? 'var(--bad)' : r.tone === 'warn' ? 'var(--warn)' : 'var(--mut2)'}" stroke-dasharray="3 2" stroke-width="1"><title>roam ${esc(r.from.label)} -> ${esc(r.to.label)} at ${r.t.toFixed(1)} s: ${esc(r.verdict)}${r.outage !== null ? ', ' + r.outage + ' ms' : ''}</title></line>`).join('');
-  const tip = (b, i) => `${(T.t0 + i * T.step).toFixed(1)}-${(T.t0 + (i + 1) * T.step).toFixed(1)} s: ${b.n} frames, retry ${b.retry ?? '-'}% (down ${b.down ?? '-'}%, up ${b.up ?? '-'}%), median MCS ${b.mcs ?? '-'}, level ${b.lvl ?? '-'} dBm, ${esc(apName(b.ap))}`;
-  // panel 1: retry % bars, AP band under them
-  const H1 = 92, base1 = H1 - 14;
-  let bars = '';
-  T.b.forEach((b, i) => { const x = pad + i * cw; if (b.n) { const h = Math.max(b.retry ? 1.5 : 0, (Math.min(100, b.retry) / 100) * (base1 - 6)); bars += `<g><title>${tip(b, i)}</title><rect x="${x.toFixed(1)}" y="${(base1 - h).toFixed(1)}" width="${Math.max(1, cw - 1).toFixed(1)}" height="${h.toFixed(1)}" fill="${b.retry >= 25 ? 'var(--bad)' : b.retry >= 10 ? 'var(--warn)' : 'var(--mut2)'}"/><rect x="${x.toFixed(1)}" y="${base1 + 3}" width="${Math.max(1, cw).toFixed(1)}" height="6" fill="${apCol(b.ap)}"/></g>`; } });
-  const grid1 = [0, 25, 50, 100].map((v) => { const y = base1 - v / 100 * (base1 - 6); return `<line x1="${pad}" x2="${Wd}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="1"/><text x="${pad - 4}" y="${(y + 3).toFixed(1)}" font-size="9" text-anchor="end" fill="var(--mut2)" font-family="var(--mono)">${v}</text>`; }).join('');
-  // panels 2 and 3: median MCS and level as lines
-  const line = (key, H, lo, hi, col) => {
-    const ys = (v) => H - 6 - (v - lo) / Math.max(1, hi - lo) * (H - 12);
-    let d = '', on = false;
-    T.b.forEach((b, i) => { const v = b[key]; if (v === null || v === undefined) { on = false; return; } const x = pad + i * cw + cw / 2; d += `${on ? 'L' : 'M'}${x.toFixed(1)},${ys(v).toFixed(1)} `; on = true; });
-    const ticks = [lo, Math.round((lo + hi) / 2), hi].map((v) => `<line x1="${pad}" x2="${Wd}" y1="${ys(v).toFixed(1)}" y2="${ys(v).toFixed(1)}" stroke="var(--line)" stroke-width="1"/><text x="${pad - 4}" y="${(ys(v) + 3).toFixed(1)}" font-size="9" text-anchor="end" fill="var(--mut2)" font-family="var(--mono)">${v}</text>`).join('');
-    return ticks + `<path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>` + T.b.map((b, i) => (b.n ? `<rect x="${(pad + i * cw).toFixed(1)}" y="0" width="${cw.toFixed(1)}" height="${H}" fill="transparent"><title>${tip(b, i)}</title></rect>` : '')).join('');
-  };
   const mcsV = T.b.map((b) => b.mcs).filter((v) => v !== null), lvV = T.b.map((b) => b.lvl).filter((v) => v !== null);
-  const H2 = 64, H3 = 64;
-  const p2 = mcsV.length ? line('mcs', H2, 0, Math.max(7, ...mcsV), 'var(--c7)') : '';
-  const p3 = lvV.length ? line('lvl', H3, Math.min(-90, ...lvV), Math.max(-30, ...lvV), 'var(--c3)') : '';
-  const axis = `<text x="${pad}" y="11" font-size="9" fill="var(--mut2)" font-family="var(--mono)">${T.t0.toFixed(0)} s</text><text x="${Wd}" y="11" font-size="9" text-anchor="end" fill="var(--mut2)" font-family="var(--mono)">${(T.t0 + T.step * nb).toFixed(0)} s</text>`;
+  const failMode = c.mcs && c.mcs.attOk && S.mcsm !== 'retry';
+  const tips = T.b.map((b, i) => {
+    const t0 = T.t0 + i * T.step, t1 = t0 + T.step, rr = roams.filter((r) => r.t >= t0 && r.t < t1);
+    if (!b.n && !rr.length) return null;
+    const pc = (v) => (v === null || v === undefined ? '-' : v + '%');
+    return `<div class="tth">${t0.toFixed(1)} - ${t1.toFixed(1)} s</div>
+      <div><span>Frames</span><b>${b.n.toLocaleString()}</b>${b.dn !== undefined ? ` <span class="mut2">down ${b.dn}, up ${b.un}</span>` : ''}</div>
+      <div><span>Retry flag</span><b>${pc(b.retry)}</b> <span class="mut2">down ${pc(b.down)}, up ${pc(b.up)}</span></div>
+      ${b.fd !== undefined && c.mcs && c.mcs.attOk ? `<div><span>Failed attempts</span><b>down ${pc(b.fd)}</b> <span class="mut2">up ${pc(b.fu)}</span></div>` : ''}
+      <div><span>Median MCS</span><b>${b.mcs ?? '-'}</b></div>
+      <div><span>Client level</span><b>${b.lvl !== null ? b.lvl + ' dBm' : '-'}</b></div>
+      ${b.tcp !== undefined && b.tcp !== null ? `<div><span>TCP retransmissions</span><b>${b.tcp}</b></div>` : ''}
+      <div><span>AP</span><b><i class="sw" style="background:${apCol(b.ap)}"></i>${esc(apName(b.ap))}</b></div>
+      ${rr.map((r) => `<div class="ttr" style="color:${r.tone === 'bad' ? 'var(--bad2)' : r.tone === 'warn' ? 'var(--warn)' : 'var(--mut)'}">Roam ${r.t.toFixed(1)} s: ${esc(r.from.label)} -> ${esc(r.to.label)}${r.outage !== null ? ', ' + r.outage + ' ms' : ''} (${esc(r.verdict)})</div>`).join('')}`;
+  });
+  const build = (w) => {
+    const Wd = Math.max(280, w), side = Wd >= 560, lw = side ? 92 : 0, x0 = lw + 34, cw = (Wd - x0 - 4) / nb;
+    const tx = (t) => x0 + (t - T.t0) / (T.step * nb) * (Wd - x0 - 4);
+    let y = 0, out = '';
+    const panel = (label, h, body) => { const yy = y + (side ? 0 : 14); out += `${side ? `<text x="${lw - 8}" y="${yy + h / 2 + 4}" text-anchor="end" class="tlab">${label}</text>` : `<text x="${x0}" y="${y + 10}" class="tlab">${label}</text>`}<g transform="translate(0,${yy})">${body(h)}</g>`; y = yy + h + 10; };
+    const marks = (h) => roams.map((r) => `<line x1="${tx(r.t).toFixed(1)}" x2="${tx(r.t).toFixed(1)}" y1="2" y2="${h - 2}" stroke="${r.tone === 'bad' ? 'var(--bad)' : r.tone === 'warn' ? 'var(--warn)' : 'var(--mut2)'}" stroke-dasharray="3 2" stroke-width="1"/>`).join('');
+    const gridT = (h, vals, ys) => vals.map((v) => `<line x1="${x0}" x2="${Wd - 4}" y1="${ys(v).toFixed(1)}" y2="${ys(v).toFixed(1)}" stroke="var(--line)"/><text x="${x0 - 5}" y="${(ys(v) + 3.5).toFixed(1)}" text-anchor="end" class="tax">${v}</text>`).join('');
+    panel(failMode ? 'FAILED %' : 'RETRY %', 110, (h) => {
+      const base = h - 14, ys = (v) => base - v / 100 * (base - 6);
+      let bars = '';
+      T.b.forEach((b, i) => {
+        if (!b.n) return;
+        const x = x0 + i * cw, v = failMode ? (b.dn + b.un ? ((b.fd || 0) * b.dn + (b.fu || 0) * b.un) / (b.dn + b.un) : 0) : b.retry || 0, bh = Math.max(v ? 1.5 : 0, Math.min(100, v) / 100 * (base - 6));
+        bars += `<rect x="${x.toFixed(1)}" y="${(base - bh).toFixed(1)}" width="${Math.max(1, cw - 1).toFixed(1)}" height="${bh.toFixed(1)}" fill="${v >= 25 ? 'var(--bad)' : v >= 10 ? 'var(--warn)' : 'var(--mut2)'}"/><rect x="${x.toFixed(1)}" y="${base + 4}" width="${Math.max(1, cw).toFixed(1)}" height="7" fill="${apCol(b.ap)}"/>`;
+      });
+      return gridT(h, [0, 25, 50, 100], ys) + bars + marks(base);
+    });
+    const line = (key, h, lo, hi, col) => {
+      const ys = (v) => h - 6 - (v - lo) / Math.max(1, hi - lo) * (h - 12);
+      let d = '', on = false;
+      T.b.forEach((b, i) => { const v = b[key]; if (v === null || v === undefined) { on = false; return; } d += `${on ? 'L' : 'M'}${(x0 + i * cw + cw / 2).toFixed(1)},${ys(v).toFixed(1)} `; on = true; });
+      return gridT(h, [lo, Math.round((lo + hi) / 2), hi], ys) + `<path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>` + marks(h);
+    };
+    const tcpMax = Math.max(0, ...T.b.map((b) => b.tcp || 0));
+    if (tcpMax) panel('TCP RETRANS', 46, (h) => {
+      const base = h - 4; let o = `<line x1="${x0}" x2="${Wd - 4}" y1="${base}" y2="${base}" stroke="var(--line)"/><text x="${x0 - 5}" y="${base - h + 12}" text-anchor="end" class="tax">${tcpMax}</text>`;
+      T.b.forEach((b, i) => { if (!b.tcp) return; const bh = Math.max(2, b.tcp / tcpMax * (h - 8)); o += `<rect x="${(x0 + i * cw).toFixed(1)}" y="${(base - bh).toFixed(1)}" width="${Math.max(1, cw - 1).toFixed(1)}" height="${bh.toFixed(1)}" fill="var(--c5)"/>`; });
+      return o + marks(h);
+    });
+    if (mcsV.length) panel('MEDIAN MCS', 72, (h) => line('mcs', h, 0, Math.max(7, ...mcsV), 'var(--c7)'));
+    if (lvV.length) panel('LEVEL DBM', 72, (h) => line('lvl', h, Math.min(-90, ...lvV), Math.max(-30, ...lvV), 'var(--c3)'));
+    out += `<text x="${x0}" y="${y + 8}" class="tax">${T.t0.toFixed(0)} s</text><text x="${Wd - 4}" y="${y + 8}" text-anchor="end" class="tax">${(T.t0 + T.step * nb).toFixed(0)} s</text>`;
+    const H = y + 14;
+    out += `<line class="xh" x1="0" x2="0" y1="0" y2="${H - 16}" stroke="var(--ink)" stroke-opacity=".55" stroke-width="1" style="display:none"/><rect class="xb" x="0" y="0" width="0" height="${H - 16}" fill="var(--ink)" fill-opacity=".06" style="display:none"/>`;
+    FIT_GEO = { x0, cw, n: nb };
+    return `<svg class="tlc" width="${Wd}" height="${H}" viewBox="0 0 ${Wd} ${H}" style="display:block;max-width:100%;height:auto" role="img" aria-label="Retries, median MCS and level over time">${out}</svg>`;
+  };
   const legAps = apOrder.slice(0, 8).map((b, i) => `<span><i style="background:var(--c${i + 1})"></i>${esc(apName(b))}</span>`).join('');
-  return `<div class="card"><h2>Retries over time <span class="lbl">${nb} intervals of ${T.step.toFixed(T.step < 10 ? 1 : 0)} s - dashed lines: roams</span></h2>
-    <div class="tlp"><div class="tll">Retry %</div><svg viewBox="0 0 ${Wd} ${H1}" preserveAspectRatio="none" role="img" aria-label="Retry percentage over time">${grid1}${bars}${marks(base1)}</svg></div>
-    ${p2 ? `<div class="tlp"><div class="tll">Median MCS</div><svg viewBox="0 0 ${Wd} ${H2}" preserveAspectRatio="none" role="img" aria-label="Median MCS over time">${p2}${marks(H2)}</svg></div>` : ''}
-    ${p3 ? `<div class="tlp"><div class="tll">Client level dBm</div><svg viewBox="0 0 ${Wd} ${H3}" preserveAspectRatio="none" role="img" aria-label="Client level over time">${p3}${marks(H3)}</svg></div>` : ''}
-    <div class="tlp"><div class="tll"></div><svg viewBox="0 0 ${Wd} 14" preserveAspectRatio="none">${axis}</svg></div>
-    <div class="mcsleg mono mut2"><span><i style="background:var(--mut2)"></i>retry under 10%</span><span><i style="background:var(--warn)"></i>10-25%</span><span><i style="background:var(--bad)"></i>25% or more</span><span>band under the bars: serving AP</span>${legAps}</div></div>`;
+  return `<div class="card"><h2>Retries over time <span class="lbl">${nb} intervals of ${T.step.toFixed(T.step < 10 ? 1 : 0)} s - dashed lines: roams - hover for details</span></h2>
+    ${fit(build, 640, tips)}
+    <div class="mcsleg mono mut2">${T.b.some((b) => b.tcp) ? '<span><i style="background:var(--c5)"></i>TCP retransmissions (decrypted)</span>' : ''}<span><i style="background:var(--mut2)"></i>under 10%</span><span><i style="background:var(--warn)"></i>10-25%</span><span><i style="background:var(--bad)"></i>25% or more</span><span>band under the bars: serving AP</span>${legAps}</div></div>`;
 }
 function perApRetryCard(c) {
   const L = c.perApRetry || []; if (L.length < 1) return '';
@@ -6163,14 +6945,97 @@ function roamTable(list, title) {
   return `<div class="card"><h2>${title} <span class="lbl">${list.length} - tap a row</span></h2><div class="tw" style="border:0;max-height:420px"><table class="t"><thead><tr><th class="n">t (s)</th><th>Client</th><th>From</th><th>To</th><th>Verdict</th><th class="n">Outage ms</th><th>Type</th><th>Trigger</th></tr></thead><tbody>
     ${list.map((r) => `<tr class="click" data-roamof="${r.client}" data-ri="${roamsOf(r.client).indexOf(r)}"><td class="n">${r.t.toFixed(1)}</td><td class="m">${esc(alias(r.client))}${esc(r.client)}</td><td>${esc(r.from.label)}</td><td>${esc(r.to.label)}</td><td><span class="pill ${r.tone}">${esc(r.verdict)}</span></td><td class="n">${r.outage !== null ? r.outage : '-'}</td><td>${esc(r.type)}</td><td>${esc(r.trigger)}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
+// ---------------------------------------------------------------- client capabilities
+function capsSections(d) {
+  if (!d) return [];
+  const yn = (v) => (v ? 'yes' : 'no'), L = [];
+  const add = (sec, rows) => { rows = rows.filter((r) => r && r[1] !== undefined && r[1] !== null && r[1] !== ''); if (rows.length) L.push([sec, rows]); };
+  add('Summary', (d.summary || []).concat([['Seen in', `${d.source}, frame ${d.frame} at ${d.time} s`], d.ssid !== undefined ? ['SSID', d.ssid === '' ? '(any / wildcard)' : d.ssid] : null]));
+  const ph = [];
+  if (d.ht) ph.push(['802.11n (HT)', `${d.ht.streams} stream${d.ht.streams > 1 ? 's' : ''}, ${d.ht.width40 ? '20/40' : '20'} MHz, short GI ${[d.ht.sgi20 && '20', d.ht.sgi40 && '40'].filter(Boolean).join('/') || 'no'}, LDPC ${yn(d.ht.ldpc)}, max A-MPDU ${d.ht.ampduMaxKB} KB`]);
+  if (d.vht) ph.push(['802.11ac (VHT)', `${d.vht.streams} stream${d.vht.streams > 1 ? 's' : ''}, up to ${d.vht.widths}, MCS 0-${Math.max(...d.vht.rxMcs.map((x) => x.maxMcs), 0)}, short GI 80 ${yn(d.vht.sgi80)}, 160 ${yn(d.vht.sgi160)}`]);
+  if (d.he) ph.push(['802.11ax (HE)', `${d.he.streams} stream${d.he.streams > 1 ? 's' : ''}, ${d.he.widths.join(', ')}, MCS 0-${Math.max(...d.he.rxMcs.map((x) => x.maxMcs), 0)}${d.he6g ? ', 6 GHz capable' : ''}`]);
+  if (d.eht) ph.push(['802.11be (EHT)', `yes${d.eht.w320 ? ', 320 MHz in 6 GHz' : ''}`]);
+  if (d.uhr) ph.push(['802.11bn (UHR)', 'yes (draft)']);
+  if (d.mlo) ph.push(['Multi-link (MLO)', `MLD address ${d.mlo.mldAddress}${d.mlo.links ? `, ${d.mlo.links + 1} links requested` : ''}`]);
+  if (d.rates) ph.push(['Legacy rates', d.rates.supported.join(', ') + ' Mb/s']);
+  add('PHY', ph);
+  const bf = [];
+  if (d.vht) bf.push(['VHT beamforming', `SU beamformee ${yn(d.vht.suBeamformee)}, SU beamformer ${yn(d.vht.suBeamformer)}, MU beamformee ${yn(d.vht.muBeamformee)}, beamformee STS ${d.vht.beamformeeSts}`]);
+  if (d.he) bf.push(['HE beamforming', `SU beamformee ${yn(d.he.suBeamformee)}, SU beamformer ${yn(d.he.suBeamformer)}, MU beamformer ${yn(d.he.muBeamformer)}, full-bandwidth UL MU-MIMO ${yn(d.he.fullBwUlMuMimo)}`]);
+  if (d.ht) bf.push(['STBC', `HT TX ${yn(d.ht.txStbc)}, RX ${d.ht.rxStbc ? d.ht.rxStbc + ' stream' + (d.ht.rxStbc > 1 ? 's' : '') : 'no'}${d.vht ? `, VHT TX ${yn(d.vht.txStbc)}` : ''}`]);
+  add('MIMO and beamforming', bf);
+  const ext = new Set(d.ext || []);
+  add('Roaming', [
+    ['802.11k', d.rm ? `neighbor report ${yn(d.rm.neighborReport)}, beacon report passive ${yn(d.rm.beaconPassive)} / active ${yn(d.rm.beaconActive)} / table ${yn(d.rm.beaconTable)}, link measurement ${yn(d.rm.linkMeasurement)}` : 'not advertised'],
+    ['802.11v', ext.has('BSS transition (802.11v)') ? 'BSS transition management (BTM) supported' : 'BTM not advertised'],
+    ['802.11r', d.ft ? `fast transition, mobility domain ${d.ft.mdid}${d.ft.overDs ? ', FT over the DS' : ', FT over the air'}` : d.source === 'probe request' ? 'not visible in a probe request' : 'not used in this association'],
+    d.mbo ? ['MBO / OCE', `MBO yes${d.mbo.cellular ? ', cellular data ' + d.mbo.cellular : ''}, OCE ${yn(d.mbo.oce)}`] : null,
+  ]);
+  if (d.rsn) add('Security', [
+    ['AKM', d.rsn.akm.join(', ') || '-'], ['Ciphers', `pairwise ${d.rsn.pairwise.join(', ') || '-'}, group ${d.rsn.group || '-'}${d.rsn.groupMgmt ? ', management ' + d.rsn.groupMgmt : ''}`],
+    ['Protected management frames', d.rsn.pmfRequired ? 'required' : d.rsn.pmfCapable ? 'capable' : 'no'], d.rsn.pmkids ? ['PMKID', `${d.rsn.pmkids} cached key${d.rsn.pmkids > 1 ? 's' : ''} offered (fast reconnect)`] : null]);
+  else if (d.capInfo) add('Security', [['Encryption', d.capInfo.privacy ? 'WEP or WPA without RSN element' : 'open']]);
+  add('Power save', [
+    d.ht ? ['SM power save', d.ht.smps] : null, d.wmm ? ['WMM U-APSD', d.wmm.uapsd.length ? d.wmm.uapsd.join(', ') : 'off'] : null,
+    d.he ? ['Target wake time', `requester ${yn(d.he.twtRequester)}, broadcast TWT ${yn(d.he.broadcastTwt)}`] : null,
+    d.listenInterval !== undefined ? ['Listen interval', d.listenInterval + ' beacons'] : null]);
+  add('Radio', [d.power ? ['TX power', `${d.power.minDbm} to ${d.power.maxDbm} dBm`] : null, d.channels ? ['Supported channels', d.channels.join(', ')] : null,
+    d.opClasses ? ['Operating classes', Array.from(new Set(d.opClasses)).join(', ')] : null,
+    d.capInfo ? ['802.11h spectrum management', yn(d.capInfo.spectrumMgmt)] : null]);
+  add('Other', [ext.size ? ['Extended capabilities', Array.from(ext).join(', ')] : null, d.hs20 ? ['Passpoint', 'Hotspot 2.0 release ' + d.hs20.release] : null,
+    d.wps ? ['WPS device', [d.wps.manufacturer, d.wps.model, d.wps.modelNumber, d.wps.deviceName && `"${d.wps.deviceName}"`].filter(Boolean).join(', ')] : null,
+    d.vendors && d.vendors.length ? ['Vendor elements', d.vendors.join(', ')] : null]);
+  return L;
+}
+function capsCard(c) {
+  const d = c.capsDetail; if (!d) return '';
+  return `<div class="card"><h2>Capabilities <span class="lbl">from the ${esc(d.source)}</span></h2>
+    ${capsSections(d).map(([sec, rows]) => `<div class="capsec"><div class="lbl">${esc(sec)}</div><div class="kv capkv">${rows.map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}</div></div>`).join('')}
+    <div class="btnrow" style="margin-top:10px"><button data-act="capsjson" data-mac="${c.mac}">${ic('doc', 16)}Capabilities JSON</button><button data-act="capstxt" data-mac="${c.mac}">${ic('doc', 16)}Capabilities text</button></div></div>`;
+}
+function capsText(c) {
+  const d = c.capsDetail; if (!d) return '';
+  const name = alias(c.mac).trim();
+  return [`Client capabilities - ${name ? name + ' ' : ''}${c.mac}${c.vendor ? ' (' + c.vendor + ')' : ''}`, `PcapTriage ${VERSION}, capture ${S.file}`, '']
+    .concat(...capsSections(d).map(([sec, rows]) => [sec].concat(rows.map(([k, v]) => `  ${k}: ${v}`), [''])))
+    .join('\n');
+}
+function capsCsv(W) {
+  const rows = [['mac', 'vendor', 'ssid', 'generation', 'streams', 'widest', 'bands', '11k', '11v', '11r', 'akm', 'pmf', 'smps', 'twt', 'mlo', 'source']];
+  for (const c of W.clients) {
+    const d = c.capsDetail; if (!d) continue;
+    const sm = Object.fromEntries(d.summary || []), ext = new Set(d.ext || []);
+    rows.push([c.mac, c.vendor || '', d.ssid || '', sm.Generation || '', sm['Spatial streams'] || '', sm['Widest channel'] || '', (d.bands || []).join(' '), d.rm && d.rm.neighborReport ? 'yes' : 'no', ext.has('BSS transition (802.11v)') ? 'yes' : 'no', d.ft ? 'yes' : 'no',
+      d.rsn ? d.rsn.akm.join(' ') : '', d.rsn ? (d.rsn.pmfRequired ? 'required' : d.rsn.pmfCapable ? 'capable' : 'no') : '', d.ht ? d.ht.smps : '', d.he && d.he.twtRequester ? 'yes' : 'no', d.mlo ? 'yes' : 'no', d.source]);
+  }
+  return rows;
+}
+function probeCard(c, W) {
+  const P = c.probeScan; if (!P) return '';
+  const chs = P.channels.map((x) => x.ch), dur = Math.max(1, W && S.R ? S.R.summary.duration : 1);
+  const build = (w) => {
+    const Wd = Math.max(280, w), lw = 52, rh = 18, H = chs.length * rh + 26, X = (t) => lw + t / dur * (Wd - lw - 6);
+    let out = chs.map((ch, i) => `<line x1="${lw}" x2="${Wd - 6}" y1="${i * rh + rh / 2}" y2="${i * rh + rh / 2}" stroke="var(--line)"/><text x="${lw - 8}" y="${i * rh + rh / 2 + 4}" text-anchor="end" class="tax">${ch ? 'ch ' + ch : '?'}</text>`).join('');
+    out += P.burstList.map((b) => `<rect x="${X(b.t).toFixed(1)}" y="0" width="${Math.max(1.5, b.dur / 1000 / dur * (Wd - lw)).toFixed(1)}" height="${chs.length * rh}" fill="var(--c7)" fill-opacity=".10"/>`).join('');
+    out += P.points.map(([t, ch]) => `<circle cx="${X(t).toFixed(1)}" cy="${chs.indexOf(ch) * rh + rh / 2}" r="2.6" fill="var(--c7)"/>`).join('');
+    out += `<text x="${lw}" y="${H - 4}" class="tax">0 s</text><text x="${Wd - 6}" y="${H - 4}" text-anchor="end" class="tax">${Math.round(dur)} s</text>`;
+    return `<svg width="${Wd}" height="${H}" viewBox="0 0 ${Wd} ${H}" style="display:block;max-width:100%;height:auto" role="img" aria-label="Probe requests per channel over time">${out}</svg>`;
+  };
+  return `<div class="card"><h2>Scanning <span class="lbl">${P.total.toLocaleString()} probe requests in ${plural(P.bursts, 'burst')}${P.every ? `, about every ${P.every} s` : ''}</span></h2>
+    ${fit(build, 640)}
+    <div class="tw" style="border:0;margin-top:8px"><table class="t"><thead><tr><th>Channel</th><th class="n">Probes</th><th class="n">First s</th><th class="n">Last s</th><th>SSIDs asked for</th></tr></thead><tbody>
+    ${P.channels.map((x) => `<tr><td class="m">${x.ch || '?'}</td><td class="n">${x.n}</td><td class="n">${x.first}</td><td class="n">${x.last}</td><td>${x.ssids.length ? esc(x.ssids.join(', ')) : '<span class="mut2">wildcard (any network)</span>'}</td></tr>`).join('')}</tbody></table></div>
+    <div class="mut2" style="font-size:11.5px;margin-top:8px">Each dot is a probe request, shaded bands are scan bursts. Only channels a capture adapter listened on can show probes: a client that scans 30 channels shows up here only on the captured ones. Probes while connected mean the client leaves its channel for a moment.</div></div>`;
+}
 function wClient(W, c) {
   const items = (c.perAp || []).map((p) => { const a = W.aps.find((x) => x.bssid === p.bssid); return { label: p.ap, n: p.n, extra: p.retry, attr: `data-wsel="a:${esc(p.bssid)}"`, html: esc(p.ap) + (a ? ` <span class="mut2">${esc(a.ssid || '')} - ch ${a.ch || '?'}</span>` : '') }; });
   const rs = W.roams.filter((r) => r.client === c.mac);
-  return `<div class="card"><div style="display:flex;gap:12px;align-items:center"><div class="grow" style="display:flex;flex-direction:column;gap:2px;min-width:0">${clientHead(c)}</div><button class="btn sm" data-client="${c.mac}">${ic('roams', 16)}Roams</button></div></div>
+  return `<div class="card"><div style="display:flex;gap:12px;align-items:center"><div class="grow" style="display:flex;flex-direction:column;gap:2px;min-width:0">${clientHead(c)}</div><button class="btn sm" data-client="${c.mac}">${ic('roams', 16)}Roams</button><button class="btn sm" data-act="crep" data-mac="${c.mac}" title="Download a report for this client">${ic('doc', 16)}Report</button><button class="btn sm" data-act="cprint" data-mac="${c.mac}" title="Print or save this client report as PDF">${ic('print', 16)}PDF</button></div></div>
     <div class="stats s4" style="margin-bottom:12px"><div><span class="lbl">Data frames</span><b class="mono">${c.frames.toLocaleString()}</b></div><div><span class="lbl">Retries</span><b class="mono" style="color:${c.retryPct >= 20 ? 'var(--bad2)' : 'inherit'}">${c.retryPct}%</b></div><div><span class="lbl">Roams</span><b class="mono">${c.roams}</b></div><div><span class="lbl">Level</span><b class="mono">${c.upRssi ?? '-'} <small class="mut2">dBm</small></b></div></div>
     ${c.airtime || c.ba ? `<div class="stats s4" style="margin-bottom:12px"><div><span class="lbl">Airtime down</span><b class="mono">${c.airtime ? c.airtime.down.toLocaleString() : '-'} <small class="mut2">ms</small></b></div><div><span class="lbl">Airtime up</span><b class="mono">${c.airtime ? c.airtime.up.toLocaleString() : '-'} <small class="mut2">ms</small></b></div><div><span class="lbl">Block Ack loss down</span><b class="mono" style="color:${c.ba && c.ba.down && c.ba.down.loss >= 10 ? 'var(--bad2)' : 'inherit'}">${c.ba && c.ba.down ? c.ba.down.loss + '<small class="mut2"> %</small>' : '-'}</b></div><div><span class="lbl">Block Ack loss up</span><b class="mono" style="color:${c.ba && c.ba.up && c.ba.up.loss >= 10 ? 'var(--bad2)' : 'inherit'}">${c.ba && c.ba.up ? c.ba.up.loss + '<small class="mut2"> %</small>' : '-'}</b></div></div>` : ''}
     <div class="cols c2"><div>${pieCard('Data frames per AP', 'last column: retry %', items, { unit: 'frames' })}</div><div>${behaviourCard(c) || `<div class="card"><h2>Client</h2><div class="kv" style="grid-template-columns:1fr"><div><span>Vendor</span><span>${esc(c.vendor || '-')}</span></div><div><span>Seen</span><span>${c.first ?? '-'} to ${c.last ?? '-'} s</span></div></div></div>`}</div></div>
-    ${mcsCard(c)}${retryTimeline(c, W)}${perApRetryCard(c)}${issuesCard(findingsFor([c.mac]))}${roamTable(rs, 'Roams of this client')}`;
+    ${mcsCard(c)}${retryTimeline(c, W)}${perApRetryCard(c)}${probeCard(c, W)}${capsCard(c)}${issuesCard(findingsFor([c.mac]))}${roamTable(rs, 'Roams of this client')}`;
 }
 function wAp(W, a) {
   const items = (a.perClient || []).map((p) => ({ label: alias(p.mac) + p.mac, n: p.n, extra: p.retry, attr: `data-wsel="c:${p.mac}"`, html: aliases[p.mac] ? esc(aliases[p.mac]) : `<span class="mono">${esc(p.mac)}</span>` }));
@@ -6268,7 +7133,7 @@ function vReport() {
 function bindReport() {
   $$('[data-ro]').forEach((el) => {
     const ev = el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input';
-    el.addEventListener(ev, () => { RO[el.dataset.ro] = el.type === 'checkbox' ? el.checked : el.value; saveRO(); const p = $('#paper'); if (p) p.innerHTML = reportHtml(RO); });
+    el.addEventListener(ev, () => { RO[el.dataset.ro] = el.type === 'checkbox' ? el.checked : el.value; saveRO(); const p = $('#paper'); if (p) { p.innerHTML = reportHtml(RO); fitCharts(); } });
   });
 }
 function reportHtml(o) {
@@ -6326,6 +7191,30 @@ function reportHtml(o) {
     <p>A single capture point cannot always locate loss or delay precisely; findings state which side of the capture point the evidence points to. Monitor-mode captures only contain the channels the adapters were tuned to, and signal levels are those at the adapter. Encrypted payloads are analysed from headers only.</p></div>`;
   return h + `<div class="mut2" style="font-size:11px;margin-top:18px;border-top:1px solid var(--line);padding-top:8px">Generated by PcapTriage ${esc(VERSION)} - rule-based, offline, no AI. &copy; 2026 TeigenRF - Kjetil Teigen Hansen, made with Claude. Free and open source (AGPL-3.0): no ads, no subscriptions, no tracking. https://github.com/KjetilTeigen/PcapTriage</div>`;
 }
+// ---------------------------------------------------------------- report for one client
+function clientReportHtml(c) {
+  const R = S.R, W = R.wifi, nm = alias(c.mac).trim(), fs = findingsFor([c.mac]).filter((f) => f.sev !== 'INFO' || f.affected.includes(c.mac));
+  const rs = W.roams.filter((r) => r.client === c.mac);
+  const kv = [['MAC address', c.mac], ['Vendor', c.vendor || '-'], ['SSID', c.ssid || '-'], ['PHY', `802.11${c.phy}${c.nss ? ', ' + c.nss + ' stream' + (c.nss > 1 ? 's' : '') : ''}`], ['Security', `${c.akm}${c.pmf ? ', PMF' : ''}`],
+    ['802.11k / v / r', [c.k ? 'k' : '', c.v ? 'v' : '', c.r ? 'r' : ''].filter(Boolean).join(', ') || 'none'], ['APs used', (c.aps || []).join(', ') || '-'], ['Seen', `${c.first ?? '-'} s to ${c.last ?? '-'} s`],
+    ['Data frames', `${c.frames.toLocaleString()}, ${c.retryPct}% with the retry flag${c.mcs && c.mcs.attOk ? `, ${c.mcs.downFail}% down / ${c.mcs.upFail}% up failed attempts` : ''}`],
+    ['Level at the capture adapter', c.upRssi !== null ? c.upRssi + ' dBm' : '-'], ['Roams', `${c.roams}${c.median !== null ? `, median outage ${c.median} ms, worst ${c.worst} ms` : ''}`],
+    c.capLoss && (c.capLoss.down !== null || c.capLoss.up !== null) ? ['Frames the capture missed', `${c.capLoss.down ?? '-'}% down, ${c.capLoss.up ?? '-'}% up`] : null].filter(Boolean);
+  const sev = fs.filter((f) => f.sev === 'HIGH').length ? 'HIGH' : fs.filter((f) => f.sev === 'MEDIUM').length ? 'MEDIUM' : fs.filter((f) => f.sev === 'LOW').length ? 'LOW' : null;
+  let h = `<div><div class="lbl">PcapTriage client report</div><h1>${esc(nm || c.mac)}</h1><div class="mono mut">${nm ? esc(c.mac) + ' - ' : ''}${esc(S.file)} - ${new Date().toLocaleString()}</div></div>
+    <div class="card" style="margin-top:14px"><h2>Summary <span class="lbl">${sev ? `worst finding ${sev}` : 'no problems found for this client'}</span></h2><div class="kv capkv">${kv.map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}</div>
+    ${c.behaviour && c.behaviour.text && c.behaviour.text.length ? `<div class="lbl" style="margin-top:10px">Behaviour</div><ul style="margin:4px 0 0;padding-left:18px;font-size:13px">${c.behaviour.text.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</div>`;
+  h += `<h3 class="sec">Findings (${fs.length})</h3>` + (fs.length ? fs.map((f) => findingHtml(f).replace('<details class=', '<details open class=')).join('') : '<p class="mut">No findings name this client.</p>');
+  h += mcsCard(c, { open: true }) + retryTimeline(c, W) + perApRetryCard(c) + probeCard(c, W) + capsCard(c) + roamTable(rs, 'Roams of this client');
+  h = h.replace(/<div class="btnrow"[^>]*><button data-act="caps[\s\S]*?<\/div><\/div>/, '</div>');
+  return h + `<div class="mut2" style="font-size:11px;margin-top:18px;border-top:1px solid var(--line);padding-top:8px">Generated by PcapTriage ${esc(VERSION)} - rule-based, offline, no AI. &copy; 2026 TeigenRF - Kjetil Teigen Hansen, made with Claude. Free and open source (AGPL-3.0).</div>`;
+}
+function clientReportDoc(c) {
+  const css = document.querySelector('style').textContent;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Client report ${esc(c.mac)} - ${esc(S.file)}</title><style>${css}</style>
+<style>html,body{background:#E7EBF0!important}.paper{max-width:980px;margin:24px auto}@media print{body{background:#fff}.paper{box-shadow:none;margin:0;padding:0;max-width:none}}</style></head>
+<body class="light"><div class="paper">${clientReportHtml(c).replace(/<details class=/g, '<details open class=').replace(/<button data-copy="[^"]*">copy<\/button>/g, '')}</div></body></html>`;
+}
 function reportDoc() {
   const css = document.querySelector('style').textContent;
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(RO.title)} - ${esc(S.file)}</title><style>${css}</style>
@@ -6340,7 +7229,8 @@ const CSV_TABLES = {
   clients: ['Wi-Fi clients', () => [['mac', 'alias', 'vendor', 'ssid', 'band', 'channel', 'phy', 'streams', 'security', '11k', '11v', '11r', 'roams', 'median roam ms', 'worst roam ms', 'data frames', 'retry %', 'down retry %', 'up retry %', 'level dBm', 'airtime down ms', 'airtime up ms', 'block ack loss down %', 'mld']].concat(((S.R.wifi || {}).clients || []).map((c) => [c.mac, aliases[c.mac] || '', c.vendor, c.ssid, c.band, c.ch, c.phy, c.nss, c.akm, c.k, c.v, c.r, c.roams, c.median, c.worst, c.frames, c.retryPct, c.mcs && c.mcs.downRetry, c.mcs && c.mcs.upRetry, c.upRssi, c.airtime && c.airtime.down, c.airtime && c.airtime.up, c.ba && c.ba.down && c.ba.down.loss, c.mld]))],
   aps: ['Access points', () => [['label', 'name', 'bssid', 'vendor', 'ssid', 'channel', 'band', 'width', 'phy', 'streams', 'security', 'pmf', 'level dBm', 'utilisation %', 'stations', 'data frames', 'clients', 'down retry %', 'up retry %']].concat(((S.R.wifi || {}).aps || []).map((a) => [a.label, a.name, a.bssid, a.vendor, a.ssid, a.ch, a.band, a.width, a.phy, a.nss, a.security, a.pmf, a.rssiMed, a.cuMed, a.sta, a.dataFrames, (a.perClient || []).length, a.mcs && a.mcs.downRetry, a.mcs && a.mcs.upRetry]))],
   roams: ['Roams', () => [['t s', 'client', 'from', 'to', 'verdict', 'outage ms', 'type', 'trigger', 'retry %']].concat(((S.R.wifi || {}).roams || []).map((r) => [r.t, r.client, r.from.label, r.to.label, r.verdict, r.outage, r.type, r.trigger, r.retryPct]))],
-  mcs: ['Retries per MCS (clients)', () => { const rows = [['client', 'direction', 'phy', 'streams', 'mcs', 'frames', 'retried', 'retry %', 'phy rate Mb/s']]; for (const c of ((S.R.wifi || {}).clients || [])) for (const dir of ['down', 'up']) for (const b of (c.mcs ? c.mcs[dir] : [])) rows.push([c.mac, dir, b.phy, b.nss, b.mcs, b.n, b.r, b.retry, b.rate]); return rows; }],
+  mcs: ['Retries per MCS (clients)', () => { const rows = [['client', 'direction', 'phy', 'streams', 'mcs', 'frames', 'retried', 'retry %', 'failed attempts', 'failed %', 'phy rate Mb/s']]; for (const c of ((S.R.wifi || {}).clients || [])) for (const dir of ['down', 'up']) for (const b of (c.mcs ? c.mcs[dir] : [])) rows.push([c.mac, dir, b.phy, b.nss, b.mcs, b.n, b.r, b.retry, c.mcs.attOk ? b.f : '', c.mcs.attOk ? b.fail : '', b.rate]); return rows; }],
+  caps: ['Client capabilities', () => capsCsv(S.R.wifi || { clients: [] })],
   hosts: ['Hosts', () => [['ip', 'name', 'role', 'mac', 'vendor', 'dhcp name', 'ttl', 'sent bytes', 'received bytes', 'packets']].concat(S.R.hosts.map((h) => [h.ip, h.name, h.role, h.mac, h.vendor, h.hostname, h.ttl, h.txBytes, h.rxBytes, h.txPkts + h.rxPkts]))],
   flows: ['TCP flows', () => [['client', 'server', 'name', 'start s', 'duration s', 'bytes', 'mbit/s', 'rtt s', 'retrans %', 'zero windows', 'state']].concat(S.R.conversations.map((c) => [c.client, c.server, c.name, c.start, c.dur, c.bytes, c.mbps, c.rtt, c.retransPct * 100, c.zeroWin, c.state]))],
 };
@@ -6411,7 +7301,7 @@ function markdown() {
   }
   return m + `\n---\nGenerated by PcapTriage ${VERSION}: rule-based, offline, no AI.\n(c) 2026 TeigenRF - Kjetil Teigen Hansen, made with Claude. Free and open source (AGPL-3.0): no ads, no subscriptions, no tracking. https://github.com/KjetilTeigen/PcapTriage\n`;
 }
-function buildPrint() { $('#print').innerHTML = `<div class="paper">${reportHtml(RO)}</div>`; $$('#print details').forEach((d) => (d.open = true)); }
+function buildPrint(c) { $('#print').innerHTML = `<div class="paper">${c ? clientReportHtml(c) : reportHtml(RO)}</div>`; fitCharts(); $$('#print details').forEach((d) => (d.open = true)); }
 window.addEventListener('beforeprint', () => { if (S.R && !$('#print').innerHTML) buildPrint(); });
 window.addEventListener('afterprint', () => { $('#print').innerHTML = ''; });
 
@@ -6422,14 +7312,19 @@ function updInstall() { ['#instRail', '#instTop'].forEach((s) => { const b = $(s
 async function doInstall() { if (!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; updInstall(); }
 if ('launchQueue' in window) window.launchQueue.setConsumer(async (p) => { if (p.files && p.files.length) openFile(await p.files[0].getFile()); });
 if (location.protocol.startsWith('http') && 'serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) {
-  navigator.serviceWorker.register('sw.js').catch(() => { /* offline support unavailable */ });
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    // look for a newer build when the app comes back to the foreground and every 30 minutes
+    const chk = () => reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') chk(); });
+    setInterval(chk, 30 * 60 * 1000);
+  }).catch(() => { /* offline support unavailable */ });
   // a new build took over: reload at once when nothing is open, otherwise offer it
   let hadCtl = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadCtl) { hadCtl = true; return; }
     if (!S.R) { location.reload(); return; }
     if ($('.upd')) return;
-    const b = document.createElement('button'); b.className = 'upd'; b.textContent = 'New version available - reload';
+    const b = document.createElement('button'); b.className = 'upd'; b.textContent = 'A new version of PcapTriage is ready - reload to use it';
     b.onclick = () => location.reload(); document.body.appendChild(b);
   });
 }

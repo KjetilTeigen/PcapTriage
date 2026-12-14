@@ -6,13 +6,14 @@
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 
 function usage() {
-  console.log('Usage: node pcaptriage-cli.js <capture.pcap|pcapng|gz> [--out report.html] [--json report.json] [--quiet] [--fail-on high|medium]\n       node pcaptriage-cli.js <capture> --sanitize out.pcapng [--keep-oui] [--no-names] [--strip-payload] [--keep-comments] [--map mapping.json] [--seed text]');
+  console.log('Usage: node pcaptriage-cli.js <capture.pcap|pcapng|gz> [--out report.html] [--json report.json] [--quiet] [--fail-on high|medium] [--psk passphrase[:ssid]]...\n       node pcaptriage-cli.js <capture> --sanitize out.pcapng [--keep-oui] [--no-names] [--strip-payload] [--keep-comments] [--map mapping.json] [--seed text]');
   process.exit(1);
 }
 const args = process.argv.slice(2);
 if (!args.length || args.includes('-h') || args.includes('--help')) usage();
 const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
-const valued = ['--out', '--json', '--fail-on', '--sanitize', '--map', '--seed'];
+const valued = ['--out', '--json', '--fail-on', '--sanitize', '--map', '--seed', '--psk'];
+const psk = args.map((a, i) => (a === '--psk' ? args[i + 1] : null)).filter(Boolean);
 const input = args.find((a, i) => !a.startsWith('--') && (i === 0 || !valued.includes(args[i - 1])));
 if (!input) usage();
 const htmlPath = path.join(__dirname, 'PcapTriage.html');
@@ -37,7 +38,7 @@ if (opt('--sanitize')) {
   return;
 }
 const t0 = Date.now();
-const r = await PT.analyzeStream(readNext, gz ? size * 3 : size, { name: path.basename(input) });
+const r = await PT.analyzeStream(readNext, gz ? size * 3 : size, { name: path.basename(input), wpa: psk.length ? psk : null });
 const ms = Date.now() - t0;
 
 const base = path.basename(input).replace(/\.gz$/i, '').replace(/\.(pcapng|pcap|cap)$/i, '');
