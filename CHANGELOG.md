@@ -60,7 +60,7 @@ All notable changes to PcapTriage. Versions follow semantic versioning.
 - **Wi-Fi 7**: EHT rates from radiotap U-SIG/EHT fields (MCS 0-13, up to 320 MHz) and multi-link (MLD) addresses.
 - **CSV export** of findings, clients, APs, roams, retries per MCS, hosts and TCP flows.
 - **Streaming analysis**: files are read in chunks (gzip decompressed on the fly) in the browser and in the CLI, so multi-gigabyte captures work with bounded memory.
-- Corpus regression runner (`tests/corpus.js`) with expectations for the captures of the late Nick Russo.
+- Regression runner for public captures (`tests/public-captures.js`) with expectations for a public protocol capture collection.
 - Synthetic sample scenarios: Wi-Fi 7 client, Block Ack loss, aggressive rate control, slow client hogging airtime.
 - Credits, contribute links and a "new version available" prompt.
 

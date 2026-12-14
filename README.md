@@ -217,7 +217,7 @@ An installed app starts from its offline copy and checks the site for a newer ve
 - The Wi-Fi generator can leave a channel out (`--drop-ch 44`) or simulate a single scanning adapter (`--hop`); with either, roams through the missing channel are reported as not captured or partly captured, and no false slow roams or handshake failures appear. CI generates the scanning variant and checks the scanning-adapter findings.
 - Decryption is checked against Wireshark: on `wpa-Induction.pcap` from the Wireshark test suite, PcapTriage decrypts the same frames as tshark (counting 802.11 retries once), and on the synthetic WPA2 sample both tools see the same 9,093 TCP segments once MAC retries are removed. The crypto primitives are tested against the Node.js crypto library and the published test vectors.
 - Client capability decoding is checked against the tshark dissector on the Wi-Fi 8, Wireshark and Vanhoef captures.
-- The protocol captures published by the late Nick Russo (archived at [kaelemc/NickRussoContent](https://github.com/kaelemc/NickRussoContent)), 1,103 captures across 41 protocol collections, run without failures, and 67 of the fault scenarios they contain (BGP, OSPF, EIGRP, IS-IS, BFD, LDP, HSRP, STP, 802.1X, RADIUS, PPP, L2TP, mail and database logins) are checked by `node tests/corpus.js tests/corpus/nickrusso.json <folder>`, where `<folder>` is a local clone of that repository. The captures are not part of this repository.
+- A public collection of protocol captures ([kaelemc/NickRussoContent](https://github.com/kaelemc/NickRussoContent)), 1,103 captures across 41 protocol collections, runs without failures, and 67 of the fault scenarios it contains (BGP, OSPF, EIGRP, IS-IS, BFD, LDP, HSRP, STP, 802.1X, RADIUS, PPP, L2TP, mail and database logins) are checked by `node tests/public-captures.js tests/public/protocol-captures.json <folder>`, where `<folder>` holds a local copy of those captures. The captures are not part of this repository.
 - The synthetic Wi-Fi 8 captures by RKR Networks (104 files covering NPCA, multi-AP coordination, P-EDCA, DBE, seamless roaming, DPS, ELR, OFDMA and MU-MIMO) run without failures; UHR rates are checked against the per-frame comments in those captures.
 - The 867 MB "Holy Grail" capture by Sharon Brizinov (2.8 million frames over 186 link-layer types) runs without failures in about 17 s; the CellStream WLAN companion capture and the example captures by Mathy Vanhoef run without failures.
 - About 2,600 captures from the Wireshark test suite run without parser failures, including the WPA, WPA2, WPA3 (SAE, H2E, Suite B), FT and MLO samples.
@@ -230,7 +230,7 @@ python3 build/build.py      # builds dist/PcapTriage.html, dist/app/ and dist/pc
 node tests/run.js           # regression test on the synthetic samples
 node tests/sanitize.js      # sanitizer: same findings before and after, no leaks
 python3 tools/make_wifi_sample.py --hop /tmp/hop.pcapng && node tests/run.js /tmp/hop.pcapng   # scanning adapter
-node tests/corpus.js tests/corpus/nickrusso.json <clone of kaelemc/NickRussoContent>       # optional: public corpus
+node tests/public-captures.js tests/public/protocol-captures.json <folder>   # optional: public protocol captures
 ```
 
 The GitHub Actions workflow `.github/workflows/ci.yml` builds the project, checks that `dist/` matches the sources and runs the tests on every push and pull request. `tools/make_oui.js` regenerates the vendor table `assets/oui.txt.gz` from the npm package `oui-data` (IEEE registry data, BSD-2-Clause).
@@ -251,7 +251,7 @@ PcapTriage is free and open source: no ads, no subscriptions, no accounts and no
 
 It was tested against these free sample captures and open-source projects. Thank you to everyone who shares them:
 
-- [kaelemc/NickRussoContent](https://github.com/kaelemc/NickRussoContent): the protocol captures of the late Nick Russo.
+- [kaelemc/NickRussoContent](https://github.com/kaelemc/NickRussoContent): protocol captures by Nick Russo.
 - [Wireshark sample captures](https://wiki.wireshark.org/SampleCaptures) and the Wireshark test suite.
 - [chrissanders/packets](https://github.com/chrissanders/packets): captures from *Practical Packet Analysis* by Chris Sanders.
 - [vanhoefm/wifi-example-captures](https://github.com/vanhoefm/wifi-example-captures): WPA3, SAE, FT and EAP examples by Mathy Vanhoef.
